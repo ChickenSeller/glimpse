@@ -40,6 +40,7 @@ public:
 	~AnnotationView() override = default;
 
 protected:
+	bool event(QEvent *event) override;
 	void drawBackground(QPainter *painter, const QRectF &rect) override;
 
 private:

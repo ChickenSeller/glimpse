@@ -51,6 +51,8 @@
    <addaction name="actionResize"/>
    <addaction name="actionRotate"/>
    <addaction name="actionCanvas"/>
+   <addaction name="separator"/>
+   <addaction name="actionRulers"/>
   </widget>
   <action name="actionDone">
    <property name="icon">
@@ -185,6 +187,24 @@
    </property>
    <property name="toolTip">
     <string>Change the canvas size and color</string>
+   </property>
+  </action>
+  <action name="actionRulers">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../../resources/glimpse.qrc">
+     <normaloff>:/icons/square_foot.svg</normaloff>:/icons/square_foot.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Rulers</string>
+   </property>
+   <property name="toolTip">
+    <string>Show rulers; drag guides out of them onto the image</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">Ctrl+R</string>
    </property>
   </action>
  </widget>

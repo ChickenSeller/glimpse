@@ -1,6 +1,7 @@
 #include "AnnotatorWindow.h"
 #include "ui_AnnotatorWindow.h"
 
+#include "CanvasRulers.h"
 #include "ImageActions.h"
 #include "app/SettingsStore.h"
 
@@ -19,6 +20,7 @@
 namespace {
 
 const QString kGeometryKey = QStringLiteral("editor/geometry");
+const QString kRulersKey = QStringLiteral("editor/rulers");
 
 } // namespace
 
@@ -85,7 +87,7 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
 
     for (QAction *action : {ui->actionDone, ui->actionSave, ui->actionSaveAs, ui->actionCopy, ui->actionUndo,
                             ui->actionRedo, ui->actionCrop, ui->actionCut, ui->actionResize, ui->actionRotate,
-                            ui->actionCanvas})
+                            ui->actionCanvas, ui->actionRulers})
         m_icons.add(action);
     m_icons.apply(palette().color(QPalette::ButtonText));
     updateToolTips();
@@ -103,7 +105,20 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
         if (qstrcmp(view->metaObject()->className(), "kImageAnnotator::AnnotationView") == 0) {
             view->viewport()->setMouseTracking(true);
             view->viewport()->installEventFilter(this);
+            if (!m_rulers)
+                m_rulers = new CanvasRulers(view);
         }
+    }
+
+    // Rulers and guides, as last left.
+    ui->actionRulers->setEnabled(m_rulers != nullptr);
+    if (m_rulers) {
+        connect(ui->actionRulers, &QAction::toggled, this, [this](bool on) {
+            m_rulers->setVisible(on);
+            SettingsStore::open().setValue(kRulersKey, on);
+        });
+        connect(m_rulers, &CanvasRulers::hideRequested, ui->actionRulers, [this] { ui->actionRulers->setChecked(false); });
+        ui->actionRulers->setChecked(SettingsStore::open().value(kRulersKey, false).toBool());
     }
 }
 
@@ -281,7 +296,8 @@ void AnnotatorWindow::copyToClipboard()
 
 void AnnotatorWindow::updateToolTips()
 {
-    for (QAction *action : {ui->actionDone, ui->actionSave, ui->actionSaveAs, ui->actionCopy, ui->actionUndo, ui->actionRedo}) {
+    for (QAction *action : {ui->actionDone, ui->actionSave, ui->actionSaveAs, ui->actionCopy, ui->actionUndo, ui->actionRedo,
+                            ui->actionRulers}) {
         QString text = action->toolTip();
         text.remove(QStringLiteral("..."));
         action->setToolTip(QStringLiteral("%1  (%2)").arg(text, action->shortcut().toString(QKeySequence::NativeText)));

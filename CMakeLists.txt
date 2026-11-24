@@ -231,6 +231,8 @@ qt_add_library(glimpse_app STATIC
     src/editor/AnnotatorWindow.cpp
     src/editor/AnnotatorWindow.h
     src/editor/AnnotatorWindow.ui
+    src/editor/CanvasRulers.cpp
+    src/editor/CanvasRulers.h
     src/color/ColorResultDialog.cpp
     src/color/ColorResultDialog.h
     src/color/ColorResultDialog.ui

@@ -153,6 +153,14 @@
         <translation>キャンバスのサイズと色を変更</translation>
     </message>
     <message>
+        <source>Rulers</source>
+        <translation>定規</translation>
+    </message>
+    <message>
+        <source>Show rulers; drag guides out of them onto the image</source>
+        <translation>定規を表示。定規から画像へドラッグしてガイドを作成</translation>
+    </message>
+    <message>
         <location filename="../src/editor/AnnotatorWindow.cpp" line="+184"/>
         <source>Save the changes to %1?</source>
         <translation>%1 への変更を保存しますか？</translation>
@@ -166,6 +174,25 @@
         <location line="+68"/>
         <source>%1[*] - Glimpse Editor</source>
         <translation>%1[*] - Glimpse エディター</translation>
+    </message>
+</context>
+<context>
+    <name>CanvasRulers</name>
+    <message>
+        <source>Drag onto the image for a horizontal guide</source>
+        <translation>画像へドラッグして水平ガイドを作成</translation>
+    </message>
+    <message>
+        <source>Drag onto the image for a vertical guide</source>
+        <translation>画像へドラッグして垂直ガイドを作成</translation>
+    </message>
+    <message>
+        <source>Clear Guides</source>
+        <translation>ガイドを消去</translation>
+    </message>
+    <message>
+        <source>Hide Rulers</source>
+        <translation>定規を隠す</translation>
     </message>
 </context>
 <context>

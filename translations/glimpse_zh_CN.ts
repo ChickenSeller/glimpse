@@ -153,6 +153,14 @@
         <translation>修改画布大小和颜色</translation>
     </message>
     <message>
+        <source>Rulers</source>
+        <translation>标尺</translation>
+    </message>
+    <message>
+        <source>Show rulers; drag guides out of them onto the image</source>
+        <translation>显示标尺，可从标尺上拖出参考线到图片上</translation>
+    </message>
+    <message>
         <location filename="../src/editor/AnnotatorWindow.cpp" line="+184"/>
         <source>Save the changes to %1?</source>
         <translation>要保存对 %1 的修改吗？</translation>
@@ -166,6 +174,25 @@
         <location line="+68"/>
         <source>%1[*] - Glimpse Editor</source>
         <translation>%1[*] - Glimpse 编辑器</translation>
+    </message>
+</context>
+<context>
+    <name>CanvasRulers</name>
+    <message>
+        <source>Drag onto the image for a horizontal guide</source>
+        <translation>拖到图片上，添加水平参考线</translation>
+    </message>
+    <message>
+        <source>Drag onto the image for a vertical guide</source>
+        <translation>拖到图片上，添加垂直参考线</translation>
+    </message>
+    <message>
+        <source>Clear Guides</source>
+        <translation>清除参考线</translation>
+    </message>
+    <message>
+        <source>Hide Rulers</source>
+        <translation>隐藏标尺</translation>
     </message>
 </context>
 <context>
