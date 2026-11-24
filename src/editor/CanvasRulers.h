@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointF>
 #include <QPointer>
+#include <QRegion>
 #include <QTransform>
 
 class QGraphicsView;
@@ -12,7 +13,8 @@ class QWidget;
 
 // Rulers along the top and left of the editor's canvas, as in Photoshop:
 // they count image pixels, follow zooming and scrolling, and mark where the
-// pointer is. Guides are dragged out of them onto the image: from the top
+// pointer is, also with a crosshair across the image (dashed, half see-through).
+// Guides are dragged out of them onto the image: from the top
 // ruler a horizontal one, from the left ruler a vertical one. A guide is
 // moved by dragging it, and removed by dragging it off the image area (back
 // onto a ruler). Guides lie on pixel edges and are never part of the image.
@@ -64,6 +66,10 @@ private:
     // The guide within reach of the viewport point `pos`, or -1.
     int guideAt(const QPointF &pos) const;
     void setHoverCursor(int guide);
+    // Follows the pointer, at `pos` in the viewport, or none.
+    void movePointer(const QPointF &pos, bool inside);
+    // Where the crosshair through `pos` is drawn, to repaint just that.
+    QRegion crosshairRegion(const QPointF &pos) const;
 
     void beginDrag(Qt::Orientation orientation, int guide, const QPoint &globalPos);
     void dragTo(const QPoint &globalPos);
@@ -83,6 +89,7 @@ private:
 
     QTransform m_followed; // the view's mapping last painted
     QPointF m_pointer;     // in the image, while the pointer is over the view
+    QPointF m_pointerView; // the same in the viewport, where the crosshair is
     bool m_pointerInside = false;
     bool m_cursorSet = false;
 

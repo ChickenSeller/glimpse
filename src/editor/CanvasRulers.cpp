@@ -221,6 +221,28 @@ void CanvasRulers::setHoverCursor(int guide)
     }
 }
 
+void CanvasRulers::movePointer(const QPointF &pos, bool inside)
+{
+    QRegion dirty;
+    if (m_pointerInside)
+        dirty += crosshairRegion(m_pointerView);
+    m_pointerView = pos;
+    m_pointer = toViewport().inverted().map(pos);
+    m_pointerInside = inside;
+    if (inside)
+        dirty += crosshairRegion(pos);
+    m_overlay->update(dirty);
+    m_top->update();
+    m_left->update();
+}
+
+QRegion CanvasRulers::crosshairRegion(const QPointF &pos) const
+{
+    const int x = int(std::floor(pos.x()));
+    const int y = int(std::floor(pos.y()));
+    return QRegion(x - 1, 0, 3, m_overlay->height()) + QRegion(0, y - 1, m_overlay->width(), 3);
+}
+
 void CanvasRulers::beginDrag(Qt::Orientation orientation, int guide, const QPoint &globalPos)
 {
     m_dragging = true;
@@ -237,11 +259,8 @@ void CanvasRulers::dragTo(const QPoint &globalPos)
     const Qt::Orientation axis = axisOf(m_drag.orientation);
     // On the pixel edge nearest the pointer.
     m_drag.position = qRound(toImage(axis, axis == Qt::Horizontal ? pos.x() : pos.y()));
-    m_pointer = toViewport().inverted().map(QPointF(pos));
-    m_pointerInside = !m_dragOutside;
+    movePointer(QPointF(pos), !m_dragOutside);
     m_overlay->update();
-    m_top->update();
-    m_left->update();
 }
 
 void CanvasRulers::endDrag(const QPoint &globalPos)
@@ -288,10 +307,7 @@ bool CanvasRulers::eventFilter(QObject *watched, QEvent *event)
             dragTo(mouse->globalPosition().toPoint());
             return true;
         }
-        m_pointer = toViewport().inverted().map(mouse->position());
-        m_pointerInside = true;
-        m_top->update();
-        m_left->update();
+        movePointer(mouse->position(), true);
         if (mouse->buttons() == Qt::NoButton)
             setHoverCursor(guideAt(mouse->position()));
         break;
@@ -313,9 +329,7 @@ bool CanvasRulers::eventFilter(QObject *watched, QEvent *event)
         }
         break;
     case QEvent::Leave:
-        m_pointerInside = false;
-        m_top->update();
-        m_left->update();
+        movePointer(m_pointerView, false);
         if (!m_dragging)
             setHoverCursor(-1);
         break;
@@ -420,6 +434,21 @@ void CanvasRulers::paintGuides(QPainter &painter, QWidget *overlay) const
         else
             painter.drawLine(QPointF(at, 0), QPointF(at, overlay->height()));
     };
+    // The crosshair: a faint light line under dark dashes, seen on any image
+    // without hiding it.
+    if (m_pointerInside && !m_dragging) {
+        const double x = std::floor(m_pointerView.x()) + 0.5;
+        const double y = std::floor(m_pointerView.y()) + 0.5;
+        QPen light(QColor(255, 255, 255, 110), 1);
+        QPen dark(QColor(0, 0, 0, 150), 1);
+        dark.setDashPattern({4, 4});
+        for (const QPen &pen : {light, dark}) {
+            painter.setPen(pen);
+            painter.drawLine(QPointF(x, 0), QPointF(x, overlay->height()));
+            painter.drawLine(QPointF(0, y), QPointF(overlay->width(), y));
+        }
+    }
+
     painter.setPen(QPen(kGuideColor, 1));
     for (int i = 0; i < m_guides.size(); ++i) {
         if (!(m_dragging && i == m_dragGuide))

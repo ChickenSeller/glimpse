@@ -51,8 +51,6 @@
    <addaction name="actionResize"/>
    <addaction name="actionRotate"/>
    <addaction name="actionCanvas"/>
-   <addaction name="separator"/>
-   <addaction name="actionRulers"/>
   </widget>
   <action name="actionDone">
    <property name="icon">

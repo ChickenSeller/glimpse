@@ -14,8 +14,10 @@
 #include <QMessageBox>
 #include <QScreen>
 #include <QGraphicsView>
+#include <QLayout>
 #include <QSpinBox>
 #include <QTimer>
+#include <QToolButton>
 
 namespace {
 
@@ -110,8 +112,24 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
         }
     }
 
-    // Rulers and guides, as last left.
+    // Rulers and guides, as last left. Their button sits with the drawing
+    // tools in the annotator's tool box, as one more of its buttons.
+    addAction(ui->actionRulers); // Ctrl+R wherever the button is
     ui->actionRulers->setEnabled(m_rulers != nullptr);
+    const auto widgets = m_annotator->findChildren<QWidget *>();
+    for (QWidget *widget : widgets) {
+        if (qstrcmp(widget->metaObject()->className(), "kImageAnnotator::ToolPicker") != 0 || !widget->layout())
+            continue;
+        auto *button = new QToolButton(widget);
+        button->setDefaultAction(ui->actionRulers);
+        button->setAutoRaise(true);
+        if (const auto *tool = widget->findChild<QToolButton *>()) {
+            button->setIconSize(tool->iconSize());
+            button->setMinimumSize(tool->sizeHint());
+        }
+        widget->layout()->addWidget(button);
+        break;
+    }
     if (m_rulers) {
         connect(ui->actionRulers, &QAction::toggled, this, [this](bool on) {
             m_rulers->setVisible(on);
