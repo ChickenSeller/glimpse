@@ -153,6 +153,14 @@
         <translation>キャンバスのサイズと色を変更</translation>
     </message>
     <message>
+        <source>Hand</source>
+        <translation>手のひら</translation>
+    </message>
+    <message>
+        <source>Hand: drag the image to move it in the window (or hold Space and drag)</source>
+        <translation>手のひら：画像をドラッグして表示位置を移動（Space を押しながらドラッグでも可）</translation>
+    </message>
+    <message>
         <location filename="../src/editor/AnnotatorWindow.cpp" line="+184"/>
         <source>Save the changes to %1?</source>
         <translation>%1 への変更を保存しますか？</translation>

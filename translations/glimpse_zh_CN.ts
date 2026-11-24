@@ -153,6 +153,14 @@
         <translation>修改画布大小和颜色</translation>
     </message>
     <message>
+        <source>Hand</source>
+        <translation>抓手</translation>
+    </message>
+    <message>
+        <source>Hand: drag the image to move it in the window (or hold Space and drag)</source>
+        <translation>抓手：拖动图片，移动它在窗口中的位置（也可以按住空格拖动）</translation>
+    </message>
+    <message>
         <location filename="../src/editor/AnnotatorWindow.cpp" line="+184"/>
         <source>Save the changes to %1?</source>
         <translation>要保存对 %1 的修改吗？</translation>
