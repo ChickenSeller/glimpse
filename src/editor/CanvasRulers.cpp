@@ -434,14 +434,15 @@ void CanvasRulers::paintGuides(QPainter &painter, QWidget *overlay) const
         else
             painter.drawLine(QPointF(at, 0), QPointF(at, overlay->height()));
     };
-    // The crosshair: a faint light line under dark dashes, seen on any image
-    // without hiding it.
+    // The crosshair: fine dots, dark over a fainter light line, one screen
+    // pixel wide (also on a scaled display), seen on any image without
+    // standing out.
     if (m_pointerInside && !m_dragging) {
         const double x = std::floor(m_pointerView.x()) + 0.5;
         const double y = std::floor(m_pointerView.y()) + 0.5;
-        QPen light(QColor(255, 255, 255, 110), 1);
-        QPen dark(QColor(0, 0, 0, 150), 1);
-        dark.setDashPattern({4, 4});
+        QPen light(QColor(255, 255, 255, 60), 0);
+        QPen dark(QColor(0, 0, 0, 110), 0);
+        dark.setDashPattern({2, 3});
         for (const QPen &pen : {light, dark}) {
             painter.setPen(pen);
             painter.drawLine(QPointF(x, 0), QPointF(x, overlay->height()));

@@ -19,6 +19,9 @@
 
 #include "AnnotationItemSettings.h"
 
+#include <QDockWidget>
+#include <QLabel>
+
 namespace kImageAnnotator {
 
 AnnotationItemSettings::AnnotationItemSettings() :
@@ -131,6 +134,24 @@ void AnnotationItemSettings::insertPickerWidget(SettingsPickerWidget *pickerWidg
 void AnnotationItemSettings::setUpForTool(Tools tool)
 {
 	mWidgetConfigurator.setCurrentTool(tool);
+
+	// Glimpse: no drag handle beside an empty bar (a tool without settings,
+	// such as Select). Its room stays, so that nothing moves.
+	bool hasSettings = false;
+	const auto pickers = findChildren<SettingsPickerWidget *>(Qt::FindDirectChildrenOnly);
+	for (const auto picker : pickers) {
+		hasSettings = hasSettings || picker->isVisibleTo(this);
+	}
+	auto dock = qobject_cast<QDockWidget *>(parentWidget());
+	if (dock != nullptr && dock->titleBarWidget() != nullptr) {
+		const auto labels = dock->titleBarWidget()->findChildren<QLabel *>();
+		for (const auto label : labels) {
+			auto policy = label->sizePolicy();
+			policy.setRetainSizeWhenHidden(true);
+			label->setSizePolicy(policy);
+			label->setVisible(hasSettings);
+		}
+	}
 }
 
 QColor AnnotationItemSettings::toolColor() const
