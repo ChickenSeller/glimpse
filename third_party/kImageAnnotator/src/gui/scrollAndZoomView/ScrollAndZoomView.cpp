@@ -33,6 +33,9 @@ ScrollAndZoomView::ScrollAndZoomView(QWidget *parent) :
 
 ScrollAndZoomView::~ScrollAndZoomView()
 {
+	if (mCursorOverridden) {
+		QGuiApplication::restoreOverrideCursor();
+	}
 	delete mViewZoomer;
 }
 
@@ -46,11 +49,31 @@ void ScrollAndZoomView::matchZoom(double value)
 	mViewZoomer->setExactZoomValue(value);
 }
 
+bool ScrollAndZoomView::event(QEvent *event)
+{
+	if (event->type() == QEvent::DynamicPropertyChange
+		&& static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "glimpseHandTool") {
+		mHandTool = property("glimpseHandTool").toBool();
+		updateDragCursor();
+	}
+	return QGraphicsView::event(event);
+}
+
+bool ScrollAndZoomView::viewportEvent(QEvent *event)
+{
+	if (event->type() == QEvent::Enter || event->type() == QEvent::Leave) {
+		mPointerInside = event->type() == QEvent::Enter;
+		updateDragCursor();
+	}
+	return QGraphicsView::viewportEvent(event);
+}
+
 void ScrollAndZoomView::keyPressEvent(QKeyEvent *event)
 {
 	mKeyHelper.keyPress(event);
-	if(mKeyHelper.isSpacePressed()) {
-		enableDragging(mapFromGlobal(QCursor::pos()));
+	if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
+		mSpaceHeld = true;
+		updateDragCursor();
 	}
 	QGraphicsView::keyPressEvent(event);
 }
@@ -58,8 +81,9 @@ void ScrollAndZoomView::keyPressEvent(QKeyEvent *event)
 void ScrollAndZoomView::keyReleaseEvent(QKeyEvent *event)
 {
 	mKeyHelper.keyRelease(event);
-	if(!mKeyHelper.isSpacePressed()) {
-		disableDragging();
+	if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
+		mSpaceHeld = false;
+		updateDragCursor();
 	}
 	QGraphicsView::keyReleaseEvent(event);
 }
@@ -68,25 +92,25 @@ void ScrollAndZoomView::mouseMoveEvent(QMouseEvent *event)
 {
 	if (mIsDragging) {
 		scrollTo(event->pos());
-	} else {
+	} else if (!canDrag()) {
 		QGraphicsView::mouseMoveEvent(event);
 	}
 }
 
 void ScrollAndZoomView::mousePressEvent(QMouseEvent *event)
 {
-	if (event->button() == Qt::MiddleButton) {
-		enableDragging(event->pos());
-	} else {
+	if (event->button() == Qt::MiddleButton || (event->button() == Qt::LeftButton && canDrag())) {
+		enableDragging(event->pos(), event->button());
+	} else if (!canDrag()) {
 		QGraphicsView::mousePressEvent(event);
 	}
 }
 
 void ScrollAndZoomView::mouseReleaseEvent(QMouseEvent *event)
 {
-	if (event->button() == Qt::MiddleButton) {
+	if (mIsDragging && event->button() == mDragButton) {
 		disableDragging();
-	} else {
+	} else if (!canDrag()) {
 		QGraphicsView::mouseReleaseEvent(event);
 	}
 }
@@ -113,23 +137,50 @@ void ScrollAndZoomView::scrollByDelta(QScrollBar *scrollBar, int delta) const
 	scrollBar->setValue(scrollBar->value() - delta);
 }
 
-void ScrollAndZoomView::enableDragging(const QPoint &pos)
+void ScrollAndZoomView::enableDragging(const QPoint &pos, Qt::MouseButton button)
 {
 	mIsDragging = true;
+	mDragButton = button;
 	mLastPosition = pos;
-	setDragCursorEnabled(true);
+	updateDragCursor();
 }
 
 void ScrollAndZoomView::disableDragging()
 {
 	mIsDragging = false;
+	mDragButton = Qt::NoButton;
 	mLastPosition = {};
-	setDragCursorEnabled(false);
+	updateDragCursor();
 }
 
-void ScrollAndZoomView::setDragCursorEnabled(bool enabled) const
+bool ScrollAndZoomView::canDrag() const
 {
-	enabled ? QGuiApplication::setOverrideCursor(Qt::SizeAllCursor) : QGuiApplication::restoreOverrideCursor();
+	return mHandTool || mSpaceHeld;
+}
+
+void ScrollAndZoomView::updateDragCursor()
+{
+	// Over items too (whose own cursors would win over the viewport's): an
+	// application-wide cursor, while the pointer is over the view or dragging.
+	bool wanted = true;
+	Qt::CursorShape shape = Qt::ClosedHandCursor;
+	if (!mIsDragging) {
+		shape = Qt::OpenHandCursor;
+		wanted = mPointerInside && canDrag();
+	}
+	if (!wanted) {
+		if (mCursorOverridden) {
+			QGuiApplication::restoreOverrideCursor();
+			mCursorOverridden = false;
+		}
+	} else if (!mCursorOverridden) {
+		QGuiApplication::setOverrideCursor(shape);
+		mCursorOverridden = true;
+		mOverrideCursor = shape;
+	} else if (mOverrideCursor != shape) {
+		QGuiApplication::changeOverrideCursor(shape);
+		mOverrideCursor = shape;
+	}
 }
 
 } // namespace kImageAnnotator

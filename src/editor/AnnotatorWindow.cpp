@@ -14,6 +14,7 @@
 #include <QMessageBox>
 #include <QScreen>
 #include <QGraphicsView>
+#include <QActionGroup>
 #include <QLayout>
 #include <QSpinBox>
 #include <QTimer>
@@ -107,8 +108,10 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
         if (qstrcmp(view->metaObject()->className(), "kImageAnnotator::AnnotationView") == 0) {
             view->viewport()->setMouseTracking(true);
             view->viewport()->installEventFilter(this);
-            if (!m_rulers)
+            if (!m_rulers) {
+                m_view = view;
                 m_rulers = new CanvasRulers(view);
+            }
         }
     }
 
@@ -120,16 +123,39 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
     for (QWidget *widget : widgets) {
         if (qstrcmp(widget->metaObject()->className(), "kImageAnnotator::ToolPicker") != 0 || !widget->layout())
             continue;
-        auto *button = new QToolButton(widget);
-        button->setDefaultAction(ui->actionRulers);
-        button->setAutoRaise(true);
-        if (const auto *tool = widget->findChild<QToolButton *>()) {
-            button->setIconSize(tool->iconSize());
-            button->setMinimumSize(tool->sizeHint());
+        const auto *tool = widget->findChild<QToolButton *>();
+        const auto addButton = [&](QAction *action) {
+            auto *button = new QToolButton(widget);
+            button->setDefaultAction(action);
+            button->setAutoRaise(true);
+            if (tool) {
+                button->setIconSize(tool->iconSize());
+                button->setMinimumSize(tool->sizeHint());
+            }
+            widget->layout()->addWidget(button);
+        };
+        // The hand is one of the tools: picking it (in their group) unpicks
+        // the others, and picking another leaves it. To the annotator it is
+        // Select, whose clicks the view keeps to itself while dragging.
+        auto *group = widget->findChild<QActionGroup *>();
+        if (group && m_view) {
+            m_handAction = new QAction(QIcon(QStringLiteral(":/icons/pan_hand.svg")), tr("Hand"), this);
+            m_handAction->setCheckable(true);
+            m_handAction->setToolTip(tr("Hand: drag the image to move it in the window (or hold Space and drag)"));
+            group->addAction(m_handAction);
+            connect(group, &QActionGroup::triggered, this,
+                    [this](QAction *action) { m_view->setProperty("glimpseHandTool", action == m_handAction); });
+            connect(m_handAction, &QAction::toggled, this, [this](bool on) {
+                if (!on)
+                    m_view->setProperty("glimpseHandTool", false);
+            });
+            m_icons.add(m_handAction);
+            addButton(m_handAction);
         }
-        widget->layout()->addWidget(button);
+        addButton(ui->actionRulers);
         break;
     }
+    m_icons.apply(palette().color(QPalette::ButtonText));
     if (m_rulers) {
         connect(ui->actionRulers, &QAction::toggled, this, [this](bool on) {
             m_rulers->setVisible(on);

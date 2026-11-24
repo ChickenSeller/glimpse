@@ -40,6 +40,8 @@ public:
 	void matchZoom(double value);
 
 protected:
+	bool event(QEvent *event) override;
+	bool viewportEvent(QEvent *event) override;
 	void keyPressEvent(QKeyEvent *event) override;
 	void keyReleaseEvent(QKeyEvent *event) override;
 	void mouseMoveEvent(QMouseEvent *event) override;
@@ -50,14 +52,25 @@ protected:
 private:
 	ViewZoomer *mViewZoomer;
 	bool mIsDragging;
+	Qt::MouseButton mDragButton = Qt::NoButton;
 	QPoint mLastPosition;
 	KeyHelper mKeyHelper;
+	// Glimpse: the view is dragged with the left button while the hand tool
+	// is on (the "glimpseHandTool" property) or Space is held, as in
+	// Photoshop, and with the middle button always; an open hand shows it
+	// can be, a closed one while it is.
+	bool mHandTool = false;
+	bool mSpaceHeld = false;
+	bool mPointerInside = false;
+	Qt::CursorShape mOverrideCursor = Qt::ArrowCursor;
+	bool mCursorOverridden = false;
 
 	void scrollTo(const QPoint &pos);
 	void scrollByDelta(QScrollBar *scrollBar, int delta) const;
-	void enableDragging(const QPoint &pos);
+	void enableDragging(const QPoint &pos, Qt::MouseButton button);
 	void disableDragging();
-	void setDragCursorEnabled(bool enabled) const;
+	bool canDrag() const;
+	void updateDragCursor();
 };
 
 } // namespace kImageAnnotator
