@@ -19,6 +19,8 @@
 
 #include "AnnotationArea.h"
 
+#include <QGraphicsView>
+
 #include <cmath>
 
 namespace kImageAnnotator {
@@ -89,6 +91,7 @@ void AnnotationArea::loadImage(const QPixmap &image)
 	resetAnnotationArea();
 	replaceBackgroundImage(image);
 	imageEffectChanged(mSettingsProvider->effect());
+	updateViewCursors(mSettingsProvider->toolType());
 }
 
 void AnnotationArea::insertImageItem(const QPointF &position, const QPixmap &image)
@@ -482,6 +485,25 @@ void AnnotationArea::toolChanged(Tools toolType)
 
 	if (!isSelectTool) {
 		mItemModifier->clear();
+	}
+	updateViewCursors(toolType);
+}
+
+void AnnotationArea::updateViewCursors(Tools toolType)
+{
+	// Glimpse: the pointer says what a click does: an I-beam to place text,
+	// a crosshair to draw; the arrow only where items are picked (Select).
+	for (auto view : views()) {
+		if (!view->inherits("kImageAnnotator::AnnotationView")) {
+			continue; // the rotate and scale previews show the scene too
+		}
+		if (toolType == Tools::Select) {
+			view->viewport()->unsetCursor();
+		} else if (toolType == Tools::Text) {
+			view->viewport()->setCursor(Qt::IBeamCursor);
+		} else {
+			view->viewport()->setCursor(Qt::CrossCursor);
+		}
 	}
 }
 
