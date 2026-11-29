@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <thread>
 #include <vector>
 
@@ -97,6 +98,54 @@ void sendWheel(int delta, ULONG_PTR extra, bool horizontal = g_horizontal)
     SendInput(1, &input, sizeof(input));
 }
 
+// How wheel() scrolls sideways, see ScrollInput::nextHorizontalWay().
+enum class HorizontalWay { Wheel, ShiftWheel, ScrollBar };
+HorizontalWay g_way = HorizontalWay::Wheel;
+
+// The vertical wheel with Shift held, which most programs that ignore the
+// horizontal wheel take as scrolling sideways.
+void sendShiftWheel(int delta)
+{
+    INPUT inputs[3]{};
+    for (INPUT &input : inputs)
+        input.type = INPUT_KEYBOARD;
+    inputs[0].ki.wVk = VK_SHIFT;
+    inputs[0].ki.dwExtraInfo = kOwnInput;
+    inputs[1].type = INPUT_MOUSE;
+    inputs[1].mi.dwFlags = MOUSEEVENTF_WHEEL;
+    inputs[1].mi.mouseData = DWORD(delta);
+    inputs[1].mi.dwExtraInfo = kOwnInput;
+    inputs[2].ki.wVk = VK_SHIFT;
+    inputs[2].ki.dwFlags = KEYEVENTF_KEYUP;
+    inputs[2].ki.dwExtraInfo = kOwnInput;
+    // Not with the user holding Shift: it would be let go of under them.
+    if (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+        SendInput(1, &inputs[1], sizeof(INPUT));
+    else
+        SendInput(3, inputs, sizeof(INPUT));
+}
+
+// Scrolls the window under the pointer (or the nearest one around it with a
+// horizontal scroll bar) by its scroll bar, as clicking its arrows would:
+// for classic windows that take no wheel sideways at all.
+void sendScrollBar(int delta)
+{
+    POINT point;
+    if (!GetCursorPos(&point))
+        return;
+    HWND window = WindowFromPoint(point);
+    while (window && !(GetWindowLongPtrW(window, GWL_STYLE) & WS_HSCROLL))
+        window = GetParent(window);
+    if (!window)
+        return;
+    // Three lines a notch, like the wheel; negative delta is to the right.
+    const int lines = std::abs(delta) * 3 / WHEEL_DELTA;
+    const WPARAM request = delta < 0 ? SB_LINERIGHT : SB_LINELEFT;
+    for (int i = 0; i < (std::max)(1, lines); ++i)
+        PostMessageW(window, WM_HSCROLL, request, 0);
+    PostMessageW(window, WM_HSCROLL, SB_ENDSCROLL, 0);
+}
+
 // The integrity level of a process token (its mandatory label's RID), which
 // is what Windows compares to let input through (UIPI); -1 if unknown.
 long integrityOf(HANDLE token)
@@ -135,13 +184,28 @@ namespace ScrollInput {
 void setHorizontal(bool horizontal)
 {
     g_horizontal = horizontal;
+    g_way = HorizontalWay::Wheel;
     g_pending = 0;
     g_pendingH = 0;
 }
 
+bool nextHorizontalWay()
+{
+    if (!g_horizontal || g_way == HorizontalWay::ScrollBar)
+        return false;
+    g_way = g_way == HorizontalWay::Wheel ? HorizontalWay::ShiftWheel : HorizontalWay::ScrollBar;
+    return true;
+}
+
 void wheel(int notches)
 {
-    sendWheel(notches * WHEEL_DELTA, kOwnInput);
+    const int delta = notches * WHEEL_DELTA;
+    if (g_horizontal && g_way == HorizontalWay::ShiftWheel)
+        sendShiftWheel(delta);
+    else if (g_horizontal && g_way == HorizontalWay::ScrollBar)
+        sendScrollBar(delta);
+    else
+        sendWheel(delta, kOwnInput);
 }
 
 void userWheel(int notches)

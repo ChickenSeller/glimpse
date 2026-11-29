@@ -374,6 +374,7 @@ void ScrollCaptureSession::switchDirection(bool horizontal)
     m_steps = 0;
     m_unchanged = 0;
     m_retrying = false;
+    m_moved = false;
     m_lost = false;
     m_pixelsPerNotch = 0;
     m_passedOn = 0;
@@ -677,6 +678,7 @@ void ScrollCaptureSession::step()
         m_unchanged = 0;
         m_retrying = false;
         if (m_stitcher.lastShift() > 0) {
+            m_moved = true;
             // Aim for scrolling ~60% of the view per step: fast, yet with
             // enough overlap to line frames up.
             const double perNotch = double(m_stitcher.lastShift()) / notchesUsed;
@@ -687,6 +689,11 @@ void ScrollCaptureSession::step()
     case ScrollStitcher::Result::NoChange:
         if (m_retrying) {
             m_retrying = false; // back where the last good frame was
+        } else if (!m_moved && m_horizontal && ScrollInput::nextHorizontalWay()) {
+            // Nothing scrolled sideways yet: the program may not take the
+            // horizontal wheel. Try the next way before calling it the end.
+            qCDebug(lcScroll) << "nothing moved; scrolling sideways another way";
+            m_unchanged = 0;
         } else if (++m_unchanged >= 2) {
             finish(); // the end of the content
             return;

@@ -7,6 +7,11 @@ void setHorizontal(bool)
 {
 }
 
+bool nextHorizontalWay()
+{
+    return false;
+}
+
 void wheel(int)
 {
 }

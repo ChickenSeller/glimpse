@@ -129,6 +129,7 @@ private:
     int m_steps = 0;
     int m_unchanged = 0;
     bool m_retrying = false;
+    bool m_moved = false; // Automatic: the content has scrolled at least once
     bool m_lost = false; // Manual: scrolled too far to line up
     bool m_stopRequested = false;
     bool m_done = false;

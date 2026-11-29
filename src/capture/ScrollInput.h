@@ -8,6 +8,13 @@ namespace ScrollInput {
 // (the default), or the horizontal one, for content that scrolls sideways.
 void setHorizontal(bool horizontal);
 
+// Sideways, wheel() first turns the horizontal wheel, which many programs
+// ignore. When that scrolled nothing, this moves on to the next way: the
+// vertical wheel with Shift held, then the window's own horizontal scroll
+// bar (WM_HSCROLL). False when there is none left. setHorizontal() starts
+// over from the horizontal wheel.
+bool nextHorizontalWay();
+
 // Turns the mouse wheel under the pointer; negative notches scroll down (or
 // right, horizontally).
 void wheel(int notches);
