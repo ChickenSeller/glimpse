@@ -21,6 +21,12 @@ Scrolling capture is available on Windows only and still experimental. Some prog
 
 The tall image opens in the preview window, to save, copy or edit. See [Preview and Editor](./editor).
 
+## Scrolling sideways
+
+For content that goes on to the right (a wide table, a timeline), click **Horizontal** on the panel beside the area before anything is stitched: Glimpse scrolls to the right and stitches a wide image. Once stitching has begun, the direction can no longer be changed. The direction is remembered for the next scrolling capture.
+
+Some programs ignore the horizontal wheel. Glimpse then turns the wheel with <kbd>Shift</kbd> held instead, or works the window's horizontal scroll bar.
+
 ## Scrolling by hand
 
 - Turn the mouse wheel while Glimpse scrolls to take over.

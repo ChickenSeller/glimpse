@@ -13,6 +13,8 @@ Glimpse records a window or an area of the screen to an MP4 video, for demonstra
 3. Recording starts and a recording panel appears, to **Pause**, **Resume** or **Stop Recording**.
 4. Pressing <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> again, or **Record** on the toolbar, also stops it.
 
+Screenshots, scrolling captures, pins and text recognition all work while recording. On Windows, the recording frame and panel stay out of the screenshots.
+
 Recordings are saved in the `Recordings` subfolder of the folder chosen in the settings. When one stops, the **Recording Saved** window shows its length and size:
 
 | Button | Action |
@@ -46,7 +48,7 @@ In **Settings > Recording**:
 | Highlight the mouse pointer | Makes the pointer easy to follow |
 | Show mouse clicks | Marks every click in the video |
 | Show keys pressed | Shows the keys pressed in the video |
-| Style | **Key labels** (such as `Ctrl + S`), **Full keyboard** (keys light up on an on-screen keyboard) or **Keyboard and labels** |
+| Style | **Key labels** (such as `Ctrl + S`; <kbd>Ctrl</kbd>, <kbd>Shift</kbd> and the like show on their own too), **Full keyboard** (keys light up on an on-screen keyboard) or **Keyboard and labels** |
 | Position | Inside the picture at the top, bottom, left or right, or outside it on one side |
 
 Outside the picture, the video gets a band on that side for the keys, so they cover nothing; the video is that much larger.

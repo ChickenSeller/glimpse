@@ -20,6 +20,8 @@ After a capture, the image opens in the preview window; the status bar shows its
 | Recognize and Translate Text... | <kbd>Ctrl</kbd>+<kbd>T</kbd> | Recognize the text in the image; see [Text Recognition and Translation](./ocr) |
 | Close | <kbd>Esc</kbd> | Close the preview |
 
+Hold <kbd>Ctrl</kbd> and turn the mouse wheel to zoom in or out around the pointer; the status bar shows the zoom. When the picture is larger than the window, the pointer becomes a hand: drag to move the picture around. A picture smaller than the window sits on the same checkerboard as in the editor, which also shows through its transparent parts.
+
 The save dialog opens in the `Screenshots` subfolder of the folder chosen in the settings, with the name `Glimpse_<date>_<time>.png`.
 
 ::: tip Save and Copy Path
@@ -39,6 +41,7 @@ The tools are on the left; the small arrow beside some of them opens related too
 | Tool | Description |
 | --- | --- |
 | Select | Select and move marks, or change their properties |
+| Hand | Drag the image to move it around in the window |
 | Duplicate | Copy a part of the image to somewhere else |
 | Line, arrow | Lines, arrows and double arrows |
 | Pen | Freehand lines |
@@ -50,6 +53,10 @@ The tools are on the left; the small arrow beside some of them opens related too
 | Sticker | Icon-like stickers |
 
 The bar above sets color, width, fill, shadow, opacity and so on. Each tool's color, width and font are kept in the settings for next time.
+
+With a text tool, click on existing text to go on editing it, with the caret where you clicked; double-click to select a word. A click elsewhere starts a new text box.
+
+Whatever the tool, dragging with <kbd>Space</kbd> held, or with the middle mouse button, moves the view like the hand.
 
 ### Image operations
 
@@ -67,7 +74,7 @@ The toolbar at the top:
 | Rotate | Rotate or flip the image |
 | Canvas | Change the canvas size and color, for example to add a margin |
 
-The view can be zoomed at the bottom.
+The view can be zoomed at the bottom, or with <kbd>Ctrl</kbd> and the mouse wheel.
 
 ## Opening images
 
