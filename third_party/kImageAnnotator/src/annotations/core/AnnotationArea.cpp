@@ -348,11 +348,15 @@ bool AnnotationArea::editTextAt(const QPointF &position)
 	if (tool != Tools::Text && tool != Tools::TextPointer && tool != Tools::TextArrow) {
 		return false;
 	}
-	// The topmost text there: later items lie above earlier ones.
-	const QRectF spot(position - QPointF(2, 2), QSizeF(4, 4));
+	// The topmost text there: later items lie above earlier ones. Anywhere in
+	// its box, or a little around it (as many screen pixels at any zoom):
+	// text is hard to hit exactly.
+	const auto zoom = zoomValue() > 0 ? zoomValue() : 1.0;
+	const auto reach = 8.0 / zoom;
 	for (auto it = mItems->crbegin(); it != mItems->crend(); ++it) {
 		auto editableItem = dynamic_cast<EditableItem *>(*it);
-		if (editableItem != nullptr && (*it)->intersects(spot)) {
+		if (editableItem != nullptr
+			&& (*it)->sceneBoundingRect().adjusted(-reach, -reach, reach, reach).contains(position)) {
 			mItemModifier->clear();
 			editableItem->enableEditing();
 			return true;
@@ -423,6 +427,9 @@ void AnnotationArea::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
 	}
 	if (event->button() == Qt::LeftButton && mSettingsProvider->toolType() == Tools::Select) {
 		mItemModifier->handleMouseDoubleClick(event->scenePos(), mItems);
+	} else if (event->button() == Qt::LeftButton && editTextAt(event->scenePos())) {
+		// Glimpse: with a text tool, the text selects the word clicked twice.
+		QGraphicsScene::mouseDoubleClickEvent(event);
 	}
 }
 
