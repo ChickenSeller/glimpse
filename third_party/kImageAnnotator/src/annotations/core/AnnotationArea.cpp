@@ -330,6 +330,9 @@ void AnnotationArea::mousePressEvent(QGraphicsSceneMouseEvent *event)
 			// bent at once: a press on it or its handles adjusts it.
 			mAdjustingSelection = true;
 			mItemModifier->handleMousePress(event->scenePos(), mItems, mKeyHelper->isControlPressed());
+		} else if (editTextAt(event->scenePos())) {
+			// Glimpse: a click on text with a text tool edits that text; the
+			// press, passed on below, puts the caret where it was.
 		} else {
 			mItemModifier->clear();
 			addItemAtPosition(event->scenePos());
@@ -337,6 +340,25 @@ void AnnotationArea::mousePressEvent(QGraphicsSceneMouseEvent *event)
 	}
 
 	QGraphicsScene::mousePressEvent(event);
+}
+
+bool AnnotationArea::editTextAt(const QPointF &position)
+{
+	const auto tool = mSettingsProvider->toolType();
+	if (tool != Tools::Text && tool != Tools::TextPointer && tool != Tools::TextArrow) {
+		return false;
+	}
+	// The topmost text there: later items lie above earlier ones.
+	const QRectF spot(position - QPointF(2, 2), QSizeF(4, 4));
+	for (auto it = mItems->crbegin(); it != mItems->crend(); ++it) {
+		auto editableItem = dynamic_cast<EditableItem *>(*it);
+		if (editableItem != nullptr && (*it)->intersects(spot)) {
+			mItemModifier->clear();
+			editableItem->enableEditing();
+			return true;
+		}
+	}
+	return false;
 }
 
 void AnnotationArea::mouseMoveEvent(QGraphicsSceneMouseEvent *event)

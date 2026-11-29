@@ -136,6 +136,7 @@ private:
     void addPointToCurrentItem(const QPointF& position);
 	void resetAnnotationArea();
 	void updateViewCursors(Tools toolType);
+	bool editTextAt(const QPointF &position);
 	void removeAllItems();
 	void replaceBackgroundImage(const QPixmap &image);
 	void finishDrawingItem(const QPointF &pos);
