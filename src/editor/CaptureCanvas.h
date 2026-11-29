@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QImage>
 #include <QLabel>
 #include <QPixmap>
 
@@ -58,6 +59,7 @@ private:
     void updateCursor();
 
     QPixmap m_picture;
+    QImage m_checkers; // one tile of the background, for this screen's scale
     qreal m_zoom = 1.0;
     std::optional<Anchor> m_anchor;
     bool m_framed = false;

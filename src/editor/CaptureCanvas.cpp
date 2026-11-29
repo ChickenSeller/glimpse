@@ -67,10 +67,25 @@ QRect CaptureCanvas::pictureRect() const
 void CaptureCanvas::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
+    QPainter p(this);
+    // The editor's checkerboard (see kImageAnnotator's CanvasPainter), all
+    // over: around a picture smaller than the window, and through its
+    // transparent parts. Cells of 8 logical pixels at every zoom.
+    const qreal dpr = devicePixelRatioF();
+    const int cell = std::max(1, qRound(8 * dpr));
+    if (m_checkers.width() != 2 * cell) {
+        m_checkers = QImage(2 * cell, 2 * cell, QImage::Format_ARGB32_Premultiplied);
+        m_checkers.fill(Qt::white);
+        QPainter tile(&m_checkers);
+        tile.fillRect(0, 0, cell, cell, QColor(0xcc, 0xcc, 0xcc));
+        tile.fillRect(cell, cell, cell, cell, QColor(0xcc, 0xcc, 0xcc));
+        tile.end();
+        m_checkers.setDevicePixelRatio(dpr);
+    }
+    p.fillRect(rect(), QBrush(m_checkers));
     if (m_picture.isNull())
         return;
     const QRect picture = pictureRect();
-    QPainter p(this);
     // Smaller than its pixels, smoothed so thin lines do not drop out;
     // larger, each pixel a sharp square, to look at them.
     p.setRenderHint(QPainter::SmoothPixmapTransform, m_zoom < 1.0);
@@ -79,7 +94,6 @@ void CaptureCanvas::paintEvent(QPaintEvent *event)
         return;
 
     // One screen pixel wide, just outside the picture, so it covers none of it.
-    const qreal dpr = devicePixelRatioF();
     const QRectF native(QPointF(picture.topLeft()) * dpr, QSizeF(picture.size()) * dpr);
     p.setWorldTransform(QTransform::fromScale(1.0 / dpr, 1.0 / dpr));
     p.setRenderHint(QPainter::SmoothPixmapTransform, false);

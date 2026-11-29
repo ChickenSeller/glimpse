@@ -21,28 +21,11 @@ std::function<void(const QImage &)> &recognizer()
     return recognize;
 }
 
-// The capture as shown: transparent parts (e.g. outside a freehand outline)
-// over the usual light checkerboard, so they cannot be mistaken for a color.
+// The capture as shown. Transparent parts (e.g. outside a freehand outline)
+// show the canvas's checkerboard, so they cannot be mistaken for a color.
 QPixmap previewPixmap(const QImage &image)
 {
-    if (!image.hasAlphaChannel())
-        return QPixmap::fromImage(image);
-
-    const qreal dpr = image.devicePixelRatio();
-    const int cell = qRound(8 * dpr);
-    QImage preview(image.size(), QImage::Format_ARGB32_Premultiplied);
-    preview.fill(Qt::white);
-    QPainter painter(&preview);
-    for (int y = 0; y < preview.height(); y += cell) {
-        for (int x = (y / cell) % 2 * cell; x < preview.width(); x += 2 * cell)
-            painter.fillRect(x, y, cell, cell, QColor(0xcc, 0xcc, 0xcc));
-    }
-    QImage source = image;
-    source.setDevicePixelRatio(1); // paint pixel for pixel
-    painter.drawImage(0, 0, source);
-    painter.end();
-    preview.setDevicePixelRatio(dpr);
-    return QPixmap::fromImage(preview);
+    return QPixmap::fromImage(image);
 }
 
 } // namespace
