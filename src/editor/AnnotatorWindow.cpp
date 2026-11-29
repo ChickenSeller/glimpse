@@ -145,6 +145,12 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
             });
             m_icons.add(m_handAction);
             addButton(m_handAction);
+            // Right after Select (the first button): the other tools that
+            // follow it move behind the hand.
+            QLayout *layout = widget->layout();
+            const int behind = layout->count() - 2; // all but Select and the hand
+            for (int i = 0; i < behind; ++i)
+                layout->addItem(layout->takeAt(1));
         }
         break;
     }
