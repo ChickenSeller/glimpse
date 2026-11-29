@@ -55,7 +55,7 @@ EditorWindow::EditorWindow(const QImage &image, QWidget *parent)
     ui->setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
 
-    ui->canvas->setPixmap(previewPixmap(m_image));
+    ui->canvas->setPicture(previewPixmap(m_image));
 
     // actionClose is not on a toolbar, so register it on the window for its shortcut.
     addAction(ui->actionClose);
@@ -70,6 +70,7 @@ EditorWindow::EditorWindow(const QImage &image, QWidget *parent)
             recognizer()(m_image);
     });
     connect(ui->actionClose, &QAction::triggered, this, &QWidget::close);
+    connect(ui->canvas, &CaptureCanvas::zoomChanged, this, &EditorWindow::updateTexts);
 
     for (QAction *action : {ui->actionSaveAs, ui->actionSaveCopyPath, ui->actionCopy, ui->actionEdit, ui->actionPin,
                             ui->actionTranslate})
@@ -103,7 +104,14 @@ void EditorWindow::changeEvent(QEvent *event)
 void EditorWindow::updateTexts()
 {
     setWindowTitle(tr("Glimpse - %1 × %2").arg(m_image.width()).arg(m_image.height()));
-    statusBar()->showMessage(tr("%1 × %2 pixels").arg(m_image.width()).arg(m_image.height()));
+    const qreal zoom = ui->canvas->zoom();
+    if (zoom == 1.0)
+        statusBar()->showMessage(tr("%1 × %2 pixels").arg(m_image.width()).arg(m_image.height()));
+    else
+        statusBar()->showMessage(tr("%1 × %2 pixels, shown at %3%")
+                                     .arg(m_image.width())
+                                     .arg(m_image.height())
+                                     .arg(qRound(zoom * 100)));
 }
 
 void EditorWindow::updateToolTips()
@@ -169,7 +177,7 @@ void EditorWindow::pinToScreen()
 void EditorWindow::setImage(const QImage &image)
 {
     m_image = image;
-    ui->canvas->setPixmap(previewPixmap(m_image));
+    ui->canvas->setPicture(previewPixmap(m_image));
     updateTexts();
     raise();
     activateWindow();

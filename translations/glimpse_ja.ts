@@ -712,6 +712,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>%1 × %2 ピクセル</translation>
     </message>
     <message>
+        <source>%1 × %2 pixels, shown at %3%</source>
+        <translation>%1 × %2 ピクセル、表示倍率 %3%</translation>
+    </message>
+    <message>
         <location filename="../src/editor/ImageActions.cpp" line="+56"/>
         <source>Save Capture</source>
         <translation>キャプチャを保存</translation>

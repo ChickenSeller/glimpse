@@ -712,6 +712,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>%1 × %2 像素</translation>
     </message>
     <message>
+        <source>%1 × %2 pixels, shown at %3%</source>
+        <translation>%1 × %2 像素，显示比例 %3%</translation>
+    </message>
+    <message>
         <location filename="../src/editor/ImageActions.cpp" line="+56"/>
         <source>Save Capture</source>
         <translation>保存截图</translation>
