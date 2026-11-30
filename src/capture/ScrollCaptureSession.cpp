@@ -92,7 +92,9 @@ protected:
             return;
         // Only as large as the image; it narrows (or flattens) as it grows longer.
         const QSizeF size = m_image.deviceIndependentSize();
-        const qreal x = m_alignment & Qt::AlignHCenter ? (width() - size.width()) / 2 : kPreviewPad;
+        const qreal x = m_alignment & Qt::AlignHCenter ? (width() - size.width()) / 2
+                        : m_alignment & Qt::AlignRight ? width() - kPreviewPad - size.width()
+                                                       : kPreviewPad;
         const qreal y = m_alignment & Qt::AlignBottom ? height() - kPreviewPad - size.height() : kPreviewPad;
         const QRectF image(QPointF(x, y), size);
         QPainter p(this);
