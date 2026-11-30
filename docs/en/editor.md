@@ -54,7 +54,7 @@ The tools are on the left; the small arrow beside some of them opens related too
 
 The bar above sets color, width, fill, shadow, opacity and so on. Each tool's color, width and font are kept in the settings for next time.
 
-With a text tool, click on existing text to go on editing it, with the caret where you clicked; double-click to select a word. A click elsewhere starts a new text box.
+With a text tool, click on existing text to go on editing it, with the caret where you clicked; double-click to select a word. A click elsewhere starts a new text box. While you edit text, the bar above shows the font, size and color where the caret is; with some text selected, a change applies to the selection only, otherwise to the whole text box. Styles are bold, italic, underline and strikethrough.
 
 Whatever the tool, dragging with <kbd>Space</kbd> held, or with the middle mouse button, moves the view like the hand.
 
