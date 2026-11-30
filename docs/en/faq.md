@@ -48,7 +48,8 @@ Scrolling capture is still experimental. Try:
 
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> to take back the last part, then scroll slowly;
 - holding <kbd>Ctrl</kbd> while choosing the area, to scroll yourself;
-- an area that covers only what scrolls, leaving out fixed headers and side bars.
+- an area that covers only what scrolls, leaving out fixed headers and side bars;
+- both ways above all, an area without the horizontal scroll bar.
 
 See [Scrolling Capture](./scrolling).
 

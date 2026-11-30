@@ -19,6 +19,8 @@ Scrolling capture is available on Windows only and still experimental. Some prog
 3. Glimpse scrolls down and stitches; the height so far is shown above the area.
 4. It stops by itself at the end of the content. Press <kbd>Esc</kbd> or click **Stop** to stop earlier.
 
+In programs with standard system scroll bars, such as Notepad++, scrolling over blank content (past the end of short lines) goes on by where the scroll bar is, instead of ending there.
+
 The tall image opens in the preview window, to save, copy or edit. See [Preview and Editor](./editor).
 
 ## Scrolling sideways
@@ -48,7 +50,7 @@ If the last part stitched on is wrong, click **Undo** or press <kbd>Ctrl</kbd>+<
 
 ## Preview
 
-Beside the area, where there is room, Glimpse shows the image stitched so far, so that a misalignment is seen while it can still be fixed. In **Settings > General**, uncheck **Show a preview during scrolling capture** or change its opacity.
+Beside the area, where there is room, Glimpse shows the image stitched so far, so that a misalignment is seen while it can still be fixed. Both ways, it builds up block by block at one scale, following where the stitching is. In **Settings > General**, uncheck **Show a preview during scrolling capture** or change its opacity.
 
 ## Windows running as administrator
 
