@@ -40,6 +40,7 @@ public:
 	QPainterPath shape() const override;
 	void enableEditing() override;
 	void disableEditing() override;
+	bool isEditing() const { return mTextHandler.isEditing(); }
 	TextPropertiesPtr textProperties() const;
 
 protected:

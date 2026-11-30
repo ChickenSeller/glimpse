@@ -18,6 +18,8 @@
  */
 
 #include "AnnotationArea.h"
+#include "src/annotations/items/AnnotationText.h"
+#include "src/annotations/items/AnnotationTextPointer.h"
 
 #include <QGraphicsView>
 
@@ -223,12 +225,51 @@ void AnnotationArea::clearSelection()
 
 void AnnotationArea::itemSettingsChanged()
 {
+	// Text being edited takes the settings: the selected part of it, where
+	// some is selected (text boxes only), else all of it.
+	for (auto graphicsItem : items()) {
+		if (auto text = dynamic_cast<AnnotationText *>(graphicsItem); text != nullptr && text->isEditing()) {
+			auto properties = mPropertiesFactory->create(text->toolType());
+			if (!text->formatSelection(properties.staticCast<AnnotationTextProperties>())) {
+				mUndoStack->push(new ChangePropertiesCommand(text, properties));
+			}
+			emit imageChanged();
+			return;
+		}
+		if (auto pointer = dynamic_cast<AnnotationTextPointer *>(graphicsItem); pointer != nullptr && pointer->isEditing()) {
+			mUndoStack->push(new ChangePropertiesCommand(pointer, mPropertiesFactory->create(pointer->toolType())));
+			return;
+		}
+	}
+
 	auto selectedItems = mItemModifier->selectedItems();
-	if(selectedItems.count() == 1) {
+	if(selectedItems.count() == 1 && mSettingsProvider->toolType() == Tools::Select) {
 		auto item = selectedItems.first();
 		auto properties = mPropertiesFactory->create(item->toolType());
 		mUndoStack->push(new ChangePropertiesCommand(item, properties));
 	}
+}
+
+void AnnotationArea::showEditedTextSettings() const
+{
+	for (auto graphicsItem : items()) {
+		if (auto text = dynamic_cast<AnnotationText *>(graphicsItem); text != nullptr && text->isEditing()) {
+			mSettingsProvider->showEditedText(text, text->fontAtCaret(), text->colorAtCaret());
+			return;
+		}
+		if (auto pointer = dynamic_cast<AnnotationTextPointer *>(graphicsItem); pointer != nullptr && pointer->isEditing()) {
+			const auto properties = pointer->textProperties();
+			mSettingsProvider->showEditedText(pointer, properties->font(), properties->textColor());
+			return;
+		}
+	}
+}
+
+void AnnotationArea::keyReleaseEvent(QKeyEvent *event)
+{
+	QGraphicsScene::keyReleaseEvent(event);
+	// The caret or the selection may have moved.
+	showEditedTextSettings();
 }
 
 void AnnotationArea::numberToolSeedChanged(int numberToolSeed)
@@ -359,6 +400,7 @@ bool AnnotationArea::editTextAt(const QPointF &position)
 			&& (*it)->sceneBoundingRect().adjusted(-reach, -reach, reach, reach).contains(position)) {
 			mItemModifier->clear();
 			editableItem->enableEditing();
+			showEditedTextSettings();
 			return true;
 		}
 	}
@@ -389,6 +431,9 @@ void AnnotationArea::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 	}
 
 	QGraphicsScene::mouseReleaseEvent(event);
+	// Glimpse: the caret or the selection in the text being edited may have
+	// moved.
+	showEditedTextSettings();
 }
 
 void AnnotationArea::finishDrawingItem(const QPointF &pos)

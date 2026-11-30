@@ -259,6 +259,10 @@
         <source>Underline</source>
         <translation>下划线</translation>
     </message>
+    <message>
+        <source>Strikethrough</source>
+        <translation>删除线</translation>
+    </message>
 </context>
 <context>
     <name>kImageAnnotator::ImageEffectPicker</name>
