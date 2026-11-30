@@ -8,7 +8,7 @@
 // middle (the capture goes to the top left first).
 //
 //   glimpse-scroll-test [--manual | --both] [--save <png>]
-//   glimpse-scroll-test --rect x,y,w,h [--click x,y] [--manual [--seconds n]] [--save <png>]
+//   glimpse-scroll-test --rect x,y,w,h [--click x,y] [--manual [--seconds n] | --both] [--save <png>]
 
 #include "capture/ScrollCaptureSession.h"
 #include "capture/ScrollInput.h"
@@ -97,6 +97,8 @@ int main(int argc, char *argv[])
         // three notches at uneven intervals, for --seconds (12 by default).
         auto *session = new ScrollCaptureSession(
             rect, manual ? ScrollCaptureSession::Scrolling::Manual : ScrollCaptureSession::Scrolling::Automatic, &app);
+        if (both)
+            session->setDirection(ScrollCaptureSession::Direction::BothWays);
         QObject::connect(session, &ScrollCaptureSession::finished, &app, [&](const QImage &image) {
             if (!savePath.isEmpty())
                 image.save(savePath);

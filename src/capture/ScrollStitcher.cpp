@@ -248,12 +248,14 @@ ScrollStitcher::Result ScrollStitcher::addFrameShifted(const QImage &input, int 
         frame = transposed(frame);
     if (frame.size() != m_previous.size() || shift <= 0)
         return Result::NoChange;
-    if (m_header < 0) {
-        // Never lined up: nothing known to stand still.
-        m_header = 0;
-        m_footer = 0;
-    }
     const int h = frame.height();
+    if (m_header < 0) {
+        // Never lined up: what stands still is as preset, if anything.
+        m_header = std::clamp(m_presetHeader, 0, h / 2);
+        m_footer = std::clamp(m_presetFooter, 0, h / 2);
+        // The first frame's footer rows were appended as body, as in addFrame().
+        m_bodyHeight -= m_footer;
+    }
     const int revealed = std::min(shift, contentHeight());
     appendRows(frame, h - m_footer - revealed, revealed);
     m_segments.push_back(revealed);

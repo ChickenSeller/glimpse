@@ -917,6 +917,10 @@ void ScrollCaptureSession::startRow()
     m_phase = Phase::Row;
     m_leftward = m_rows.size() % 2 == 1;
     m_stitcher = ScrollStitcher(ScrollStitcher::Scrolling::Down, ScrollStitcher::Direction::Horizontal);
+    // For a row over blank content, which never lines up by its frames
+    // (mirrored to the left: left and right swap).
+    if (m_stillLeft >= 0)
+        m_stitcher.presetEdges(m_leftward ? m_stillRight : m_stillLeft, m_leftward ? m_stillLeft : m_stillRight);
     m_steps = 0;
     m_unchanged = 0;
     m_retrying = false;
@@ -935,6 +939,11 @@ void ScrollCaptureSession::endRow()
         return;
     }
     const QImage row = m_leftward ? m_stitcher.image().flipped(Qt::Horizontal) : m_stitcher.image();
+    if (m_stillLeft < 0 && m_stitcher.header() >= 0) {
+        m_stillLeft = m_leftward ? m_stitcher.footer() : m_stitcher.header();
+        m_stillRight = m_leftward ? m_stitcher.header() : m_stitcher.footer();
+        qCDebug(lcScroll) << "still columns:" << m_stillLeft << "at the left," << m_stillRight << "at the right";
+    }
     m_rowPixels += qint64(row.width()) * row.height();
     m_rows.push_back(row);
     qCDebug(lcScroll) << "row" << m_rows.size() << "done," << row.width() << "px wide";

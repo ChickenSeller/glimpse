@@ -197,6 +197,10 @@ private:
     // Odd rows go to the left: their frames are mirrored on the way in, so
     // that they stitch as to the right, and the row on the way out.
     bool m_leftward = false;
+    // The columns at the left and right that do not scroll (an editor's line
+    // numbers), as the first row that lined up found them; -1 until then.
+    int m_stillLeft = -1;
+    int m_stillRight = -1;
     // The view where the row ended, lined up with the view after scrolling
     // down to tell how far it went; how many notches a row down.
     QImage m_rowEnd;
