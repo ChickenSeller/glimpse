@@ -99,6 +99,16 @@ void AnnotationText::disableEditing()
 	mTextHandlerItem->disableEditing();
 }
 
+bool AnnotationText::isEditing() const
+{
+	return mTextHandlerItem->isEditing();
+}
+
+bool AnnotationText::formatSelection(const TextPropertiesPtr &properties)
+{
+	return mTextHandlerItem->formatSelection(properties->font(), properties->textColor());
+}
+
 TextPropertiesPtr AnnotationText::textProperties() const
 {
 	return AbstractAnnotationItem::properties().staticCast<AnnotationTextProperties>();

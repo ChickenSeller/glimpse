@@ -45,6 +45,7 @@ public:
 	void updateRect(QRectF *rect, const QFont &font, int margin) const;
 	QRect getTextRect(QRectF *rect, const QFont& font, int margin) const;
 	void handleKeyEvent(QKeyEvent *event);
+	bool isEditing() const { return mIsInEditMode; }
 
 signals:
 	void changed() const;

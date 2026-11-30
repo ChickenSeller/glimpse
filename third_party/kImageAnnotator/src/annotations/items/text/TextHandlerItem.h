@@ -41,6 +41,9 @@ public:
 	void enableEditing();
 	void disableEditing();
 	bool isEditing() const;
+	// Gives the selected text, if any, this font and colour; false if
+	// nothing is selected.
+	bool formatSelection(const QFont &font, const QColor &color);
 	QRect textRect() const;
 	void setTextRect(const QRect &rect);
 	QRectF boundingRect() const override;

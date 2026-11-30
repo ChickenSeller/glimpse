@@ -40,6 +40,9 @@ public:
 	QPainterPath shape() const override;
 	void enableEditing() override;
 	void disableEditing() override;
+	bool isEditing() const;
+	// See TextHandlerItem::formatSelection().
+	bool formatSelection(const TextPropertiesPtr &properties);
 	TextPropertiesPtr textProperties() const;
 	void setPosition(const QPointF &newPosition) override;
 	void addPoint(const QPointF &position, bool modified) override;

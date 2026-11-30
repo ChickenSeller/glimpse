@@ -18,6 +18,8 @@
  */
 
 #include "AnnotationArea.h"
+#include "src/annotations/items/AnnotationText.h"
+#include "src/annotations/items/AnnotationTextPointer.h"
 
 #include <QGraphicsView>
 
@@ -223,6 +225,23 @@ void AnnotationArea::clearSelection()
 
 void AnnotationArea::itemSettingsChanged()
 {
+	// Text being edited takes the settings: the selected part of it, where
+	// some is selected (text boxes only), else all of it.
+	for (auto graphicsItem : items()) {
+		if (auto text = dynamic_cast<AnnotationText *>(graphicsItem); text != nullptr && text->isEditing()) {
+			auto properties = mPropertiesFactory->create(text->toolType());
+			if (!text->formatSelection(properties.staticCast<AnnotationTextProperties>())) {
+				mUndoStack->push(new ChangePropertiesCommand(text, properties));
+			}
+			emit imageChanged();
+			return;
+		}
+		if (auto pointer = dynamic_cast<AnnotationTextPointer *>(graphicsItem); pointer != nullptr && pointer->isEditing()) {
+			mUndoStack->push(new ChangePropertiesCommand(pointer, mPropertiesFactory->create(pointer->toolType())));
+			return;
+		}
+	}
+
 	auto selectedItems = mItemModifier->selectedItems();
 	if(selectedItems.count() == 1) {
 		auto item = selectedItems.first();
