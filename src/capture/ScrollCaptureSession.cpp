@@ -670,11 +670,49 @@ void ScrollCaptureSession::updatePreview()
         return;
     const qreal dpr = m_preview->devicePixelRatioF();
     const QSize room = m_preview->size() - QSize(2 * kPreviewPad, 2 * kPreviewPad);
-    QImage image = m_stitcher.preview(room * dpr);
-    if (m_bothWays && m_leftward)
-        image = image.flipped(Qt::Horizontal);
+    QImage image = m_bothWays ? bothWaysPreview(room * dpr) : m_stitcher.preview(room * dpr);
+    if (image.isNull())
+        return;
     image.setDevicePixelRatio(dpr);
     static_cast<PreviewWindow *>(m_preview.get())->setImage(image);
+}
+
+QImage ScrollCaptureSession::bothWaysPreview(const QSize &room) const
+{
+    // The rows so far where they go, one below the other as far down as the
+    // view went, and the row being stitched from the end it started at.
+    const bool inRow = m_phase == Phase::Row && !m_stitcher.isEmpty() && m_rowTops.size() > m_rows.size();
+    const int partWidth = inRow ? m_stitcher.height() : 0;
+    int width = partWidth;
+    for (const QImage &row : m_rows)
+        width = std::max(width, row.width());
+    const int height = (m_rowTops.empty() ? 0 : m_rowTops.back()) + m_viewHeight;
+    if (width <= 0 || height <= 0 || room.isEmpty())
+        return {};
+    // As wide as the room, which stays put once the first row is done; as
+    // the rows go on down, the latest part, as far as there is room.
+    const double scale = std::min(1.0, double(room.width()) / width);
+    const int shownHeight = std::min(room.height(), std::max(1, int(height * scale)));
+    QImage canvas(std::max(1, int(width * scale)), shownHeight, QImage::Format_ARGB32_Premultiplied);
+    canvas.fill(Qt::transparent);
+    QPainter p(&canvas);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    p.translate(0, -std::max(0.0, height * scale - shownHeight));
+    for (size_t i = 0; i < m_rows.size() && i < m_rowThumbs.size() && i < m_rowTops.size(); ++i)
+        p.drawImage(QRectF(0, m_rowTops[i] * scale, m_rows[i].width() * scale, m_rows[i].height() * scale),
+                    m_rowThumbs[i]);
+    if (inRow) {
+        const QSizeF size(partWidth * scale, m_viewHeight * scale);
+        QImage part = m_stitcher.preview(size.toSize().expandedTo(QSize(1, 1)));
+        // To the left, it grows from the right end of the row above.
+        double x = 0;
+        if (m_leftward) {
+            part = part.flipped(Qt::Horizontal);
+            x = std::max(0, (m_rows.empty() ? partWidth : m_rows.back().width()) - partWidth) * scale;
+        }
+        p.drawImage(QRectF(QPointF(x, m_rowTops[m_rows.size()] * scale), size), part);
+    }
+    return canvas;
 }
 
 void ScrollCaptureSession::updatePanel()
@@ -824,6 +862,7 @@ void ScrollCaptureSession::step()
     }
 
     const int notchesUsed = m_notches;
+    m_viewHeight = frame.height();
     if (lcScroll().isDebugEnabled()) {
         // With diagnostics on, keep every frame for inspection.
         static int frameNumber = 0;
@@ -992,6 +1031,12 @@ void ScrollCaptureSession::startRow()
     m_retrying = false;
     m_stateBefore = {};
     m_rowStates.push_back(ScrollInput::scrollState(false));
+    // Where it goes in the preview: as far below the row above as the view
+    // went down, where that is known; else by as much as last time.
+    if (m_rowTops.empty())
+        m_rowTops.push_back(0);
+    else
+        m_rowTops.push_back(m_rowTops.back() + (m_downShift > 0 ? m_downShift : m_viewHeight / 2));
     // m_notches, m_moved and m_unitPixels carry over: rows scroll alike.
     qCDebug(lcScroll) << "row" << m_rows.size() + 1 << (m_leftward ? "to the left" : "to the right");
     updatePanel();
@@ -1012,7 +1057,11 @@ void ScrollCaptureSession::endRow()
     }
     m_rowPixels += qint64(row.width()) * row.height();
     m_rows.push_back(row);
+    m_rowThumbs.push_back(row.width() > 1600 || row.height() > 1600
+                              ? row.scaled(QSize(1600, 1600), Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                              : row);
     qCDebug(lcScroll) << "row" << m_rows.size() << "done," << row.width() << "px wide";
+    updatePreview();
     if (int(m_rows.size()) >= kMaxRows || m_rowPixels >= kMaxRowPixels) {
         finish();
         return;
@@ -1071,6 +1120,8 @@ void ScrollCaptureSession::probeStep()
     case ScrollStitcher::Result::Gap:
         m_columnUnchanged = 0;
         m_columnRetrying = false;
+        if (column.lastShift() > 0)
+            m_downShift = column.lastShift();
         if (column.lastShift() > 0) {
             // As in step(): ~60% of the view a row.
             const double perNotch = double(column.lastShift()) / m_downNotchesUsed;
