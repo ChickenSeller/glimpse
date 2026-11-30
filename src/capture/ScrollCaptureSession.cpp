@@ -46,6 +46,9 @@ constexpr int kMaxNotches = 15;
 // Both ways: how far each step to the top or the left goes, and how many
 // steps at most; at most this many rows, of this many pixels in all.
 constexpr int kHomeNotches = 30;
+// The widest a vertical scroll bar at the right of the view is taken to be
+// (logical pixels).
+constexpr int kMaxScrollBar = 32;
 constexpr int kMaxHomeSteps = 200;
 constexpr int kMaxRows = 200;
 constexpr qint64 kMaxRowPixels = 150'000'000;
@@ -623,7 +626,33 @@ void ScrollCaptureSession::placePreview(const QRect &panel)
     const QRect screen = m_screen->geometry();
     const int gap = kBorder + 6;
     QList<std::pair<QRect, Qt::Alignment>> candidates;
-    if (m_horizontal) {
+    if (m_bothWays) {
+        // Rows of any shape go on in both directions: wherever is the most
+        // room, beside, below or above the area, up to a square.
+        const int rightRoom = screen.right() - (m_rect.right() + gap);
+        const int leftRoom = (m_rect.left() - gap) - screen.left();
+        const int belowRoom = screen.bottom() - (m_rect.bottom() + gap);
+        const int aboveRoom = (m_rect.top() - gap) - screen.top();
+        const int top = std::max(screen.top(), std::min(m_rect.top(), screen.bottom() + 1 - kPreviewMaxHeight));
+        const int left = std::max(screen.left(), std::min(m_rect.left(), screen.right() + 1 - kPreviewMaxHeight));
+        const int tall = std::min(kPreviewMaxHeight, screen.bottom() + 1 - top);
+        const int wide = std::min(kPreviewMaxHeight, screen.right() + 1 - left);
+        candidates = {
+            {QRect(m_rect.right() + gap, top, std::min(kPreviewMaxHeight, rightRoom), tall), Qt::AlignLeft | Qt::AlignTop},
+            {QRect(m_rect.left() - gap - std::min(kPreviewMaxHeight, leftRoom), top, std::min(kPreviewMaxHeight, leftRoom), tall),
+             Qt::AlignRight | Qt::AlignTop},
+            {QRect(left, m_rect.bottom() + gap, wide, std::min(kPreviewMaxHeight, belowRoom)), Qt::AlignLeft | Qt::AlignTop},
+            {QRect(left, m_rect.top() - gap - std::min(kPreviewMaxHeight, aboveRoom), wide,
+                   std::min(kPreviewMaxHeight, aboveRoom)),
+             Qt::AlignLeft | Qt::AlignBottom},
+        };
+        candidates.removeIf([](const auto &candidate) {
+            return std::min(candidate.first.width(), candidate.first.height()) < kPreviewMinWidth;
+        });
+        std::sort(candidates.begin(), candidates.end(), [](const auto &a, const auto &b) {
+            return qint64(a.first.width()) * a.first.height() > qint64(b.first.width()) * b.first.height();
+        });
+    } else if (m_horizontal) {
         // The long side runs along the area, short of the panel if it is there.
         const int width = std::min(kPreviewMaxHeight, std::max(m_rect.width(), 160));
         const int left = std::max(screen.left(), std::min(m_rect.left(), screen.right() + 1 - width));
@@ -687,17 +716,29 @@ QImage ScrollCaptureSession::bothWaysPreview(const QSize &room) const
     for (const QImage &row : m_rows)
         width = std::max(width, row.width());
     const int height = (m_rowTops.empty() ? 0 : m_rowTops.back()) + m_viewHeight;
-    if (width <= 0 || height <= 0 || room.isEmpty())
+    if (width <= 0 || height <= 0 || room.isEmpty() || m_viewWidth <= 0)
         return {};
-    // As wide as the room, which stays put once the first row is done; as
-    // the rows go on down, the latest part, as far as there is room.
-    const double scale = std::min(1.0, double(room.width()) / width);
-    const int shownHeight = std::min(room.height(), std::max(1, int(height * scale)));
-    QImage canvas(std::max(1, int(width * scale)), shownHeight, QImage::Format_ARGB32_Premultiplied);
+    // One scale throughout, set by the view, so that nothing shown changes
+    // size as the rows go on: a view takes a third of the room's width (and
+    // at most two fifths of its height).
+    const double scale = std::min({1.0, room.width() / (3.0 * m_viewWidth), room.height() / (2.5 * m_viewHeight)});
+    // Where the stitching is: the growing end of the row being stitched, or
+    // the start of the next one. What does not fit follows it, as a camera.
+    const int current = int(m_rows.size());
+    const int rowWidth = m_rows.empty() ? partWidth : m_rows.back().width();
+    const double focusX = (inRow ? (m_leftward ? rowWidth - partWidth : partWidth)
+                                 : (current % 2 == 1 ? rowWidth : 0))
+                          * scale;
+    const double bottom = (current < int(m_rowTops.size()) ? m_rowTops[current] + m_viewHeight : height) * scale;
+    const QSize shown(std::min(room.width(), std::max(1, int(width * scale))),
+                      std::min(room.height(), std::max(1, int(height * scale))));
+    const double offsetX = std::clamp(focusX - shown.width() / 2.0, 0.0, std::max(0.0, width * scale - shown.width()));
+    const double offsetY = std::max(0.0, bottom - shown.height());
+    QImage canvas(shown, QImage::Format_ARGB32_Premultiplied);
     canvas.fill(Qt::transparent);
     QPainter p(&canvas);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
-    p.translate(0, -std::max(0.0, height * scale - shownHeight));
+    p.translate(-offsetX, -offsetY);
     for (size_t i = 0; i < m_rows.size() && i < m_rowThumbs.size() && i < m_rowTops.size(); ++i)
         p.drawImage(QRectF(0, m_rowTops[i] * scale, m_rows[i].width() * scale, m_rows[i].height() * scale),
                     m_rowThumbs[i]);
@@ -708,9 +749,9 @@ QImage ScrollCaptureSession::bothWaysPreview(const QSize &room) const
         double x = 0;
         if (m_leftward) {
             part = part.flipped(Qt::Horizontal);
-            x = std::max(0, (m_rows.empty() ? partWidth : m_rows.back().width()) - partWidth) * scale;
+            x = std::max(0, rowWidth - partWidth) * scale;
         }
-        p.drawImage(QRectF(QPointF(x, m_rowTops[m_rows.size()] * scale), size), part);
+        p.drawImage(QRectF(QPointF(x, m_rowTops[current] * scale), size), part);
     }
     return canvas;
 }
@@ -862,6 +903,7 @@ void ScrollCaptureSession::step()
     }
 
     const int notchesUsed = m_notches;
+    m_viewWidth = frame.width();
     m_viewHeight = frame.height();
     if (lcScroll().isDebugEnabled()) {
         // With diagnostics on, keep every frame for inspection.
@@ -1025,7 +1067,7 @@ void ScrollCaptureSession::startRow()
     // For a row over blank content, which never lines up by its frames
     // (mirrored to the left: left and right swap).
     if (m_stillLeft >= 0)
-        m_stitcher.presetEdges(m_leftward ? m_stillRight : m_stillLeft, m_leftward ? m_stillLeft : m_stillRight);
+        m_stitcher.presetEdges(m_leftward ? scrollBarWidth() : m_stillLeft, m_leftward ? m_stillLeft : scrollBarWidth());
     m_steps = 0;
     m_unchanged = 0;
     m_retrying = false;
@@ -1156,6 +1198,15 @@ void ScrollCaptureSession::probeStep()
     }
 }
 
+int ScrollCaptureSession::scrollBarWidth() const
+{
+    // Blank space at the right of the view stays the same too, as long as
+    // the content does not reach into it: only what is no wider than a
+    // scroll bar is taken for one.
+    const int widest = int(std::ceil(kMaxScrollBar * m_screen->devicePixelRatio()));
+    return m_stillRight > 0 && m_stillRight <= widest ? m_stillRight : 0;
+}
+
 QImage ScrollCaptureSession::bothWaysImage() const
 {
     // Stopped during the first row: that row.
@@ -1169,7 +1220,7 @@ QImage ScrollCaptureSession::bothWaysImage() const
     // down: rows the same in all (a frozen header) are kept once. Where rows
     // do not line up by their pixels (blank where they overlap), the vertical
     // scroll bar says how far apart they are.
-    const int stillRight = std::max(0, m_stillRight);
+    const int stillRight = scrollBarWidth();
     const auto trimmed = [stillRight](const QImage &row) {
         return stillRight > 0 && row.width() > 2 * stillRight ? row.copy(0, 0, row.width() - stillRight, row.height())
                                                               : row;

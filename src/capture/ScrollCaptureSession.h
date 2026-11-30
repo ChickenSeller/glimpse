@@ -116,6 +116,9 @@ private:
     void probeStep();
     // Both ways: the rows stitched one under the other.
     QImage bothWaysImage() const;
+    // Both ways: the still columns at the right, if few enough to be a
+    // scroll bar (device pixels); else 0.
+    int scrollBarWidth() const;
     // Both ways: the rows so far, and the one being stitched, where they go,
     // to fit `room` (device pixels).
     QImage bothWaysPreview(const QSize &room) const;
@@ -205,10 +208,11 @@ private:
     qint64 m_rowPixels = 0;
     // For the preview: each row made small, and how far down each starts
     // (device pixels; estimated where the frames could not tell); how far
-    // the view went down last; its height.
+    // the view went down last; its size.
     std::vector<QImage> m_rowThumbs;
     std::vector<int> m_rowTops;
     int m_downShift = 0;
+    int m_viewWidth = 0;
     int m_viewHeight = 0;
     // Odd rows go to the left: their frames are mirrored on the way in, so
     // that they stitch as to the right, and the row on the way out.
