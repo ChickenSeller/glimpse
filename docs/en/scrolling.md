@@ -23,9 +23,15 @@ The tall image opens in the preview window, to save, copy or edit. See [Preview 
 
 ## Scrolling sideways
 
-For content that goes on to the right (a wide table, a timeline), click **Horizontal** on the panel beside the area before anything is stitched: Glimpse scrolls to the right and stitches a wide image. Once stitching has begun, the direction can no longer be changed. The direction is remembered for the next scrolling capture.
+The panel beside the area has three direction buttons, each explained when the pointer rests on it: **Down** (the default), **Right** and **Both Ways**. For content that goes on to the right (a wide table, a timeline), click **Right** before anything is stitched: Glimpse scrolls to the right and stitches a wide image. Once stitching has begun, the direction can no longer be changed. The direction is remembered for the next scrolling capture.
 
 Some programs ignore the horizontal wheel. Glimpse then turns the wheel with <kbd>Shift</kbd> held instead, or works the window's horizontal scroll bar.
+
+## Scrolling both ways
+
+For content that goes on both down and to the right (a wide and long table), choose **Both Ways** before clicking where to scroll. Glimpse first scrolls to the top left of the content, then captures it row by row: each row scrolled to the right to its end, then back to the left and down a little, until the bottom. One image of the whole content comes out.
+
+Scrolling both ways is automatic only, and cannot be undone; turning the wheel yourself ends the capture with the rows so far. Very large content stops at a size limit.
 
 ## Scrolling by hand
 

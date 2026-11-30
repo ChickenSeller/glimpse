@@ -459,6 +459,7 @@ target_link_libraries(glimpse-stitch-test PRIVATE Qt6::Gui)
 if(WIN32)
     qt_add_executable(glimpse-scroll-test
         tests/ScrollCaptureTest.cpp
+        src/app/TintedIcon.cpp
         src/capture/Platform.cpp
         src/capture/ScrollCaptureSession.cpp
         src/capture/ScrollInput_win.cpp

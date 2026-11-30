@@ -1762,12 +1762,20 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>正在先滚动到左上角  ·  按 Esc 停止</translation>
     </message>
     <message>
-        <source>Horizontal</source>
-        <translation>横向</translation>
+        <source>Down</source>
+        <translation>向下</translation>
     </message>
     <message>
-        <source>Scroll to the right instead of down, for a wide image; only until something is stitched on</source>
-        <translation>向右而不是向下滚动，拼出一张宽图；开始拼接后就不能再切换</translation>
+        <source>Right</source>
+        <translation>向右</translation>
+    </message>
+    <message>
+        <source>Scroll down, for a tall image; only until something is stitched on</source>
+        <translation>向下滚动，拼出一张长图；开始拼接后就不能再切换</translation>
+    </message>
+    <message>
+        <source>Scroll to the right, for a wide image; only until something is stitched on</source>
+        <translation>向右滚动，拼出一张宽图；开始拼接后就不能再切换</translation>
     </message>
     <message>
         <location line="+12"/>

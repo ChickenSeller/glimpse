@@ -1762,12 +1762,20 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>まず左上までスクロールしています  ·  Esc で停止</translation>
     </message>
     <message>
-        <source>Horizontal</source>
-        <translation>横方向</translation>
+        <source>Down</source>
+        <translation>下へ</translation>
     </message>
     <message>
-        <source>Scroll to the right instead of down, for a wide image; only until something is stitched on</source>
-        <translation>下ではなく右へスクロールして横長の画像にします（つなぎ始める前のみ）</translation>
+        <source>Right</source>
+        <translation>右へ</translation>
+    </message>
+    <message>
+        <source>Scroll down, for a tall image; only until something is stitched on</source>
+        <translation>下へスクロールして縦長の画像にします（つなぎ始める前のみ）</translation>
+    </message>
+    <message>
+        <source>Scroll to the right, for a wide image; only until something is stitched on</source>
+        <translation>右へスクロールして横長の画像にします（つなぎ始める前のみ）</translation>
     </message>
     <message>
         <location line="+12"/>

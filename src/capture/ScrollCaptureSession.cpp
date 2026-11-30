@@ -1,9 +1,11 @@
 #include "ScrollCaptureSession.h"
 
 #include "Platform.h"
+#include "app/TintedIcon.h"
 #include "ScrollInput.h"
 #include "hotkey/GlobalHotkeys.h"
 
+#include <QButtonGroup>
 #include <QCursor>
 #include <QDir>
 #include <QGuiApplication>
@@ -16,6 +18,7 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QTimer>
+#include <QToolButton>
 #include <QToolTip>
 #include <QWidget>
 
@@ -429,15 +432,15 @@ void ScrollCaptureSession::switchDirection(Direction direction)
 
 void ScrollCaptureSession::updateDirectionButtons()
 {
-    if (!m_direction)
+    if (!m_directions)
         return;
-    const QSignalBlocker blockDirection(m_direction);
-    const QSignalBlocker blockBothWays(m_bothWaysButton);
-    m_direction->setChecked(m_horizontal && !m_bothWays);
-    m_bothWaysButton->setChecked(m_bothWays);
-    // Switching starts over, so not once there is something to lose.
-    m_direction->setEnabled(!m_stitcher.canUndo() && !(m_bothWays && m_clicked));
-    m_bothWaysButton->setEnabled(m_scrolling == Scrolling::Automatic && !m_clicked);
+    m_directions->button(int(direction()))->setChecked(true);
+    // Switching starts over, so not once there is something to lose; both
+    // ways, only before the click (automatic scrolling only).
+    const bool oneWay = !m_stitcher.canUndo() && !(m_bothWays && m_clicked);
+    m_directions->button(int(Direction::Down))->setEnabled(oneWay);
+    m_directions->button(int(Direction::Right))->setEnabled(oneWay);
+    m_directions->button(int(Direction::BothWays))->setEnabled(m_scrolling == Scrolling::Automatic && !m_clicked);
 }
 
 void ScrollCaptureSession::createChrome()
@@ -461,26 +464,43 @@ void ScrollCaptureSession::createChrome()
     m_undo->setFocusPolicy(Qt::NoFocus);
     m_undo->setToolTip(tr("Take back the last part stitched on (Ctrl+Z)"));
     connect(m_undo, &QPushButton::clicked, this, &ScrollCaptureSession::undo);
-    m_direction = new QPushButton(tr("Horizontal"));
-    m_direction->setCheckable(true);
-    m_direction->setFocusPolicy(Qt::NoFocus);
-    m_direction->setToolTip(tr("Scroll to the right instead of down, for a wide image; "
-                               "only until something is stitched on"));
-    connect(m_direction, &QPushButton::toggled, this,
-            [this](bool on) { switchDirection(on ? Direction::Right : Direction::Down); });
-    m_bothWaysButton = new QPushButton(tr("Both Ways"));
-    m_bothWaysButton->setCheckable(true);
-    m_bothWaysButton->setFocusPolicy(Qt::NoFocus);
-    m_bothWaysButton->setToolTip(tr("Scroll both down and to the right, row by row from the top left, "
-                                    "for the whole content; only before the click"));
-    connect(m_bothWaysButton, &QPushButton::toggled, this,
-            [this](bool on) { switchDirection(on ? Direction::BothWays : Direction::Down); });
+    // Which way to scroll: three icon buttons side by side, one checked.
+    auto *directions = new QHBoxLayout;
+    directions->setSpacing(0);
+    m_directions = new QButtonGroup(m_panel.get());
+    const QColor iconColor = m_panel->palette().color(QPalette::ButtonText);
+    const struct {
+        Direction direction;
+        const char *icon;
+        QString name;
+        QString tip;
+    } choices[] = {
+        {Direction::Down, ":/icons/arrow_downward.svg", tr("Down"),
+         tr("Scroll down, for a tall image; only until something is stitched on")},
+        {Direction::Right, ":/icons/arrow_forward.svg", tr("Right"),
+         tr("Scroll to the right, for a wide image; only until something is stitched on")},
+        {Direction::BothWays, ":/icons/scroll_both.svg", tr("Both Ways"),
+         tr("Scroll both down and to the right, row by row from the top left, "
+            "for the whole content; only before the click")},
+    };
+    for (const auto &choice : choices) {
+        auto *button = new QToolButton;
+        button->setCheckable(true);
+        button->setAutoRaise(true);
+        button->setFocusPolicy(Qt::NoFocus);
+        button->setIcon(tintedIcon(QIcon(QString::fromLatin1(choice.icon)), iconColor));
+        button->setIconSize(QSize(18, 18));
+        button->setAccessibleName(choice.name);
+        button->setToolTip(choice.tip);
+        m_directions->addButton(button, int(choice.direction));
+        directions->addWidget(button);
+    }
+    connect(m_directions, &QButtonGroup::idClicked, this, [this](int id) { switchDirection(Direction(id)); });
     auto *stop = new QPushButton(tr("Stop"));
     stop->setFocusPolicy(Qt::NoFocus);
     connect(stop, &QPushButton::clicked, this, &ScrollCaptureSession::stop);
     layout->addWidget(m_status);
-    layout->addWidget(m_direction);
-    layout->addWidget(m_bothWaysButton);
+    layout->addLayout(directions);
     layout->addWidget(m_undo);
     layout->addWidget(stop);
     // Room for the longest status, so the panel never cuts one off.

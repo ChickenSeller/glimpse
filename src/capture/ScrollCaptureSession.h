@@ -11,6 +11,7 @@
 #include <memory>
 
 class GlobalHotkeys;
+class QButtonGroup;
 class QLabel;
 class QPushButton;
 class QScreen;
@@ -146,8 +147,8 @@ private:
     std::unique_ptr<QWidget> m_panel;
     QLabel *m_status = nullptr;
     QPushButton *m_undo = nullptr;
-    QPushButton *m_direction = nullptr;
-    QPushButton *m_bothWaysButton = nullptr;
+    // Down, Right and Both Ways, one of them checked (by id: Direction).
+    QButtonGroup *m_directions = nullptr;
     std::unique_ptr<QWidget> m_preview;
     QPointer<QWidget> m_clickCatcher; // over the area until the click
     std::unique_ptr<QWidget> m_clickHint; // says to click, until then
