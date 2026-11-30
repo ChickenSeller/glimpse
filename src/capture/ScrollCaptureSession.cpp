@@ -9,6 +9,7 @@
 #include <QCursor>
 #include <QDir>
 #include <QGuiApplication>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -166,6 +167,28 @@ bool sameView(const QImage &a, const QImage &b)
             ++changed;
     }
     return changed <= a.height() / 20;
+}
+
+// The most common colour in an image (sampled): its background.
+QRgb backgroundOf(const QImage &image)
+{
+    QHash<QRgb, int> counts;
+    const int stepX = std::max(1, image.width() / 200);
+    const int stepY = std::max(1, image.height() / 200);
+    for (int y = 0; y < image.height(); y += stepY) {
+        const auto *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); x += stepX)
+            ++counts[line[x]];
+    }
+    QRgb most = qRgb(255, 255, 255);
+    int mostCount = 0;
+    for (auto it = counts.cbegin(); it != counts.cend(); ++it) {
+        if (it.value() > mostCount) {
+            most = it.key();
+            mostCount = it.value();
+        }
+    }
+    return most;
 }
 
 // What to do before the click, in a tooltip's looks, at the area's edge.
@@ -1087,25 +1110,32 @@ QImage ScrollCaptureSession::bothWaysImage() const
     // Stopped during the first row: that row.
     if (m_rows.empty())
         return m_phase == Phase::Row ? m_stitcher.image() : QImage();
-    // A row stopped half way is left out. The others are made as wide as
-    // the widest (one that ended early, short of the end, is filled out
-    // with its own background) and stitched as frames scrolled down: rows
-    // the same in all (a frozen header) are kept once. Where rows do not line
-    // up by their pixels (blank where they overlap), the vertical scroll bar
-    // says how far apart they are.
+    // A row stopped half way is left out. The columns that stand still at
+    // the right (a vertical scroll bar, its thumb elsewhere in each row) are
+    // cut off. The rows are then made as wide as the widest (one that could
+    // not scroll as far, as an editor that measures only the lines in view,
+    // is filled out with its background) and stitched as frames scrolled
+    // down: rows the same in all (a frozen header) are kept once. Where rows
+    // do not line up by their pixels (blank where they overlap), the vertical
+    // scroll bar says how far apart they are.
+    const int stillRight = std::max(0, m_stillRight);
+    const auto trimmed = [stillRight](const QImage &row) {
+        return stillRight > 0 && row.width() > 2 * stillRight ? row.copy(0, 0, row.width() - stillRight, row.height())
+                                                              : row;
+    };
     int width = 0;
     for (const QImage &row : m_rows)
-        width = std::max(width, row.width());
+        width = std::max(width, trimmed(row).width());
     ScrollStitcher column;
     double unitPixels = 0;
     for (size_t i = 0; i < m_rows.size(); ++i) {
-        const QImage &row = m_rows[i];
+        const QImage row = trimmed(m_rows[i]).convertToFormat(QImage::Format_RGB32);
         QImage wide = row;
         if (row.width() < width) {
             wide = QImage(width, row.height(), QImage::Format_RGB32);
             wide.setDevicePixelRatio(row.devicePixelRatio());
-            wide.fill(row.pixel(row.width() - 1, row.height() / 2));
-            QPainter(&wide).drawImage(QPoint(0, 0), row.convertToFormat(QImage::Format_RGB32));
+            wide.fill(backgroundOf(row));
+            QPainter(&wide).drawImage(QPoint(0, 0), row);
         }
         const int units = i > 0 && i < m_rowStates.size() && m_rowStates[i].known && m_rowStates[i - 1].known
                               ? m_rowStates[i].position - m_rowStates[i - 1].position
