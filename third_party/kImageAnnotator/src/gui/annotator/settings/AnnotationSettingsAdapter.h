@@ -46,6 +46,7 @@ public:
 			Config *config);
 	~AnnotationSettingsAdapter() override = default;
 	void editItem(AbstractAnnotationItem *item) override;
+	void showEditedText(AbstractAnnotationItem *item, const QFont &font, const QColor &textColor) override;
 	void activateSelectTool() override;
 	Tools toolType() const override;
 	QColor toolColor() const override;
@@ -71,6 +72,7 @@ private:
 	AnnotationImageSettings *mImageSettings;
 	Config *mConfig;
 	ExistingItemEditInfo mExistingItemEditInfo;
+	bool mShowingEditedText = false; // the settings change to show it, not to change it
 
 	void configChanged(const std::function<void (Tools)>& configChangedMethod);
 

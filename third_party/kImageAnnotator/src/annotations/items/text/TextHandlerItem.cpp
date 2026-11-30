@@ -118,6 +118,17 @@ void TextHandlerItem::focusOutEvent(QFocusEvent *event)
 	QGraphicsTextItem::focusOutEvent(event);
 }
 
+QFont TextHandlerItem::fontAtCaret() const
+{
+	return textCursor().charFormat().font().resolve(font());
+}
+
+QColor TextHandlerItem::colorAtCaret() const
+{
+	const auto format = textCursor().charFormat();
+	return format.hasProperty(QTextFormat::ForegroundBrush) ? format.foreground().color() : defaultTextColor();
+}
+
 bool TextHandlerItem::formatSelection(const QFont &font, const QColor &color)
 {
 	auto cursor = textCursor();

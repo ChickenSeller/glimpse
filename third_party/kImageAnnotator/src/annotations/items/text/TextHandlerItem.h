@@ -44,6 +44,10 @@ public:
 	// Gives the selected text, if any, this font and colour; false if
 	// nothing is selected.
 	bool formatSelection(const QFont &font, const QColor &color);
+	// The font and colour where the caret is (of the selection's last
+	// character, if any).
+	QFont fontAtCaret() const;
+	QColor colorAtCaret() const;
 	QRect textRect() const;
 	void setTextRect(const QRect &rect);
 	QRectF boundingRect() const override;

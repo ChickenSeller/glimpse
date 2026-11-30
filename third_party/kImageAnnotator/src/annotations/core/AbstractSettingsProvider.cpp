@@ -42,6 +42,10 @@ void AbstractSettingsProvider::numberToolSeedChanged(int numberToolSeed)
 	}
 }
 
+void AbstractSettingsProvider::showEditedText(AbstractAnnotationItem *, const QFont &, const QColor &)
+{
+}
+
 void AbstractSettingsProvider::itemSettingChanged()
 {
 	if(mSettingsListener != nullptr) {

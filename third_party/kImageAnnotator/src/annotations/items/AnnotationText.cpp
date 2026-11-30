@@ -104,6 +104,16 @@ bool AnnotationText::isEditing() const
 	return mTextHandlerItem->isEditing();
 }
 
+QFont AnnotationText::fontAtCaret() const
+{
+	return mTextHandlerItem->fontAtCaret();
+}
+
+QColor AnnotationText::colorAtCaret() const
+{
+	return mTextHandlerItem->colorAtCaret();
+}
+
 bool AnnotationText::formatSelection(const TextPropertiesPtr &properties)
 {
 	return mTextHandlerItem->formatSelection(properties->font(), properties->textColor());

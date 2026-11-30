@@ -38,6 +38,11 @@ public:
 	~AbstractSettingsProvider() = default;
 	virtual void editItem(AbstractAnnotationItem *item) = 0;
 	virtual void activateSelectTool() = 0;
+	// Shows the settings of `item`, text being edited with its tool, with
+	// `font` and `textColor` where the caret is; changing them changes the
+	// text (see ISettingsListener::itemSettingsChanged()). Showing them
+	// changes nothing.
+	virtual void showEditedText(AbstractAnnotationItem *item, const QFont &font, const QColor &textColor);
 	virtual Tools toolType() const = 0;
 	virtual QColor toolColor() const = 0;
 	virtual QColor textColor() const = 0;
