@@ -29,7 +29,7 @@ Some programs ignore the horizontal wheel. Glimpse then turns the wheel with <kb
 
 ## Scrolling both ways
 
-For content that goes on both down and to the right (a wide and long table), choose **Both Ways** before clicking where to scroll. Glimpse first scrolls to the top left of the content, then captures it row by row: each row scrolled to the right to its end, then back to the left and down a little, until the bottom. One image of the whole content comes out.
+For content that goes on both down and to the right (a wide and long table), choose **Both Ways** before clicking where to scroll. Glimpse first scrolls to the top left of the content, then captures it row by row, back and forth: the first row scrolled to the right to its end, down a little, the next row to the left, and so on until the bottom. One image of the whole content comes out.
 
 Scrolling both ways is automatic only, and cannot be undone; turning the wheel yourself ends the capture with the rows so far. Very large content stops at a size limit.
 

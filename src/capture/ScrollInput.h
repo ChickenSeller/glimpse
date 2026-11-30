@@ -21,6 +21,22 @@ void wheel(int notches);
 // The vertical wheel, also while setHorizontal(true) (for scrolling both
 // ways), without starting the ways to scroll sideways over.
 void verticalWheel(int notches);
+// Where the window under the pointer (or the nearest one around it with
+// such a scroll bar) is scrolled, by its own standard scroll bar, in the
+// program's units (pixels, lines...); unknown for programs that draw their
+// own (browsers, most modern ones). Tells scrolling over blank content,
+// which shows no change, from the end of it.
+struct ScrollState {
+    bool known = false;
+    int position = 0;
+    int minimum = 0;
+    int maximum = 0;
+    int page = 0;
+    bool atStart() const { return position <= minimum; }
+    bool atEnd() const { return position >= maximum - (page > 0 ? page - 1 : 0); }
+};
+ScrollState scrollState(bool horizontal);
+
 // As if the user turned the wheel (not marked as Glimpse's); for tests.
 void userWheel(int notches);
 

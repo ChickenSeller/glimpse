@@ -43,6 +43,11 @@ public:
     }
 
     Result addFrame(const QImage &frame);
+    // Adds a frame scrolled `shift` rows further down than the previous one,
+    // known from elsewhere (the program's scroll bar), where the frames
+    // themselves cannot tell (blank content looks the same wherever it is).
+    // Down only; at most a view's worth. Added, or NoChange for no shift.
+    Result addFrameShifted(const QImage &frame, int shift);
 
     // From program scrolling (Down) to the user's (Tracking), mid-capture.
     void setScrolling(Scrolling scrolling) { m_scrolling = scrolling; }

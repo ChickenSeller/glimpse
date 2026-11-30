@@ -213,6 +213,32 @@ void verticalWheel(int notches)
     sendWheel(notches * WHEEL_DELTA, kOwnInput, false);
 }
 
+ScrollState scrollState(bool horizontal)
+{
+    ScrollState state;
+    POINT point;
+    if (!GetCursorPos(&point))
+        return state;
+    const LONG_PTR style = horizontal ? WS_HSCROLL : WS_VSCROLL;
+    HWND window = WindowFromPoint(point);
+    while (window && !(GetWindowLongPtrW(window, GWL_STYLE) & style))
+        window = GetParent(window);
+    if (!window)
+        return state;
+    SCROLLINFO info{};
+    info.cbSize = sizeof(info);
+    info.fMask = SIF_ALL;
+    if (!GetScrollInfo(window, horizontal ? SB_HORZ : SB_VERT, &info) || info.nMax <= info.nMin
+        || int(info.nPage) > info.nMax - info.nMin)
+        return state; // nothing to scroll that way
+    state.known = true;
+    state.position = info.nPos;
+    state.minimum = info.nMin;
+    state.maximum = info.nMax;
+    state.page = int(info.nPage);
+    return state;
+}
+
 void userWheel(int notches)
 {
     sendWheel(notches * WHEEL_DELTA, 0);

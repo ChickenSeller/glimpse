@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ScrollInput.h"
 #include "ScrollStitcher.h"
 
 #include <QImage>
@@ -42,9 +43,14 @@ class QWidget;
 //
 // Both ways (the panel's Both Ways button, before the click; automatic
 // scrolling only), the whole content comes out: the area is first scrolled
-// to the top left, then row by row, each row scrolled to the right and
-// stitched as horizontally, back to the left, and down for the next row,
-// until the bottom. The rows are then stitched one under the other.
+// to the top left, then row by row, back and forth: a row scrolled to the
+// right and stitched as horizontally, down, the next one to the left, down,
+// and so on until the bottom. The rows are then stitched one under the other.
+//
+// Over blank content (short lines in an editor, scrolled past their ends),
+// the frames show no change to tell how far the view scrolled, or that it
+// did. Where the program has standard scroll bars of its own, their position
+// tells instead.
 class ScrollCaptureSession : public QObject
 {
     Q_OBJECT
@@ -98,10 +104,10 @@ private:
     void switchDirection(Direction direction);
     void updateDirectionButtons();
     QImage grabArea() const;
-    // Both ways: scrolls to the top left, and back to the left after each
-    // row, until the view stops changing.
+    // Both ways: scrolls to the top left, until the view stops changing.
     void homeStep();
-    // Both ways: a row from the left, stitched as horizontally by step().
+    // Both ways: a row, from the left or the right end, stitched as
+    // horizontally by step().
     void startRow();
     // Where step() found the end of a row (or of the content, one way).
     void endRow();
@@ -173,18 +179,28 @@ private:
     int m_passedOn = 0;
     qreal m_previewOpacity = 0.7;
     bool m_clicked = false; // Automatic: the user clicked where to scroll
+    // Automatic: the program's scroll bar before the last scroll, and how
+    // many pixels one of its units scrolls, once seen (see ScrollState).
+    ScrollInput::ScrollState m_stateBefore;
+    double m_unitPixels = 0;
 
     // Both ways.
-    enum class Phase { Home, HomeLeft, Row, BackLeft, Down };
+    enum class Phase { Home, HomeLeft, Row, Down };
     bool m_bothWays = false;
     Phase m_phase = Phase::Home;
     QImage m_lastView; // homeStep(): the view before the last scroll
     int m_homeSteps = 0;
     std::vector<QImage> m_rows; // each row stitched, left to right
+    // Where the vertical scroll bar was for each row, if the program has one.
+    std::vector<ScrollInput::ScrollState> m_rowStates;
     qint64 m_rowPixels = 0;
-    // The left edge of each row, lined up one under the other to tell how
-    // far down scrolled; how many notches a row down.
-    ScrollStitcher m_column;
+    // Odd rows go to the left: their frames are mirrored on the way in, so
+    // that they stitch as to the right, and the row on the way out.
+    bool m_leftward = false;
+    // The view where the row ended, lined up with the view after scrolling
+    // down to tell how far it went; how many notches a row down.
+    QImage m_rowEnd;
+    ScrollInput::ScrollState m_downBefore;
     int m_rowNotches = 2;
     int m_downNotchesUsed = 2;
     int m_columnUnchanged = 0;

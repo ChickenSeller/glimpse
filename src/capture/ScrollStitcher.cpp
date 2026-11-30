@@ -238,6 +238,35 @@ bool ScrollStitcher::rowStill(const Signature &next, int row) const
     return true;
 }
 
+ScrollStitcher::Result ScrollStitcher::addFrameShifted(const QImage &input, int shift)
+{
+    if (m_frames == 0)
+        return addFrame(input);
+    QImage frame = input.convertToFormat(QImage::Format_RGB32);
+    frame.setDevicePixelRatio(input.devicePixelRatio());
+    if (m_horizontal)
+        frame = transposed(frame);
+    if (frame.size() != m_previous.size() || shift <= 0)
+        return Result::NoChange;
+    if (m_header < 0) {
+        // Never lined up: nothing known to stand still.
+        m_header = 0;
+        m_footer = 0;
+    }
+    const int h = frame.height();
+    const int revealed = std::min(shift, contentHeight());
+    appendRows(frame, h - m_footer - revealed, revealed);
+    m_segments.push_back(revealed);
+    m_footerRows = frame.copy(0, h - m_footer, frame.width(), m_footer);
+    m_previousSignature = signature(frame);
+    m_previous = frame;
+    m_lastShift = revealed;
+    m_position += revealed;
+    m_maxPosition = m_position;
+    ++m_frames;
+    return Result::Added;
+}
+
 ScrollStitcher::Result ScrollStitcher::addFrame(const QImage &input)
 {
     QImage frame = input.convertToFormat(QImage::Format_RGB32);

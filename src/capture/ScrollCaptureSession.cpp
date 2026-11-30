@@ -605,6 +605,8 @@ void ScrollCaptureSession::updatePreview()
     const qreal dpr = m_preview->devicePixelRatioF();
     const QSize room = m_preview->size() - QSize(2 * kPreviewPad, 2 * kPreviewPad);
     QImage image = m_stitcher.preview(room * dpr);
+    if (m_bothWays && m_leftward)
+        image = image.flipped(Qt::Horizontal);
     image.setDevicePixelRatio(dpr);
     static_cast<PreviewWindow *>(m_preview.get())->setImage(image);
 }
@@ -761,10 +763,33 @@ void ScrollCaptureSession::step()
         static int frameNumber = 0;
         frame.save(QDir::temp().filePath(QStringLiteral("glimpse-scroll-%1.png").arg(frameNumber++, 3, 10, QLatin1Char('0'))));
     }
-    const ScrollStitcher::Result result = m_stitcher.addFrame(frame);
+    // Rows to the left are mirrored, so that they stitch as to the right.
+    const bool mirrored = m_bothWays && m_leftward;
+    const QImage fed = mirrored ? frame.flipped(Qt::Horizontal) : frame;
+    if (m_bothWays)
+        m_rowEnd = frame;
+    // How far the program's own scroll bar went, where it has one.
+    const ScrollInput::ScrollState state = ScrollInput::scrollState(m_horizontal);
+    const int units = state.known && m_stateBefore.known
+                          ? (state.position - m_stateBefore.position) * (mirrored ? -1 : 1)
+                          : 0;
+    ScrollStitcher::Result result = m_stitcher.addFrame(fed);
+    if (result == ScrollStitcher::Result::Added && units > 0 && m_stitcher.lastShift() > 0) {
+        m_unitPixels = double(m_stitcher.lastShift()) / units;
+    } else if ((result == ScrollStitcher::Result::NoChange || result == ScrollStitcher::Result::NoOverlap) && units > 0
+               && m_unitPixels > 0 && !m_retrying) {
+        // Blank content, which looks the same wherever it is: the scroll bar
+        // says how far.
+        const int shift = int(std::lround(units * m_unitPixels));
+        if (shift <= m_stitcher.contentHeight()) {
+            qCDebug(lcScroll) << "the frames cannot tell; the scroll bar moved" << units << "units:" << shift << "px";
+            result = m_stitcher.addFrameShifted(fed, shift);
+        }
+    }
     qCDebug(lcScroll) << "step" << m_steps << "result" << int(result) << "(0 added, 2 unchanged, 3 no overlap)"
                       << "shift" << m_stitcher.lastShift() << "notches" << notchesUsed << "height"
-                      << m_stitcher.height() << "content" << m_stitcher.contentHeight();
+                      << m_stitcher.height() << "content" << m_stitcher.contentHeight() << "scroll bar"
+                      << (state.known ? state.position : -1);
     if (result == ScrollStitcher::Result::Added)
         updatePreview();
     switch (result) {
@@ -803,7 +828,8 @@ void ScrollCaptureSession::step()
         // Too far to line up: go back and take smaller steps.
         if (m_panelOverlaps)
             m_panel->hide();
-        ScrollInput::wheel(m_notches);
+        m_stateBefore = state;
+        ScrollInput::wheel(mirrored ? -m_notches : m_notches);
         m_notches = std::max(1, m_notches / 2);
         m_retrying = true;
         QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::step);
@@ -820,7 +846,8 @@ void ScrollCaptureSession::step()
     // A panel inside the area is hidden now, so it is gone by the next grab.
     if (m_panelOverlaps)
         m_panel->hide();
-    ScrollInput::wheel(-m_notches);
+    m_stateBefore = ScrollInput::scrollState(m_horizontal);
+    ScrollInput::wheel(mirrored ? m_notches : -m_notches);
     QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::step);
 }
 
@@ -852,7 +879,11 @@ void ScrollCaptureSession::homeStep()
         finish();
         return;
     }
-    const bool arrived = (!m_lastView.isNull() && sameView(frame, m_lastView)) || ++m_homeSteps > kMaxHomeSteps;
+    // Where the program has a scroll bar, it tells: over blank content, the
+    // view looks the same before and after scrolling.
+    const ScrollInput::ScrollState state = ScrollInput::scrollState(m_phase == Phase::HomeLeft);
+    const bool arrived = (state.known ? state.atStart() : !m_lastView.isNull() && sameView(frame, m_lastView))
+                         || ++m_homeSteps > kMaxHomeSteps;
     m_lastView = frame;
     if (arrived) {
         m_homeSteps = 0;
@@ -863,13 +894,8 @@ void ScrollCaptureSession::homeStep()
             break; // and on to the left, from this view
         case Phase::HomeLeft:
             qCDebug(lcScroll) << "at the top left";
-            m_column.addFrame(frame);
             m_lastView = {};
             startRow();
-            return;
-        case Phase::BackLeft:
-            m_lastView = {};
-            rowDown();
             return;
         default:
             return;
@@ -889,12 +915,15 @@ void ScrollCaptureSession::homeStep()
 void ScrollCaptureSession::startRow()
 {
     m_phase = Phase::Row;
+    m_leftward = m_rows.size() % 2 == 1;
     m_stitcher = ScrollStitcher(ScrollStitcher::Scrolling::Down, ScrollStitcher::Direction::Horizontal);
     m_steps = 0;
     m_unchanged = 0;
     m_retrying = false;
-    // m_notches and m_moved carry over: rows scroll alike.
-    qCDebug(lcScroll) << "row" << m_rows.size() + 1;
+    m_stateBefore = {};
+    m_rowStates.push_back(ScrollInput::scrollState(false));
+    // m_notches, m_moved and m_unitPixels carry over: rows scroll alike.
+    qCDebug(lcScroll) << "row" << m_rows.size() + 1 << (m_leftward ? "to the left" : "to the right");
     updatePanel();
     step();
 }
@@ -905,7 +934,7 @@ void ScrollCaptureSession::endRow()
         finish();
         return;
     }
-    const QImage row = m_stitcher.image();
+    const QImage row = m_leftward ? m_stitcher.image().flipped(Qt::Horizontal) : m_stitcher.image();
     m_rowPixels += qint64(row.width()) * row.height();
     m_rows.push_back(row);
     qCDebug(lcScroll) << "row" << m_rows.size() << "done," << row.width() << "px wide";
@@ -913,11 +942,7 @@ void ScrollCaptureSession::endRow()
         finish();
         return;
     }
-    m_phase = Phase::BackLeft;
-    m_lastView = {};
-    m_homeSteps = 0;
-    updatePanel();
-    homeStep();
+    rowDown();
 }
 
 void ScrollCaptureSession::rowDown()
@@ -928,6 +953,7 @@ void ScrollCaptureSession::rowDown()
     if (m_panelOverlaps)
         m_panel->hide();
     m_downNotchesUsed = m_rowNotches;
+    m_downBefore = ScrollInput::scrollState(false);
     ScrollInput::verticalWheel(-m_rowNotches);
     QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::probeStep);
 }
@@ -947,20 +973,33 @@ void ScrollCaptureSession::probeStep()
         finish();
         return;
     }
-    // Lined up with the left end of the row above, as when scrolling down.
-    const ScrollStitcher::Result result = m_column.addFrame(frame);
-    qCDebug(lcScroll) << "down: result" << int(result) << "shift" << m_column.lastShift() << "notches"
-                      << m_downNotchesUsed;
+    // Lined up with where the row above ended, as when scrolling down.
+    ScrollStitcher column;
+    column.addFrame(m_rowEnd);
+    ScrollStitcher::Result result = column.addFrame(frame);
+    // Over blank content, the frames cannot tell that it scrolled; the
+    // scroll bar can. By as many notches as before, it did not go too far.
+    const ScrollInput::ScrollState state = ScrollInput::scrollState(false);
+    const int units = state.known && m_downBefore.known ? state.position - m_downBefore.position : 0;
+    if ((result == ScrollStitcher::Result::NoChange || result == ScrollStitcher::Result::NoOverlap) && units > 0
+        && !m_columnRetrying) {
+        qCDebug(lcScroll) << "down: the frames cannot tell; the scroll bar moved" << units << "units";
+        m_columnUnchanged = 0;
+        startRow();
+        return;
+    }
+    qCDebug(lcScroll) << "down: result" << int(result) << "shift" << column.lastShift() << "notches"
+                      << m_downNotchesUsed << "scroll bar" << (state.known ? state.position : -1);
     switch (result) {
     case ScrollStitcher::Result::Added:
     case ScrollStitcher::Result::Moved:
     case ScrollStitcher::Result::Gap:
         m_columnUnchanged = 0;
         m_columnRetrying = false;
-        if (m_column.lastShift() > 0) {
+        if (column.lastShift() > 0) {
             // As in step(): ~60% of the view a row.
-            const double perNotch = double(m_column.lastShift()) / m_downNotchesUsed;
-            m_rowNotches = std::clamp(int(std::floor(0.6 * m_column.contentHeight() / perNotch)), 1, kMaxNotches);
+            const double perNotch = double(column.lastShift()) / m_downNotchesUsed;
+            m_rowNotches = std::clamp(int(std::floor(0.6 * column.contentHeight() / perNotch)), 1, kMaxNotches);
         }
         startRow();
         return;
@@ -968,7 +1007,7 @@ void ScrollCaptureSession::probeStep()
         if (m_columnRetrying) {
             m_columnRetrying = false; // back at the row above: on down, by less
             rowDown();
-        } else if (++m_columnUnchanged >= 2) {
+        } else if ((state.known && state.atEnd()) || ++m_columnUnchanged >= 2) {
             finish(); // the bottom
         } else {
             rowDown();
@@ -982,6 +1021,7 @@ void ScrollCaptureSession::probeStep()
         // Back up to the row above, and down by less.
         if (m_panelOverlaps)
             m_panel->hide();
+        m_downBefore = state;
         ScrollInput::verticalWheel(m_downNotchesUsed);
         m_rowNotches = std::max(1, m_rowNotches / 2);
         m_columnRetrying = true;
@@ -995,17 +1035,39 @@ QImage ScrollCaptureSession::bothWaysImage() const
     // Stopped during the first row: that row.
     if (m_rows.empty())
         return m_phase == Phase::Row ? m_stitcher.image() : QImage();
-    // A row stopped half way is left out. The others are cut to the
-    // narrowest (lining up columns leaves them a little apart) and stitched
-    // as frames scrolled down: rows the same in all (a frozen header) are
-    // kept once.
-    int width = m_rows.front().width();
+    // A row stopped half way is left out. The others are made as wide as
+    // the widest (one that ended early, short of the end, is filled out
+    // with its own background) and stitched as frames scrolled down: rows
+    // the same in all (a frozen header) are kept once. Where rows do not line
+    // up by their pixels (blank where they overlap), the vertical scroll bar
+    // says how far apart they are.
+    int width = 0;
     for (const QImage &row : m_rows)
-        width = std::min(width, row.width());
+        width = std::max(width, row.width());
     ScrollStitcher column;
-    for (const QImage &row : m_rows) {
-        const QImage cut = row.width() == width ? row : row.copy(0, 0, width, row.height());
-        if (column.addFrame(cut) == ScrollStitcher::Result::NoOverlap) {
+    double unitPixels = 0;
+    for (size_t i = 0; i < m_rows.size(); ++i) {
+        const QImage &row = m_rows[i];
+        QImage wide = row;
+        if (row.width() < width) {
+            wide = QImage(width, row.height(), QImage::Format_RGB32);
+            wide.setDevicePixelRatio(row.devicePixelRatio());
+            wide.fill(row.pixel(row.width() - 1, row.height() / 2));
+            QPainter(&wide).drawImage(QPoint(0, 0), row.convertToFormat(QImage::Format_RGB32));
+        }
+        const int units = i > 0 && i < m_rowStates.size() && m_rowStates[i].known && m_rowStates[i - 1].known
+                              ? m_rowStates[i].position - m_rowStates[i - 1].position
+                              : 0;
+        ScrollStitcher::Result result = column.addFrame(wide);
+        if (result == ScrollStitcher::Result::Added && units > 0 && column.lastShift() > 0) {
+            unitPixels = double(column.lastShift()) / units;
+        } else if (result == ScrollStitcher::Result::NoChange || result == ScrollStitcher::Result::NoOverlap) {
+            if (units > 0 && unitPixels > 0) {
+                qCDebug(lcScroll) << "row" << i + 1 << "placed by the scroll bar";
+                result = column.addFrameShifted(wide, int(std::lround(units * unitPixels)));
+            }
+        }
+        if (result == ScrollStitcher::Result::NoOverlap) {
             qCDebug(lcScroll) << "a row did not line up under the one above: stopping there";
             break;
         }

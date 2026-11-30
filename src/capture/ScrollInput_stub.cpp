@@ -20,6 +20,11 @@ void verticalWheel(int)
 {
 }
 
+ScrollState scrollState(bool)
+{
+    return {};
+}
+
 bool escapePressed()
 {
     return false;
