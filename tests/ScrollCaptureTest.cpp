@@ -3,9 +3,11 @@
 // on its viewport (real wheel input, real screen grabs) and compares the
 // stitched result with the image. Moves the mouse for a few seconds.
 // --manual checks manual scrolling instead: the test moves the scroll bar
-// itself, unevenly and once back up, as a user might.
+// itself, unevenly and once back up, as a user might. --both checks scrolling
+// both ways, on a table wider and taller than the view, left scrolled to the
+// middle (the capture goes to the top left first).
 //
-//   glimpse-scroll-test [--manual] [--save <png>]
+//   glimpse-scroll-test [--manual | --both] [--save <png>]
 //   glimpse-scroll-test --rect x,y,w,h [--click x,y] [--manual [--seconds n]] [--save <png>]
 
 #include "capture/ScrollCaptureSession.h"
@@ -47,6 +49,31 @@ QImage makeContent(QSize size, qreal dpr)
     return image;
 }
 
+// A table of cells, each different, so that both rows and columns line up
+// at one place only.
+QImage makeTable(QSize size, qreal dpr)
+{
+    QImage image(size * dpr, QImage::Format_RGB32);
+    image.setDevicePixelRatio(dpr);
+    image.fill(Qt::white);
+    QPainter p(&image);
+    QFont font = p.font();
+    font.setPixelSize(13);
+    p.setFont(font);
+    constexpr int kCellWidth = 110;
+    constexpr int kCellHeight = 24;
+    for (int y = 0, row = 1; y < size.height(); y += kCellHeight, ++row) {
+        for (int x = 0, column = 1; x < size.width(); x += kCellWidth, ++column) {
+            p.fillRect(QRect(x + 2, y + 4, 6, kCellHeight - 8), QColor::fromHsv((row * 37 + column * 71) % 360, 160, 200));
+            p.setPen(QColor(0xdd, 0xdd, 0xdd));
+            p.drawRect(QRect(x, y, kCellWidth - 1, kCellHeight - 1));
+            p.setPen(Qt::black);
+            p.drawText(x + 14, y + 17, QStringLiteral("R%1 C%2 %3").arg(row).arg(column).arg((row * 7919 + column * 104729) % 1000));
+        }
+    }
+    return image;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -56,6 +83,7 @@ int main(int argc, char *argv[])
     const qsizetype saveAt = args.indexOf(QStringLiteral("--save"));
     const QString savePath = saveAt >= 0 && saveAt + 1 < args.size() ? args.at(saveAt + 1) : QString();
     const bool manual = args.contains(QStringLiteral("--manual"));
+    const bool both = !manual && args.contains(QStringLiteral("--both"));
 
     // --rect x,y,w,h: scroll-capture an arbitrary screen area (logical
     // coordinates), e.g. another application's view, and just save the result.
@@ -112,8 +140,8 @@ int main(int argc, char *argv[])
     }
 
     const qreal dpr = QGuiApplication::primaryScreen()->devicePixelRatio();
-    const QSize contentSize(560, 2400);
-    const QImage content = makeContent(contentSize, dpr);
+    const QSize contentSize = both ? QSize(1430, 1200) : QSize(560, 2400);
+    const QImage content = both ? makeTable(contentSize, dpr) : makeContent(contentSize, dpr);
 
     auto *label = new QLabel;
     label->setPixmap(QPixmap::fromImage(content));
@@ -128,12 +156,22 @@ int main(int argc, char *argv[])
     QScrollArea &area = *areaPtr;
     area.setWidget(label);
     area.setFrameShape(QFrame::NoFrame);
-    area.setFixedSize(contentSize.width() + area.verticalScrollBar()->sizeHint().width(), 420);
+    if (both)
+        area.setFixedSize(560 + area.verticalScrollBar()->sizeHint().width(),
+                          420 + area.horizontalScrollBar()->sizeHint().height());
+    else
+        area.setFixedSize(contentSize.width() + area.verticalScrollBar()->sizeHint().width(), 420);
     layout->addWidget(areaPtr);
     window.move(QGuiApplication::primaryScreen()->availableGeometry().center() - QPoint(320, 240));
     window.show();
     window.raise();
     window.activateWindow();
+
+    if (both) {
+        // Somewhere in the middle, as a user may have left it.
+        area.horizontalScrollBar()->setValue(area.horizontalScrollBar()->maximum() / 2);
+        area.verticalScrollBar()->setValue(area.verticalScrollBar()->maximum() / 2);
+    }
 
     int exitCode = 1;
     QTimer::singleShot(800, &window, [&] {
@@ -142,6 +180,8 @@ int main(int argc, char *argv[])
         auto *session = new ScrollCaptureSession(
             viewport, manual ? ScrollCaptureSession::Scrolling::Manual : ScrollCaptureSession::Scrolling::Automatic,
             &app);
+        if (both)
+            session->setDirection(ScrollCaptureSession::Direction::BothWays);
         QObject::connect(session, &ScrollCaptureSession::finished, &app, [&](const QImage &image) {
             if (!savePath.isEmpty())
                 image.save(savePath);
