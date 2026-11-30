@@ -64,6 +64,10 @@ void setScrollPreviewOpacity(int percent);
 // panel's Horizontal button); the next one starts that way.
 bool scrollHorizontal();
 void setScrollHorizontal(bool horizontal);
+// Whether it last scrolled both ways (the panel's Both Ways button), which
+// goes before scrollHorizontal().
+bool scrollBothWays();
+void setScrollBothWays(bool bothWays);
 // What fills a freehand capture outside the drawn outline: transparent by
 // default, or a solid color (kept while transparency is switched on).
 bool freehandTransparent();

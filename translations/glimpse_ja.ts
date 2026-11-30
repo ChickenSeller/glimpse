@@ -1746,6 +1746,22 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>最後につなげた部分を取り消す（Ctrl+Z）</translation>
     </message>
     <message>
+        <source>Both Ways</source>
+        <translation>縦横</translation>
+    </message>
+    <message>
+        <source>Scroll both down and to the right, row by row from the top left, for the whole content; only before the click</source>
+        <translation>左上から 1 行ずつ右と下へスクロールし、内容全体をキャプチャします（クリックする前のみ）</translation>
+    </message>
+    <message>
+        <source>Scrolling capture: row %1, %2 px  ·  Esc to stop</source>
+        <translation>スクロールキャプチャ：%1 行目、%2 ピクセル  ·  Esc で停止</translation>
+    </message>
+    <message>
+        <source>Scrolling to the top left first  ·  Esc to stop</source>
+        <translation>まず左上までスクロールしています  ·  Esc で停止</translation>
+    </message>
+    <message>
         <source>Horizontal</source>
         <translation>横方向</translation>
     </message>

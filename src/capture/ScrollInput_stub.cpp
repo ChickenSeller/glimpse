@@ -16,6 +16,10 @@ void wheel(int)
 {
 }
 
+void verticalWheel(int)
+{
+}
+
 bool escapePressed()
 {
     return false;

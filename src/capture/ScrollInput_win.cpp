@@ -208,6 +208,11 @@ void wheel(int notches)
         sendWheel(delta, kOwnInput);
 }
 
+void verticalWheel(int notches)
+{
+    sendWheel(notches * WHEEL_DELTA, kOwnInput, false);
+}
+
 void userWheel(int notches)
 {
     sendWheel(notches * WHEEL_DELTA, 0);

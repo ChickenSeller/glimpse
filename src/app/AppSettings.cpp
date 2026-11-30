@@ -236,6 +236,16 @@ void setScrollHorizontal(bool horizontal)
     SettingsStore::open().setValue(QStringLiteral("capture/scrollHorizontal"), horizontal);
 }
 
+bool scrollBothWays()
+{
+    return SettingsStore::open().value(QStringLiteral("capture/scrollBothWays"), false).toBool();
+}
+
+void setScrollBothWays(bool bothWays)
+{
+    SettingsStore::open().setValue(QStringLiteral("capture/scrollBothWays"), bothWays);
+}
+
 bool freehandTransparent()
 {
     return SettingsStore::open().value(QStringLiteral("capture/freehandTransparent"), true).toBool();

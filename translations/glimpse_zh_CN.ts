@@ -1746,6 +1746,22 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>撤回最后拼上的一段（Ctrl+Z）</translation>
     </message>
     <message>
+        <source>Both Ways</source>
+        <translation>双向</translation>
+    </message>
+    <message>
+        <source>Scroll both down and to the right, row by row from the top left, for the whole content; only before the click</source>
+        <translation>从左上角开始逐行向右、向下滚动，截取全部内容；只能在点击前切换</translation>
+    </message>
+    <message>
+        <source>Scrolling capture: row %1, %2 px  ·  Esc to stop</source>
+        <translation>滚动截图：第 %1 行，%2 像素  ·  按 Esc 停止</translation>
+    </message>
+    <message>
+        <source>Scrolling to the top left first  ·  Esc to stop</source>
+        <translation>正在先滚动到左上角  ·  按 Esc 停止</translation>
+    </message>
+    <message>
         <source>Horizontal</source>
         <translation>横向</translation>
     </message>

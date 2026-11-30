@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 // Per-step diagnostics; enable with QT_LOGGING_RULES="glimpse.scroll.debug=true".
 Q_LOGGING_CATEGORY(lcScroll, "glimpse.scroll", QtWarningMsg)
@@ -38,6 +39,12 @@ constexpr int kManualIntervalMs = 100;
 constexpr int kMaxHeight = 30000; // pixels
 constexpr int kMaxSteps = 400;
 constexpr int kMaxNotches = 15;
+// Both ways: how far each step to the top or the left goes, and how many
+// steps at most; at most this many rows, of this many pixels in all.
+constexpr int kHomeNotches = 30;
+constexpr int kMaxHomeSteps = 200;
+constexpr int kMaxRows = 200;
+constexpr qint64 kMaxRowPixels = 150'000'000;
 constexpr int kBorder = 3;
 const QColor kFrameColor(0xe5, 0x39, 0x35);
 constexpr int kUndoHotkey = 1000; // apart from the capture hotkeys' ids
@@ -143,6 +150,21 @@ private:
     std::function<void()> m_canceled;
 };
 
+// Whether two grabs show the view in the same place: all but a few rows (a
+// blinking caret, a small animation) are the same.
+bool sameView(const QImage &a, const QImage &b)
+{
+    if (a.size() != b.size() || a.format() != b.format())
+        return false;
+    const size_t bytes = size_t(a.width()) * size_t(a.depth() / 8);
+    int changed = 0;
+    for (int y = 0; y < a.height(); ++y) {
+        if (std::memcmp(a.constScanLine(y), b.constScanLine(y), bytes) != 0)
+            ++changed;
+    }
+    return changed <= a.height() / 20;
+}
+
 // What to do before the click, in a tooltip's looks, at the area's edge.
 QWidget *makeClickHint()
 {
@@ -194,6 +216,11 @@ void ScrollCaptureSession::start()
     if (std::min(m_rect.width(), m_rect.height()) < 16 || std::max(m_rect.width(), m_rect.height()) < 48) {
         finish();
         return;
+    }
+    // Both ways is for automatic scrolling only.
+    if (m_bothWays && m_scrolling == Scrolling::Manual) {
+        m_bothWays = false;
+        m_horizontal = false;
     }
     if (m_horizontal) {
         m_stitcher = ScrollStitcher(m_stitcher.scrolling(), ScrollStitcher::Direction::Horizontal);
@@ -268,6 +295,7 @@ void ScrollCaptureSession::beginScrolling(const QPoint &scrollPoint)
     if (m_done)
         return;
     m_clickHint.reset();
+    m_clicked = true;
     m_scrollPoint = QPoint(std::clamp(scrollPoint.x(), m_rect.left(), m_rect.right()),
                            std::clamp(scrollPoint.y(), m_rect.top(), m_rect.bottom()));
     qCDebug(lcScroll) << "scrolling at" << m_scrollPoint;
@@ -277,7 +305,8 @@ void ScrollCaptureSession::beginScrolling(const QPoint &scrollPoint)
     ScrollInput::escapePressed(); // forget an Esc pressed while waiting
     ScrollInput::watchUser(true);
     // The catcher is gone by the first grab.
-    QTimer::singleShot(kStartDelayMs, this, &ScrollCaptureSession::step);
+    m_phase = Phase::Home;
+    QTimer::singleShot(kStartDelayMs, this, m_bothWays ? &ScrollCaptureSession::homeStep : &ScrollCaptureSession::step);
 }
 
 void ScrollCaptureSession::holdKeys(bool hold)
@@ -323,6 +352,14 @@ bool ScrollCaptureSession::eventFilter(QObject *watched, QEvent *event)
 
 void ScrollCaptureSession::continueManually()
 {
+    // The user scrolls one way only.
+    if (m_bothWays) {
+        m_bothWays = false;
+        m_horizontal = false;
+        m_stitcher = ScrollStitcher(m_stitcher.scrolling(), ScrollStitcher::Direction::Vertical);
+        ScrollInput::setHorizontal(false);
+        updatePanel();
+    }
     holdKeys(true);
     m_reachChecked = true;
     focusPanel(); // the area's window is out of reach: that is why we are here
@@ -349,7 +386,7 @@ void ScrollCaptureSession::takeOver(int firstGrabDelayMs)
 
 void ScrollCaptureSession::undo()
 {
-    if (m_done || !m_stitcher.canUndo())
+    if (m_done || !m_stitcher.canUndo() || m_bothWays)
         return;
     // Taking rows back only lines up again when following the view.
     takeOver(kManualIntervalMs);
@@ -359,14 +396,20 @@ void ScrollCaptureSession::undo()
     updatePreview();
 }
 
-void ScrollCaptureSession::switchDirection(bool horizontal)
+void ScrollCaptureSession::switchDirection(Direction direction)
 {
     // Only before anything is stitched on (see updatePanel()): the first
-    // frame alone is quickly grabbed again.
-    if (m_done || horizontal == m_horizontal || m_stitcher.canUndo())
+    // frame alone is quickly grabbed again. Both ways, from or to, only
+    // before the click: it begins by going to the top left.
+    if (m_done || direction == this->direction() || m_stitcher.canUndo()
+        || ((direction == Direction::BothWays || m_bothWays) && m_clicked)) {
+        updateDirectionButtons();
         return;
-    qCDebug(lcScroll) << "now scrolling" << (horizontal ? "to the right" : "down");
+    }
+    const bool horizontal = direction != Direction::Down;
     m_horizontal = horizontal;
+    m_bothWays = direction == Direction::BothWays;
+    qCDebug(lcScroll) << "now scrolling" << (m_bothWays ? "both ways" : horizontal ? "to the right" : "down");
     m_stitcher = ScrollStitcher(m_stitcher.scrolling(),
                                 horizontal ? ScrollStitcher::Direction::Horizontal : ScrollStitcher::Direction::Vertical);
     ScrollInput::setHorizontal(horizontal);
@@ -381,7 +424,20 @@ void ScrollCaptureSession::switchDirection(bool horizontal)
     m_preview.reset();
     placePreview(m_panelOverlaps ? QRect() : m_panel->geometry());
     updatePanel();
-    emit horizontalChanged(horizontal);
+    emit directionChanged(direction);
+}
+
+void ScrollCaptureSession::updateDirectionButtons()
+{
+    if (!m_direction)
+        return;
+    const QSignalBlocker blockDirection(m_direction);
+    const QSignalBlocker blockBothWays(m_bothWaysButton);
+    m_direction->setChecked(m_horizontal && !m_bothWays);
+    m_bothWaysButton->setChecked(m_bothWays);
+    // Switching starts over, so not once there is something to lose.
+    m_direction->setEnabled(!m_stitcher.canUndo() && !(m_bothWays && m_clicked));
+    m_bothWaysButton->setEnabled(m_scrolling == Scrolling::Automatic && !m_clicked);
 }
 
 void ScrollCaptureSession::createChrome()
@@ -407,16 +463,24 @@ void ScrollCaptureSession::createChrome()
     connect(m_undo, &QPushButton::clicked, this, &ScrollCaptureSession::undo);
     m_direction = new QPushButton(tr("Horizontal"));
     m_direction->setCheckable(true);
-    m_direction->setChecked(m_horizontal);
     m_direction->setFocusPolicy(Qt::NoFocus);
     m_direction->setToolTip(tr("Scroll to the right instead of down, for a wide image; "
                                "only until something is stitched on"));
-    connect(m_direction, &QPushButton::toggled, this, &ScrollCaptureSession::switchDirection);
+    connect(m_direction, &QPushButton::toggled, this,
+            [this](bool on) { switchDirection(on ? Direction::Right : Direction::Down); });
+    m_bothWaysButton = new QPushButton(tr("Both Ways"));
+    m_bothWaysButton->setCheckable(true);
+    m_bothWaysButton->setFocusPolicy(Qt::NoFocus);
+    m_bothWaysButton->setToolTip(tr("Scroll both down and to the right, row by row from the top left, "
+                                    "for the whole content; only before the click"));
+    connect(m_bothWaysButton, &QPushButton::toggled, this,
+            [this](bool on) { switchDirection(on ? Direction::BothWays : Direction::Down); });
     auto *stop = new QPushButton(tr("Stop"));
     stop->setFocusPolicy(Qt::NoFocus);
     connect(stop, &QPushButton::clicked, this, &ScrollCaptureSession::stop);
     layout->addWidget(m_status);
     layout->addWidget(m_direction);
+    layout->addWidget(m_bothWaysButton);
     layout->addWidget(m_undo);
     layout->addWidget(stop);
     // Room for the longest status, so the panel never cuts one off.
@@ -424,7 +488,9 @@ void ScrollCaptureSession::createChrome()
     for (const QString &text : {tr("Scrolling capture: %1 px  ·  Turn the wheel to scroll yourself  ·  Esc to stop").arg(99999),
                                 tr("Click in the area where to scroll  ·  Esc to cancel"),
                                 tr("Not lined up: scroll back a little  ·  Esc to stop"),
-                                tr("Scroll the area yourself: %1 px  ·  Esc to stop").arg(99999)})
+                                tr("Scroll the area yourself: %1 px  ·  Esc to stop").arg(99999),
+                                tr("Scrolling capture: row %1, %2 px  ·  Esc to stop").arg(999).arg(99999),
+                                tr("Scrolling to the top left first  ·  Esc to stop")})
         widest = std::max(widest, m_status->fontMetrics().horizontalAdvance(text));
     m_status->setMinimumWidth(widest);
     updatePanel();
@@ -527,11 +593,17 @@ void ScrollCaptureSession::updatePanel()
 {
     if (!m_status)
         return;
-    m_undo->setEnabled(m_stitcher.canUndo());
-    // Switching starts over, so not once there is something to lose.
-    m_direction->setEnabled(!m_stitcher.canUndo());
-    if (m_clickCatcher)
+    // Both ways, rows cannot be taken back (yet).
+    m_undo->setEnabled(m_stitcher.canUndo() && !m_bothWays);
+    updateDirectionButtons();
+    if (!m_clicked && m_scrolling == Scrolling::Automatic)
         m_status->setText(tr("Click in the area where to scroll  ·  Esc to cancel"));
+    else if (m_bothWays && (m_phase == Phase::Home || m_phase == Phase::HomeLeft))
+        m_status->setText(tr("Scrolling to the top left first  ·  Esc to stop"));
+    else if (m_bothWays)
+        m_status->setText(tr("Scrolling capture: row %1, %2 px  ·  Esc to stop")
+                              .arg(m_rows.size() + (m_phase == Phase::Row ? 1 : 0))
+                              .arg(m_phase == Phase::Row ? m_stitcher.height() : 0));
     else if (m_scrolling == Scrolling::Automatic)
         m_status->setText(tr("Scrolling capture: %1 px  ·  Turn the wheel to scroll yourself  ·  Esc to stop")
                               .arg(m_stitcher.height()));
@@ -638,7 +710,12 @@ void ScrollCaptureSession::step()
         return;
     }
     if (ScrollInput::userScrolled()) {
-        takeOver(kManualIntervalMs);
+        if (m_bothWays) {
+            qCDebug(lcScroll) << "the user scrolled: stopping";
+            finish(); // with the rows so far: the user cannot take over a row
+        } else {
+            takeOver(kManualIntervalMs);
+        }
         return;
     }
     // Before the first scroll, with the pointer on the area: Windows would
@@ -650,8 +727,7 @@ void ScrollCaptureSession::step()
         return;
     }
 
-    const QRect local = m_rect.translated(-m_screen->geometry().topLeft());
-    const QImage frame = m_screen->grabWindow(0, local.x(), local.y(), local.width(), local.height()).toImage();
+    const QImage frame = grabArea();
     if (m_panelOverlaps)
         m_panel->show(); // hidden since before the scroll, see below
     if (frame.isNull()) {
@@ -695,13 +771,13 @@ void ScrollCaptureSession::step()
             qCDebug(lcScroll) << "nothing moved; scrolling sideways another way";
             m_unchanged = 0;
         } else if (++m_unchanged >= 2) {
-            finish(); // the end of the content
+            endRow(); // the end of the content (or of the row)
             return;
         }
         break;
     case ScrollStitcher::Result::NoOverlap:
         if (m_notches <= 1) {
-            finish(); // even one notch jumps too far; keep what we have
+            endRow(); // even one notch jumps too far; keep what we have
             return;
         }
         // Too far to line up: go back and take smaller steps.
@@ -716,7 +792,7 @@ void ScrollCaptureSession::step()
 
     updatePanel();
     if (m_stitcher.height() >= kMaxHeight || ++m_steps >= kMaxSteps) {
-        finish();
+        endRow();
         return;
     }
     // Keep the pointer on the area in case it was moved meanwhile.
@@ -726,6 +802,195 @@ void ScrollCaptureSession::step()
         m_panel->hide();
     ScrollInput::wheel(-m_notches);
     QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::step);
+}
+
+QImage ScrollCaptureSession::grabArea() const
+{
+    const QRect local = m_rect.translated(-m_screen->geometry().topLeft());
+    return m_screen->grabWindow(0, local.x(), local.y(), local.width(), local.height()).toImage();
+}
+
+void ScrollCaptureSession::homeStep()
+{
+    if (m_done)
+        return;
+    if (m_stopRequested || ScrollInput::escapePressed() || ScrollInput::userScrolled()) {
+        finish();
+        return;
+    }
+    // Before the first scroll, as in step().
+    if (m_phase == Phase::Home && m_homeSteps == 0 && m_lastView.isNull() && ScrollInput::targetOutOfReach()) {
+        qCDebug(lcScroll) << "the area's window runs with higher rights";
+        holdKeys(false); // the question needs Esc
+        emit elevationNeeded();
+        return;
+    }
+    const QImage frame = grabArea();
+    if (m_panelOverlaps)
+        m_panel->show();
+    if (frame.isNull()) {
+        finish();
+        return;
+    }
+    const bool arrived = (!m_lastView.isNull() && sameView(frame, m_lastView)) || ++m_homeSteps > kMaxHomeSteps;
+    m_lastView = frame;
+    if (arrived) {
+        m_homeSteps = 0;
+        switch (m_phase) {
+        case Phase::Home:
+            qCDebug(lcScroll) << "at the top; now to the left";
+            m_phase = Phase::HomeLeft;
+            break; // and on to the left, from this view
+        case Phase::HomeLeft:
+            qCDebug(lcScroll) << "at the top left";
+            m_column.addFrame(frame);
+            m_lastView = {};
+            startRow();
+            return;
+        case Phase::BackLeft:
+            m_lastView = {};
+            rowDown();
+            return;
+        default:
+            return;
+        }
+    }
+    updatePanel();
+    QCursor::setPos(m_screen, m_scrollPoint);
+    if (m_panelOverlaps)
+        m_panel->hide();
+    if (m_phase == Phase::Home)
+        ScrollInput::verticalWheel(kHomeNotches);
+    else
+        ScrollInput::wheel(kHomeNotches);
+    QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::homeStep);
+}
+
+void ScrollCaptureSession::startRow()
+{
+    m_phase = Phase::Row;
+    m_stitcher = ScrollStitcher(ScrollStitcher::Scrolling::Down, ScrollStitcher::Direction::Horizontal);
+    m_steps = 0;
+    m_unchanged = 0;
+    m_retrying = false;
+    // m_notches and m_moved carry over: rows scroll alike.
+    qCDebug(lcScroll) << "row" << m_rows.size() + 1;
+    updatePanel();
+    step();
+}
+
+void ScrollCaptureSession::endRow()
+{
+    if (!m_bothWays) {
+        finish();
+        return;
+    }
+    const QImage row = m_stitcher.image();
+    m_rowPixels += qint64(row.width()) * row.height();
+    m_rows.push_back(row);
+    qCDebug(lcScroll) << "row" << m_rows.size() << "done," << row.width() << "px wide";
+    if (int(m_rows.size()) >= kMaxRows || m_rowPixels >= kMaxRowPixels) {
+        finish();
+        return;
+    }
+    m_phase = Phase::BackLeft;
+    m_lastView = {};
+    m_homeSteps = 0;
+    updatePanel();
+    homeStep();
+}
+
+void ScrollCaptureSession::rowDown()
+{
+    m_phase = Phase::Down;
+    updatePanel();
+    QCursor::setPos(m_screen, m_scrollPoint);
+    if (m_panelOverlaps)
+        m_panel->hide();
+    m_downNotchesUsed = m_rowNotches;
+    ScrollInput::verticalWheel(-m_rowNotches);
+    QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::probeStep);
+}
+
+void ScrollCaptureSession::probeStep()
+{
+    if (m_done)
+        return;
+    if (m_stopRequested || ScrollInput::escapePressed() || ScrollInput::userScrolled()) {
+        finish();
+        return;
+    }
+    const QImage frame = grabArea();
+    if (m_panelOverlaps)
+        m_panel->show();
+    if (frame.isNull()) {
+        finish();
+        return;
+    }
+    // Lined up with the left end of the row above, as when scrolling down.
+    const ScrollStitcher::Result result = m_column.addFrame(frame);
+    qCDebug(lcScroll) << "down: result" << int(result) << "shift" << m_column.lastShift() << "notches"
+                      << m_downNotchesUsed;
+    switch (result) {
+    case ScrollStitcher::Result::Added:
+    case ScrollStitcher::Result::Moved:
+    case ScrollStitcher::Result::Gap:
+        m_columnUnchanged = 0;
+        m_columnRetrying = false;
+        if (m_column.lastShift() > 0) {
+            // As in step(): ~60% of the view a row.
+            const double perNotch = double(m_column.lastShift()) / m_downNotchesUsed;
+            m_rowNotches = std::clamp(int(std::floor(0.6 * m_column.contentHeight() / perNotch)), 1, kMaxNotches);
+        }
+        startRow();
+        return;
+    case ScrollStitcher::Result::NoChange:
+        if (m_columnRetrying) {
+            m_columnRetrying = false; // back at the row above: on down, by less
+            rowDown();
+        } else if (++m_columnUnchanged >= 2) {
+            finish(); // the bottom
+        } else {
+            rowDown();
+        }
+        return;
+    case ScrollStitcher::Result::NoOverlap:
+        if (m_rowNotches <= 1) {
+            finish(); // even one notch goes too far; keep the rows so far
+            return;
+        }
+        // Back up to the row above, and down by less.
+        if (m_panelOverlaps)
+            m_panel->hide();
+        ScrollInput::verticalWheel(m_downNotchesUsed);
+        m_rowNotches = std::max(1, m_rowNotches / 2);
+        m_columnRetrying = true;
+        QTimer::singleShot(kSettleMs, this, &ScrollCaptureSession::probeStep);
+        return;
+    }
+}
+
+QImage ScrollCaptureSession::bothWaysImage() const
+{
+    // Stopped during the first row: that row.
+    if (m_rows.empty())
+        return m_phase == Phase::Row ? m_stitcher.image() : QImage();
+    // A row stopped half way is left out. The others are cut to the
+    // narrowest (lining up columns leaves them a little apart) and stitched
+    // as frames scrolled down: rows the same in all (a frozen header) are
+    // kept once.
+    int width = m_rows.front().width();
+    for (const QImage &row : m_rows)
+        width = std::min(width, row.width());
+    ScrollStitcher column;
+    for (const QImage &row : m_rows) {
+        const QImage cut = row.width() == width ? row : row.copy(0, 0, width, row.height());
+        if (column.addFrame(cut) == ScrollStitcher::Result::NoOverlap) {
+            qCDebug(lcScroll) << "a row did not line up under the one above: stopping there";
+            break;
+        }
+    }
+    return column.image();
 }
 
 void ScrollCaptureSession::abort()
@@ -756,7 +1021,7 @@ void ScrollCaptureSession::finish()
     m_preview.reset();
     if (!m_restoreCursor.isNull())
         QCursor::setPos(m_restoreCursor);
-    const QImage image = m_discard ? QImage() : m_stitcher.image();
+    const QImage image = m_discard ? QImage() : m_bothWays ? bothWaysImage() : m_stitcher.image();
     if (lcScroll().isDebugEnabled())
         image.save(QDir::temp().filePath(QStringLiteral("glimpse-scroll-result.png")));
     emit finished(image);

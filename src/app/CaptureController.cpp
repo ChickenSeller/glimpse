@@ -519,8 +519,14 @@ void CaptureController::startScrollingCapture(const QRect &rect, bool manual)
     auto *session = new ScrollCaptureSession(
         rect, manual ? ScrollCaptureSession::Scrolling::Manual : ScrollCaptureSession::Scrolling::Automatic, this);
     session->setPreviewOpacity(AppSettings::scrollPreview() ? AppSettings::scrollPreviewOpacity() / 100.0 : 0.0);
-    session->setHorizontal(AppSettings::scrollHorizontal());
-    connect(session, &ScrollCaptureSession::horizontalChanged, this, &AppSettings::setScrollHorizontal);
+    using Direction = ScrollCaptureSession::Direction;
+    session->setDirection(AppSettings::scrollBothWays()      ? Direction::BothWays
+                          : AppSettings::scrollHorizontal() ? Direction::Right
+                                                            : Direction::Down);
+    connect(session, &ScrollCaptureSession::directionChanged, this, [](Direction direction) {
+        AppSettings::setScrollHorizontal(direction == Direction::Right);
+        AppSettings::setScrollBothWays(direction == Direction::BothWays);
+    });
     connect(session, &ScrollCaptureSession::finished, this, [this, session](const QImage &image) {
         session->deleteLater();
         endCapture();

@@ -18,6 +18,9 @@ bool nextHorizontalWay();
 // Turns the mouse wheel under the pointer; negative notches scroll down (or
 // right, horizontally).
 void wheel(int notches);
+// The vertical wheel, also while setHorizontal(true) (for scrolling both
+// ways), without starting the ways to scroll sideways over.
+void verticalWheel(int notches);
 // As if the user turned the wheel (not marked as Glimpse's); for tests.
 void userWheel(int notches);
 

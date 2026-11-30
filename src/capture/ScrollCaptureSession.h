@@ -38,12 +38,19 @@ class QWidget;
 // Horizontally (the panel's Horizontal button, until something is stitched
 // on), the area scrolls to the right instead, with the horizontal wheel, and
 // a wide image comes out; the preview is then above or below the area.
+//
+// Both ways (the panel's Both Ways button, before the click; automatic
+// scrolling only), the whole content comes out: the area is first scrolled
+// to the top left, then row by row, each row scrolled to the right and
+// stitched as horizontally, back to the left, and down for the next row,
+// until the bottom. The rows are then stitched one under the other.
 class ScrollCaptureSession : public QObject
 {
     Q_OBJECT
 
 public:
     enum class Scrolling { Automatic, Manual };
+    enum class Direction { Down, Right, BothWays };
 
     ScrollCaptureSession(const QRect &logicalRect, Scrolling scrolling, QObject *parent = nullptr);
     ~ScrollCaptureSession() override;
@@ -51,9 +58,16 @@ public:
     // How opaque the preview beside the area is (0 to 1); 0 shows none.
     // Before start().
     void setPreviewOpacity(qreal opacity) { m_previewOpacity = opacity; }
-    // Scrolls to the right rather than down. Before start(); the user can
-    // switch on the panel.
-    void setHorizontal(bool horizontal) { m_horizontal = horizontal; }
+    // Which way to scroll. Before start(); the user can switch on the panel.
+    void setDirection(Direction direction)
+    {
+        m_horizontal = direction != Direction::Down;
+        m_bothWays = direction == Direction::BothWays;
+    }
+    Direction direction() const
+    {
+        return m_bothWays ? Direction::BothWays : m_horizontal ? Direction::Right : Direction::Down;
+    }
     void start();
     // As if the user clicked at `point` (global, logical) to begin automatic
     // scrolling; for tests, which cannot click.
@@ -75,12 +89,26 @@ signals:
     // out of reach of the wheel input; the session waits for continueManually()
     // or abort(), with Esc and Ctrl+Z released for the question.
     void elevationNeeded();
-    // The user switched between scrolling down and to the right.
-    void horizontalChanged(bool horizontal);
+    // The user switched the way to scroll on the panel.
+    void directionChanged(ScrollCaptureSession::Direction direction);
 
 private:
-    // Starts over in the other direction, from what the area shows now.
-    void switchDirection(bool horizontal);
+    // Starts over in another direction, from what the area shows now.
+    void switchDirection(Direction direction);
+    void updateDirectionButtons();
+    QImage grabArea() const;
+    // Both ways: scrolls to the top left, and back to the left after each
+    // row, until the view stops changing.
+    void homeStep();
+    // Both ways: a row from the left, stitched as horizontally by step().
+    void startRow();
+    // Where step() found the end of a row (or of the content, one way).
+    void endRow();
+    // Both ways: scrolls down for the next row, and lines it up (probeStep()).
+    void rowDown();
+    void probeStep();
+    // Both ways: the rows stitched one under the other.
+    QImage bothWaysImage() const;
     void showClickHint();
     // After the click that picks where to scroll.
     void beginScrolling(const QPoint &scrollPoint);
@@ -119,6 +147,7 @@ private:
     QLabel *m_status = nullptr;
     QPushButton *m_undo = nullptr;
     QPushButton *m_direction = nullptr;
+    QPushButton *m_bothWaysButton = nullptr;
     std::unique_ptr<QWidget> m_preview;
     QPointer<QWidget> m_clickCatcher; // over the area until the click
     std::unique_ptr<QWidget> m_clickHint; // says to click, until then
@@ -142,4 +171,21 @@ private:
     double m_pixelsPerNotch = 0;
     int m_passedOn = 0;
     qreal m_previewOpacity = 0.7;
+    bool m_clicked = false; // Automatic: the user clicked where to scroll
+
+    // Both ways.
+    enum class Phase { Home, HomeLeft, Row, BackLeft, Down };
+    bool m_bothWays = false;
+    Phase m_phase = Phase::Home;
+    QImage m_lastView; // homeStep(): the view before the last scroll
+    int m_homeSteps = 0;
+    std::vector<QImage> m_rows; // each row stitched, left to right
+    qint64 m_rowPixels = 0;
+    // The left edge of each row, lined up one under the other to tell how
+    // far down scrolled; how many notches a row down.
+    ScrollStitcher m_column;
+    int m_rowNotches = 2;
+    int m_downNotchesUsed = 2;
+    int m_columnUnchanged = 0;
+    bool m_columnRetrying = false;
 };
