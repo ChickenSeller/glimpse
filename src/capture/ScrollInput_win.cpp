@@ -239,6 +239,32 @@ ScrollState scrollState(bool horizontal)
     return state;
 }
 
+ScrollView scrollView()
+{
+    ScrollView view;
+    POINT point;
+    if (!GetCursorPos(&point))
+        return view;
+    HWND window = WindowFromPoint(point);
+    while (window && !(GetWindowLongPtrW(window, GWL_STYLE) & (WS_HSCROLL | WS_VSCROLL)))
+        window = GetParent(window);
+    RECT client;
+    if (!window || !GetClientRect(window, &client))
+        return view;
+    POINT topLeft{client.left, client.top};
+    POINT bottomRight{client.right, client.bottom};
+    if (!ClientToScreen(window, &topLeft) || !ClientToScreen(window, &bottomRight))
+        return view;
+    view.known = true;
+    view.left = topLeft.x;
+    view.top = topLeft.y;
+    view.right = bottomRight.x;
+    view.bottom = bottomRight.y;
+    view.pointerX = point.x;
+    view.pointerY = point.y;
+    return view;
+}
+
 void userWheel(int notches)
 {
     sendWheel(notches * WHEEL_DELTA, 0);

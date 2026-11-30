@@ -37,6 +37,17 @@ struct ScrollState {
 };
 ScrollState scrollState(bool horizontal);
 
+// The part of the window under the pointer that scrolls, by the same
+// standard scroll bars: its client area, without the scroll bars, in
+// physical screen pixels; and where the pointer is in the same pixels, to
+// place it among logical ones. Unknown as for scrollState().
+struct ScrollView {
+    bool known = false;
+    int left = 0, top = 0, right = 0, bottom = 0; // right and bottom exclusive
+    int pointerX = 0, pointerY = 0;
+};
+ScrollView scrollView();
+
 // As if the user turned the wheel (not marked as Glimpse's); for tests.
 void userWheel(int notches);
 

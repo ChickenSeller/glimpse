@@ -25,6 +25,11 @@ ScrollState scrollState(bool)
     return {};
 }
 
+ScrollView scrollView()
+{
+    return {};
+}
+
 bool escapePressed()
 {
     return false;

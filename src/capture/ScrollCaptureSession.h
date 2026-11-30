@@ -119,6 +119,12 @@ private:
     void showClickHint();
     // After the click that picks where to scroll.
     void beginScrolling(const QPoint &scrollPoint);
+    // Sideways and both ways: narrows the area to the part of the window
+    // that scrolls, where the program's scroll bars tell it (see
+    // ScrollInput::scrollView()). What is around it (tabs, the scroll bars
+    // themselves) does not move with the content, nor stay put on the side
+    // the content leaves, and would be stitched on again and again.
+    void fitToScrollView();
     void step();
     void manualStep();
     void finish();

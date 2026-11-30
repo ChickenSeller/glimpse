@@ -305,11 +305,44 @@ void ScrollCaptureSession::beginScrolling(const QPoint &scrollPoint)
     updatePanel();
     m_restoreCursor = QCursor::pos();
     QCursor::setPos(m_screen, m_scrollPoint);
+    if (m_horizontal)
+        fitToScrollView();
     ScrollInput::escapePressed(); // forget an Esc pressed while waiting
     ScrollInput::watchUser(true);
     // The catcher is gone by the first grab.
     m_phase = Phase::Home;
     QTimer::singleShot(kStartDelayMs, this, m_bothWays ? &ScrollCaptureSession::homeStep : &ScrollCaptureSession::step);
+}
+
+void ScrollCaptureSession::fitToScrollView()
+{
+    const ScrollInput::ScrollView view = ScrollInput::scrollView();
+    if (!view.known)
+        return;
+    // Physical pixels to logical ones, around the pointer, which is at the
+    // scroll point in both.
+    const qreal dpr = m_screen->devicePixelRatio();
+    const auto logical = [&](int x, int y) {
+        return QPointF(m_scrollPoint.x() + (x - view.pointerX) / dpr, m_scrollPoint.y() + (y - view.pointerY) / dpr);
+    };
+    const QRect scrolling = QRectF(logical(view.left, view.top), logical(view.right, view.bottom)).toAlignedRect();
+    // Rounding to logical pixels may take in a sliver of what is around.
+    const QRect fitted = m_rect.intersected(scrolling.adjusted(1, 1, -1, -1));
+    if (fitted == m_rect || fitted.width() < 48 || fitted.height() < 48)
+        return;
+    qCDebug(lcScroll) << "the area" << m_rect << "fitted to the scrolling view" << fitted;
+    m_rect = fitted;
+    m_scrollPoint = QPoint(std::clamp(m_scrollPoint.x(), m_rect.left(), m_rect.right()),
+                           std::clamp(m_scrollPoint.y(), m_rect.top(), m_rect.bottom()));
+    QCursor::setPos(m_screen, m_scrollPoint);
+    // The frame follows, outside the new area.
+    const QRect outer = m_rect.adjusted(-kBorder, -kBorder, kBorder, kBorder);
+    if (m_frame.size() == 4) {
+        m_frame[0]->setGeometry(QRect(outer.left(), outer.top(), outer.width(), kBorder));
+        m_frame[1]->setGeometry(QRect(outer.left(), m_rect.bottom() + 1, outer.width(), kBorder));
+        m_frame[2]->setGeometry(QRect(outer.left(), m_rect.top(), kBorder, m_rect.height()));
+        m_frame[3]->setGeometry(QRect(m_rect.right() + 1, m_rect.top(), kBorder, m_rect.height()));
+    }
 }
 
 void ScrollCaptureSession::holdKeys(bool hold)
