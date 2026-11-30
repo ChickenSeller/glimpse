@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Glimpse: strikethrough, in the style of underline.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+  <path d="M 382 112 C 342 46 168 40 128 116 C 88 192 158 226 250 246 C 352 268 414 302 386 380 C 356 460 162 466 112 384"
+        style="fill:none;stroke:#e6e6e6;stroke-width:64;stroke-linecap:butt" />
+  <rect x="40" y="228" width="420" height="40" style="fill:#e6e6e6" />
+</svg>

@@ -54,6 +54,7 @@ private:
 	ToggleButton *mBoldToggle;
 	ToggleButton *mItalicToggle;
 	ToggleButton *mUnderlineToggle;
+	ToggleButton *mStrikeOutToggle;
 
 	void initGui();
 
