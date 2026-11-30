@@ -1746,6 +1746,12 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>最後につなげた部分を取り消す（Ctrl+Z）</translation>
     </message>
     <message>
+        <source>Both ways: pick only the part that scrolls,
+without the horizontal scroll bar</source>
+        <translation>縦横：スクロールする部分だけを選び、
+横スクロールバーは含めないでください</translation>
+    </message>
+    <message>
         <source>Both Ways</source>
         <translation>縦横</translation>
     </message>

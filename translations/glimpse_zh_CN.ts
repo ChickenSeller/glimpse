@@ -1746,6 +1746,12 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>撤回最后拼上的一段（Ctrl+Z）</translation>
     </message>
     <message>
+        <source>Both ways: pick only the part that scrolls,
+without the horizontal scroll bar</source>
+        <translation>双向滚动：请只框选需要滚动的区域，
+不要包含横向滚动条</translation>
+    </message>
+    <message>
         <source>Both Ways</source>
         <translation>双向</translation>
     </message>

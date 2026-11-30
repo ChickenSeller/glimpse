@@ -169,9 +169,17 @@ bool sameView(const QImage &a, const QImage &b)
 }
 
 // What to do before the click, in a tooltip's looks, at the area's edge.
-QWidget *makeClickHint()
+QWidget *makeClickHint(bool bothWays)
 {
-    auto *hint = new QLabel(ScrollCaptureSession::tr("Click where to scroll to begin\nEsc to cancel"), nullptr,
+    QString text = ScrollCaptureSession::tr("Click where to scroll to begin\nEsc to cancel");
+    // Both ways, what is around the part that scrolls is stitched on again
+    // and again where the program does not tell that part (see
+    // fitToScrollView()).
+    if (bothWays)
+        text += QLatin1Char('\n')
+                + ScrollCaptureSession::tr("Both ways: pick only the part that scrolls,\n"
+                                           "without the horizontal scroll bar");
+    auto *hint = new QLabel(text, nullptr,
                             Qt::ToolTip | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
                                 | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
     hint->setAttribute(Qt::WA_ShowWithoutActivating);
@@ -266,7 +274,7 @@ void ScrollCaptureSession::start()
 // with the click, before the first grab.
 void ScrollCaptureSession::showClickHint()
 {
-    m_clickHint.reset(makeClickHint());
+    m_clickHint.reset(makeClickHint(m_bothWays));
     const QSize size = m_clickHint->size();
     const QRect screen = m_screen->geometry();
     const int gap = kBorder + 4;
@@ -459,6 +467,8 @@ void ScrollCaptureSession::switchDirection(Direction direction)
     m_passedOn = 0;
     m_preview.reset();
     placePreview(m_panelOverlaps ? QRect() : m_panel->geometry());
+    if (m_clickHint)
+        showClickHint(); // with or without the advice for both ways
     updatePanel();
     emit directionChanged(direction);
 }
