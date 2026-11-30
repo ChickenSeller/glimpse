@@ -49,6 +49,7 @@ constexpr int kHomeNotches = 30;
 // The widest a vertical scroll bar at the right of the view is taken to be
 // (logical pixels).
 constexpr int kMaxScrollBar = 32;
+constexpr int kMinScrollBar = 4;
 constexpr int kMaxHomeSteps = 200;
 constexpr int kMaxRows = 200;
 constexpr qint64 kMaxRowPixels = 150'000'000;
@@ -192,6 +193,30 @@ QRgb backgroundOf(const QImage &image)
         }
     }
     return most;
+}
+
+// How many columns at the right of a row are a vertical scroll bar: those,
+// from the right edge in, that are mostly not the row's background, if
+// there are between `fewest` and `most` of them; else 0. (A scroll bar
+// picked with the area stands still while a row scrolls sideways, as does
+// blank space beside it, but its thumb is elsewhere in each row.)
+int scrollBarAtRight(const QImage &row, int fewest, int most)
+{
+    if (row.width() <= 2 * most || row.height() < 8)
+        return 0;
+    const QRgb background = backgroundOf(row);
+    const int stepY = std::max(1, row.height() / 100);
+    int columns = 0;
+    for (int x = row.width() - 1; x >= row.width() - most - 1; --x) {
+        int same = 0;
+        int total = 0;
+        for (int y = 0; y < row.height(); y += stepY, ++total)
+            same += reinterpret_cast<const QRgb *>(row.constScanLine(y))[x] == background;
+        if (2 * same >= total)
+            break;
+        ++columns;
+    }
+    return columns >= fewest && columns <= most ? columns : 0;
 }
 
 // What to do before the click, in a tooltip's looks, at the area's edge.
@@ -1220,10 +1245,11 @@ QImage ScrollCaptureSession::bothWaysImage() const
     // down: rows the same in all (a frozen header) are kept once. Where rows
     // do not line up by their pixels (blank where they overlap), the vertical
     // scroll bar says how far apart they are.
-    const int stillRight = scrollBarWidth();
-    const auto trimmed = [stillRight](const QImage &row) {
-        return stillRight > 0 && row.width() > 2 * stillRight ? row.copy(0, 0, row.width() - stillRight, row.height())
-                                                              : row;
+    const qreal dpr = m_screen->devicePixelRatio();
+    const auto trimmed = [dpr](const QImage &image) {
+        const QImage row = image.convertToFormat(QImage::Format_RGB32);
+        const int bar = scrollBarAtRight(row, int(std::lround(kMinScrollBar * dpr)), int(std::lround(kMaxScrollBar * dpr)));
+        return bar > 0 ? row.copy(0, 0, row.width() - bar, row.height()) : row;
     };
     int width = 0;
     for (const QImage &row : m_rows)
