@@ -72,7 +72,9 @@ private:
 	AnnotationImageSettings *mImageSettings;
 	Config *mConfig;
 	ExistingItemEditInfo mExistingItemEditInfo;
-	bool mShowingEditedText = false; // the settings change to show it, not to change it
+	// Glimpse: the settings change to show what they are (a tool's, an
+	// item's), which changes no item.
+	bool mShowing = false;
 
 	void configChanged(const std::function<void (Tools)>& configChangedMethod);
 

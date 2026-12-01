@@ -202,6 +202,18 @@
         <source>Hide Rulers</source>
         <translation>隐藏标尺</translation>
     </message>
+    <message>
+        <source>Horizontal guide at y: %1</source>
+        <translation>位置 y：%1 的水平参考线</translation>
+    </message>
+    <message>
+        <source>Vertical guide at x: %1</source>
+        <translation>位置 x：%1 的垂直参考线</translation>
+    </message>
+    <message>
+        <source>Drag to move it, or onto a ruler (or press Delete) to remove it</source>
+        <translation>拖动可移动，拖到标尺上或按 Delete 键即删除</translation>
+    </message>
 </context>
 <context>
     <name>CaptureController</name>

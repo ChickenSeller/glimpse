@@ -30,6 +30,7 @@ AnnotationTabContent::AnnotationTabContent(const QPixmap &pixmap, Config *config
 {
 	mAnnotationView->setScene(mAnnotationArea);
 	mAnnotationArea->loadImage(pixmap);
+	mMainLayout->setContentsMargins(0, 0, 0, 0); // Glimpse: the view to the edges
 	mMainLayout->addWidget(mAnnotationView);
 	setLayout(mMainLayout);
 

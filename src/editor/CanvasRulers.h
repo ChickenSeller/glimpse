@@ -65,6 +65,8 @@ private:
     double toImage(Qt::Orientation orientation, double viewPosition) const;
     // The guide within reach of the viewport point `pos`, or -1.
     int guideAt(const QPointF &pos) const;
+    // Delete or Backspace, which remove the guide under the pointer.
+    bool isGuideKey(QEvent *event) const;
     void setHoverCursor(int guide);
     // Follows the pointer, at `pos` in the viewport, or none.
     void movePointer(const QPointF &pos, bool inside);
@@ -92,6 +94,7 @@ private:
     QPointF m_pointerView; // the same in the viewport, where the crosshair is
     bool m_pointerInside = false;
     bool m_cursorSet = false;
+    bool m_keyReleaseKept = false; // the key removed a guide; its release is not the image's
 
     bool m_dragging = false;
     int m_dragGuide = -1; // the guide moved, or -1 for a new one

@@ -2,10 +2,13 @@
 
 #include <QContextMenuEvent>
 #include <QGraphicsView>
+#include <QApplication>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QToolTip>
 
 #include <algorithm>
 #include <cmath>
@@ -18,10 +21,12 @@ constexpr double kTickGap = 4;   // and ticks
 constexpr double kGrab = 3;      // a guide is grabbed this close to it
 const QColor kGuideColor(0, 190, 255);
 
-// The ruler measuring along `axis` (Qt::Horizontal: x) makes guides across it.
+// The guides dragged out of the ruler measuring along `axis` (Qt::Horizontal:
+// the top one, x) run along it, as in Photoshop: the top ruler makes
+// horizontal guides, the left one vertical ones.
 Qt::Orientation guideAcross(Qt::Orientation axis)
 {
-    return axis == Qt::Horizontal ? Qt::Vertical : Qt::Horizontal;
+    return axis;
 }
 
 // A guide's position is measured along the other axis than it runs.
@@ -113,6 +118,9 @@ CanvasRulers::CanvasRulers(QGraphicsView *view)
         widget->hide();
     view->viewport()->installEventFilter(this);
     view->viewport()->setMouseTracking(true);
+    // Keys, wherever the focus is in the window: Delete over a guide
+    // removes it.
+    qApp->installEventFilter(this);
 }
 
 CanvasRulers::~CanvasRulers()
@@ -289,8 +297,52 @@ void CanvasRulers::showMenu(const QPoint &globalPos)
     menu.exec(globalPos);
 }
 
+bool CanvasRulers::isGuideKey(QEvent *event) const
+{
+    const int key = static_cast<QKeyEvent *>(event)->key();
+    return key == Qt::Key_Delete || key == Qt::Key_Backspace;
+}
+
 bool CanvasRulers::eventFilter(QObject *watched, QEvent *event)
 {
+    // Delete (or Backspace) with the pointer over a guide removes the guide,
+    // and not the annotations selected, which the key removes otherwise (as
+    // it is released). The press is kept from shortcuts and from the image,
+    // and so is its release.
+    const QEvent::Type type = event->type();
+    if (type == QEvent::ShortcutOverride || type == QEvent::KeyPress || type == QEvent::KeyRelease) {
+        auto *widget = qobject_cast<QWidget *>(watched);
+        if (!widget || widget->window() != m_view->window())
+            return QObject::eventFilter(watched, event);
+        switch (type) {
+        case QEvent::ShortcutOverride:
+        case QEvent::KeyPress:
+            if (m_visible && !m_dragging && m_pointerInside && isGuideKey(event)) {
+                const int guide = guideAt(m_pointerView);
+                if (guide >= 0) {
+                    event->accept();
+                    if (event->type() == QEvent::KeyPress) {
+                        m_guides.removeAt(guide);
+                        m_keyReleaseKept = true;
+                        setHoverCursor(guideAt(m_pointerView));
+                        m_overlay->update();
+                    }
+                    return true;
+                }
+            }
+            break;
+        case QEvent::KeyRelease:
+            if (m_keyReleaseKept && isGuideKey(event)) {
+                if (!static_cast<QKeyEvent *>(event)->isAutoRepeat())
+                    m_keyReleaseKept = false;
+                return true;
+            }
+            break;
+        default:
+            break;
+        }
+        return QObject::eventFilter(watched, event);
+    }
     if (!m_visible || watched != m_view->viewport())
         return QObject::eventFilter(watched, event);
     switch (event->type()) {
@@ -321,6 +373,20 @@ bool CanvasRulers::eventFilter(QObject *watched, QEvent *event)
             return true; // a guide, not a stroke on the image
         }
         break;
+    }
+    case QEvent::ToolTip: {
+        // Over a guide: where it is, and how to move or remove it.
+        const auto *help = static_cast<QHelpEvent *>(event);
+        const int guide = m_dragging ? -1 : guideAt(QPointF(help->pos()));
+        if (guide < 0)
+            break;
+        const Guide &g = m_guides[guide];
+        const QString where = g.orientation == Qt::Horizontal ? tr("Horizontal guide at y: %1").arg(g.position)
+                                                              : tr("Vertical guide at x: %1").arg(g.position);
+        QToolTip::showText(help->globalPos(),
+                           where + QLatin1Char('\n') + tr("Drag to move it, or onto a ruler (or press Delete) to remove it"),
+                           m_view->viewport());
+        return true;
     }
     case QEvent::MouseButtonRelease:
         if (m_dragging) {

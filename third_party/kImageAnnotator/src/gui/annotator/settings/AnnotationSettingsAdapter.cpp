@@ -19,6 +19,8 @@
 
 #include "AnnotationSettingsAdapter.h"
 
+#include <QScopedValueRollback>
+
 namespace kImageAnnotator {
 
 AnnotationSettingsAdapter::AnnotationSettingsAdapter(
@@ -66,11 +68,10 @@ void AnnotationSettingsAdapter::editItem(AbstractAnnotationItem *item)
 
 void AnnotationSettingsAdapter::showEditedText(AbstractAnnotationItem *item, const QFont &font, const QColor &textColor)
 {
-	mShowingEditedText = true;
+	const QScopedValueRollback<bool> showing(mShowing, true);
 	loadFromItem(item);
 	mItemSettings->setFont(font);
 	mItemSettings->setTextColor(textColor);
-	mShowingEditedText = false;
 }
 
 void AnnotationSettingsAdapter::activateSelectTool()
@@ -181,6 +182,7 @@ void AnnotationSettingsAdapter::fitImageToCurrentView()
 
 void AnnotationSettingsAdapter::loadFromConfig(Tools tool)
 {
+	const QScopedValueRollback<bool> showing(mShowing, true);
 	mItemSettings->setUpForTool(tool);
 	mItemSettings->setToolColor(mConfig->toolColor(tool));
 	mItemSettings->setTextColor(mConfig->toolTextColor(tool));
@@ -196,6 +198,7 @@ void AnnotationSettingsAdapter::loadFromConfig(Tools tool)
 
 void AnnotationSettingsAdapter::loadFromItem(const AbstractAnnotationItem *item)
 {
+	const QScopedValueRollback<bool> showing(mShowing, true);
 	auto properties = item->properties();
 	mItemSettings->setUpForTool(item->toolType());
 	mItemSettings->setToolColor(properties->color());
@@ -316,9 +319,10 @@ void AnnotationSettingsAdapter::scalingChanged(qreal scaling)
 
 void AnnotationSettingsAdapter::configChanged(const std::function<void(Tools)> &configChangedMethod)
 {
-	// Glimpse: a change that only shows the settings of the text being
-	// edited changes nothing.
-	if (mShowingEditedText) {
+	// Glimpse: showing settings (a tool's as it is picked, an item's as it is
+	// selected) changes no item; the item selected when a tool is picked
+	// would take that tool's settings, half loaded.
+	if (mShowing) {
 		configChangedMethod(mExistingItemEditInfo.isEdit() ? mExistingItemEditInfo.toolType() : toolType());
 		return;
 	}
@@ -327,8 +331,12 @@ void AnnotationSettingsAdapter::configChanged(const std::function<void(Tools)> &
 		configChangedMethod(mExistingItemEditInfo.toolType());
 	} else {
 		configChangedMethod(toolType());
-		// Glimpse: also to text being edited with its tool.
-		itemSettingChanged();
+		// Glimpse: also to text being edited with its tool. With Select, the
+		// settings are those of the tool, not of the selected item, which
+		// keeps its own.
+		if (toolType() != Tools::Select) {
+			itemSettingChanged();
+		}
 	}
 }
 
