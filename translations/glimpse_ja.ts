@@ -202,6 +202,18 @@
         <source>Hide Rulers</source>
         <translation>定規を隠す</translation>
     </message>
+    <message>
+        <source>Horizontal guide at y: %1</source>
+        <translation>水平ガイド（y: %1）</translation>
+    </message>
+    <message>
+        <source>Vertical guide at x: %1</source>
+        <translation>垂直ガイド（x: %1）</translation>
+    </message>
+    <message>
+        <source>Drag to move it, or onto a ruler to remove it</source>
+        <translation>ドラッグで移動、定規までドラッグで削除</translation>
+    </message>
 </context>
 <context>
     <name>CaptureController</name>
