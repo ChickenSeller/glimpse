@@ -60,7 +60,11 @@ AnnotationSettingsAdapter::AnnotationSettingsAdapter(
 void AnnotationSettingsAdapter::editItem(AbstractAnnotationItem *item)
 {
 	activateSelectTool();
+	// Glimpse: showing the item's settings changes nothing, neither it (it
+	// would take half-loaded settings) nor anything else.
+	mShowingEditedText = true;
 	loadFromItem(item);
+	mShowingEditedText = false;
 	mExistingItemEditInfo.startEdit(item->toolType());
 }
 
