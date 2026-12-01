@@ -211,8 +211,8 @@
         <translation>位置 x：%1 的垂直参考线</translation>
     </message>
     <message>
-        <source>Drag to move it, or onto a ruler to remove it</source>
-        <translation>拖动可移动，拖到标尺上即删除</translation>
+        <source>Drag to move it, or onto a ruler (or press Delete) to remove it</source>
+        <translation>拖动可移动，拖到标尺上或按 Delete 键即删除</translation>
     </message>
 </context>
 <context>

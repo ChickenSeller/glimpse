@@ -211,8 +211,8 @@
         <translation>垂直ガイド（x: %1）</translation>
     </message>
     <message>
-        <source>Drag to move it, or onto a ruler to remove it</source>
-        <translation>ドラッグで移動、定規までドラッグで削除</translation>
+        <source>Drag to move it, or onto a ruler (or press Delete) to remove it</source>
+        <translation>ドラッグで移動、定規までドラッグするか Delete キーで削除</translation>
     </message>
 </context>
 <context>
