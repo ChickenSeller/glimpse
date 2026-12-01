@@ -27,6 +27,18 @@ AnnotationView::AnnotationView(QWidget *parent) :
 
 }
 
+bool AnnotationView::event(QEvent *event)
+{
+	// Glimpse: room at the top and left for its rulers, as many pixels as the
+	// "glimpseRulerSize" property says (0 for none).
+	if (event->type() == QEvent::DynamicPropertyChange
+		&& static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "glimpseRulerSize") {
+		const int size = property("glimpseRulerSize").toInt();
+		setViewportMargins(size, size, 0, 0);
+	}
+	return ScrollAndZoomView::event(event);
+}
+
 void AnnotationView::drawBackground(QPainter *painter, const QRectF &rect)
 {
 	auto annotationArea = dynamic_cast<AnnotationArea *>(scene());

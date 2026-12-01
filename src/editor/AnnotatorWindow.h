@@ -11,6 +11,7 @@ namespace kImageAnnotator {
 class KImageAnnotator;
 }
 
+class CanvasRulers;
 class QAction;
 class QGraphicsView;
 
@@ -62,8 +63,9 @@ private:
 
     std::unique_ptr<Ui::AnnotatorWindow> ui;
     kImageAnnotator::KImageAnnotator *m_annotator = nullptr;
-    QGraphicsView *m_view = nullptr; // the annotator's view of the image
-    QAction *m_handAction = nullptr; // the hand tool, in the annotator's tool box
+    QGraphicsView *m_view = nullptr;  // the annotator's view of the image
+    CanvasRulers *m_rulers = nullptr; // on that view; null if not found
+    QAction *m_handAction = nullptr;  // the hand tool, in the annotator's tool box
     ActionIconTinter m_icons;
     qreal m_devicePixelRatio = 1.0;
     QString m_filePath; // the image file edited, if any

@@ -1,6 +1,7 @@
 #include "AnnotatorWindow.h"
 #include "ui_AnnotatorWindow.h"
 
+#include "CanvasRulers.h"
 #include "ImageActions.h"
 #include "app/SettingsStore.h"
 
@@ -22,6 +23,7 @@
 namespace {
 
 const QString kGeometryKey = QStringLiteral("editor/geometry");
+const QString kRulersKey = QStringLiteral("editor/rulers");
 
 } // namespace
 
@@ -88,7 +90,7 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
 
     for (QAction *action : {ui->actionDone, ui->actionSave, ui->actionSaveAs, ui->actionCopy, ui->actionUndo,
                             ui->actionRedo, ui->actionCrop, ui->actionCut, ui->actionResize, ui->actionRotate,
-                            ui->actionCanvas})
+                            ui->actionCanvas, ui->actionRulers})
         m_icons.add(action);
     m_icons.apply(palette().color(QPalette::ButtonText));
     updateToolTips();
@@ -108,11 +110,15 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
             view->viewport()->installEventFilter(this);
             if (!m_view)
                 m_view = view;
+            if (!m_rulers)
+                m_rulers = new CanvasRulers(view);
         }
     }
 
-    // The hand sits with the drawing tools in the annotator's tool box, as
-    // one more of its buttons.
+    // Rulers and guides, as last left. Their button and the hand sit with
+    // the drawing tools in the annotator's tool box, as more of its buttons.
+    addAction(ui->actionRulers); // Ctrl+R wherever the button is
+    ui->actionRulers->setEnabled(m_rulers != nullptr);
     const auto widgets = m_annotator->findChildren<QWidget *>();
     for (QWidget *widget : widgets) {
         if (qstrcmp(widget->metaObject()->className(), "kImageAnnotator::ToolPicker") != 0 || !widget->layout())
@@ -152,9 +158,18 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
             for (int i = 0; i < behind; ++i)
                 layout->addItem(layout->takeAt(1));
         }
+        addButton(ui->actionRulers);
         break;
     }
     m_icons.apply(palette().color(QPalette::ButtonText));
+    if (m_rulers) {
+        connect(ui->actionRulers, &QAction::toggled, this, [this](bool on) {
+            m_rulers->setVisible(on);
+            SettingsStore::open().setValue(kRulersKey, on);
+        });
+        connect(m_rulers, &CanvasRulers::hideRequested, ui->actionRulers, [this] { ui->actionRulers->setChecked(false); });
+        ui->actionRulers->setChecked(SettingsStore::open().value(kRulersKey, false).toBool());
+    }
 }
 
 void AnnotatorWindow::showPixelExact()
@@ -331,7 +346,8 @@ void AnnotatorWindow::copyToClipboard()
 
 void AnnotatorWindow::updateToolTips()
 {
-    for (QAction *action : {ui->actionDone, ui->actionSave, ui->actionSaveAs, ui->actionCopy, ui->actionUndo, ui->actionRedo}) {
+    for (QAction *action : {ui->actionDone, ui->actionSave, ui->actionSaveAs, ui->actionCopy, ui->actionUndo, ui->actionRedo,
+                            ui->actionRulers}) {
         QString text = action->toolTip();
         text.remove(QStringLiteral("..."));
         action->setToolTip(QStringLiteral("%1  (%2)").arg(text, action->shortcut().toString(QKeySequence::NativeText)));
