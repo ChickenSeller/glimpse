@@ -33,6 +33,9 @@ AnnotationTabWidget::AnnotationTabWidget(Config *config, AbstractSettingsProvide
 	mItemClipboard(new AnnotationItemClipboard())
 {
 	setTabBarAutoHide(true);
+	// Glimpse: no frame (a wide white border in some styles) around the
+	// image's view.
+	setDocumentMode(true);
 	setMovable(true);
 	setTabsClosable(true);
 	mTabBar->setContextMenuPolicy(Qt::CustomContextMenu);
