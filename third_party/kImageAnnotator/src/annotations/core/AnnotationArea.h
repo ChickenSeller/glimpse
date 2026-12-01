@@ -107,6 +107,7 @@ protected:
 	void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 	void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
 	void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
+	void keyReleaseEvent(QKeyEvent *event) override;
 	void mouseDoubleClickEvent(QGraphicsSceneMouseEvent* event) override;
 	void dragMoveEvent(QGraphicsSceneDragDropEvent *event) override;
 	void contextMenuEvent(QGraphicsSceneContextMenuEvent * event) override;
@@ -136,6 +137,7 @@ private:
     void addPointToCurrentItem(const QPointF& position);
 	void resetAnnotationArea();
 	void updateViewCursors(Tools toolType);
+	bool editTextAt(const QPointF &position);
 	void removeAllItems();
 	void replaceBackgroundImage(const QPixmap &image);
 	void finishDrawingItem(const QPointF &pos);
@@ -147,6 +149,9 @@ private slots:
     void deleteSelectedItems();
 	void pasteCopiedItems(const QPointF &position);
     void enableEditing();
+	// The settings above show those of the text being edited, where the
+	// caret is.
+	void showEditedTextSettings() const;
     EditableItem* selectedEditableItem() const;
 	void itemsSelected(const QList<AbstractAnnotationItem *> &items) const;
 	void itemsDeselected();

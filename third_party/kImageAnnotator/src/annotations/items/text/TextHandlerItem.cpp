@@ -19,6 +19,9 @@
 
 #include "TextHandlerItem.h"
 
+#include <QGraphicsScene>
+#include <QTextCharFormat>
+
 namespace kImageAnnotator {
 
 TextHandlerItem::TextHandlerItem(AbstractAnnotationItem *parentItem) :
@@ -100,8 +103,45 @@ QSize TextHandlerItem::minimumSize() const
 
 void TextHandlerItem::focusOutEvent(QFocusEvent *event)
 {
+	// The focus went out of the scene (to the settings above it, to choose a
+	// font or a colour for the text, or to another window): go on editing,
+	// with the selection, which Qt clears on the way out. The scene gives
+	// the focus back to the text when it gets it again; a click elsewhere
+	// in the scene then ends the editing.
+	if (scene() != nullptr && !scene()->hasFocus()) {
+		const auto cursor = textCursor();
+		QGraphicsTextItem::focusOutEvent(event);
+		setTextCursor(cursor);
+		return;
+	}
 	disableEditing();
 	QGraphicsTextItem::focusOutEvent(event);
+}
+
+QFont TextHandlerItem::fontAtCaret() const
+{
+	return textCursor().charFormat().font().resolve(font());
+}
+
+QColor TextHandlerItem::colorAtCaret() const
+{
+	const auto format = textCursor().charFormat();
+	return format.hasProperty(QTextFormat::ForegroundBrush) ? format.foreground().color() : defaultTextColor();
+}
+
+bool TextHandlerItem::formatSelection(const QFont &font, const QColor &color)
+{
+	auto cursor = textCursor();
+	if (!cursor.hasSelection()) {
+		return false;
+	}
+	QTextCharFormat format;
+	format.setFont(font);
+	format.setForeground(color);
+	cursor.mergeCharFormat(format);
+	emit textRectChanged();
+	update();
+	return true;
 }
 
 void TextHandlerItem::keyPressEvent(QKeyEvent *event)

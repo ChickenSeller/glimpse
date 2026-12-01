@@ -43,6 +43,21 @@ public:
     }
 
     Result addFrame(const QImage &frame);
+    // Adds a frame scrolled `shift` rows further down than the previous one,
+    // known from elsewhere (the program's scroll bar), where the frames
+    // themselves cannot tell (blank content looks the same wherever it is).
+    // Down only; at most a view's worth. Added, or NoChange for no shift.
+    Result addFrameShifted(const QImage &frame, int shift);
+    // The still rows at the top and bottom (header, footer), -1 until known;
+    // and what addFrameShifted() takes them to be until then (else none):
+    // as found in a capture of the same view before.
+    int header() const { return m_header; }
+    int footer() const { return m_footer; }
+    void presetEdges(int header, int footer)
+    {
+        m_presetHeader = header;
+        m_presetFooter = footer;
+    }
 
     // From program scrolling (Down) to the user's (Tracking), mid-capture.
     void setScrolling(Scrolling scrolling) { m_scrolling = scrolling; }
@@ -115,6 +130,8 @@ private:
     Signature m_previousSignature;
     int m_header = -1; // static rows at the top, -1 until known
     int m_footer = -1; // static rows at the bottom
+    int m_presetHeader = 0;
+    int m_presetFooter = 0;
     int m_lastShift = 0;
     int m_position = 0;    // Tracking: how far the previous frame is scrolled
     int m_maxPosition = 0; // Tracking: the furthest it has been

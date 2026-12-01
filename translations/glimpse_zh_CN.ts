@@ -739,6 +739,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>%1 × %2 像素</translation>
     </message>
     <message>
+        <source>%1 × %2 pixels, shown at %3%</source>
+        <translation>%1 × %2 像素，显示比例 %3%</translation>
+    </message>
+    <message>
         <location filename="../src/editor/ImageActions.cpp" line="+56"/>
         <source>Save Capture</source>
         <translation>保存截图</translation>
@@ -1769,12 +1773,42 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>撤回最后拼上的一段（Ctrl+Z）</translation>
     </message>
     <message>
-        <source>Horizontal</source>
-        <translation>横向</translation>
+        <source>Both ways: pick only the part that scrolls,
+without the horizontal scroll bar</source>
+        <translation>双向滚动：请只框选需要滚动的区域，
+不要包含横向滚动条</translation>
     </message>
     <message>
-        <source>Scroll to the right instead of down, for a wide image; only until something is stitched on</source>
-        <translation>向右而不是向下滚动，拼出一张宽图；开始拼接后就不能再切换</translation>
+        <source>Both Ways</source>
+        <translation>双向</translation>
+    </message>
+    <message>
+        <source>Scroll both down and to the right, row by row from the top left, for the whole content; only before the click</source>
+        <translation>从左上角开始逐行向右、向下滚动，截取全部内容；只能在点击前切换</translation>
+    </message>
+    <message>
+        <source>Scrolling capture: row %1, %2 px  ·  Esc to stop</source>
+        <translation>滚动截图：第 %1 行，%2 像素  ·  按 Esc 停止</translation>
+    </message>
+    <message>
+        <source>Scrolling to the top left first  ·  Esc to stop</source>
+        <translation>正在先滚动到左上角  ·  按 Esc 停止</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>向下</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>向右</translation>
+    </message>
+    <message>
+        <source>Scroll down, for a tall image; only until something is stitched on</source>
+        <translation>向下滚动，拼出一张长图；开始拼接后就不能再切换</translation>
+    </message>
+    <message>
+        <source>Scroll to the right, for a wide image; only until something is stitched on</source>
+        <translation>向右滚动，拼出一张宽图；开始拼接后就不能再切换</translation>
     </message>
     <message>
         <location line="+12"/>

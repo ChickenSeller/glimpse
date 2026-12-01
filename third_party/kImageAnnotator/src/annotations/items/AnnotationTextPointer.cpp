@@ -19,6 +19,8 @@
 
 #include "AnnotationTextPointer.h"
 
+#include <QGraphicsScene>
+
 namespace kImageAnnotator {
 
 AnnotationTextPointer::AnnotationTextPointer(const QPointF &startPosition, const TextPropertiesPtr &properties) :
@@ -96,7 +98,11 @@ void AnnotationTextPointer::updateShape()
 
 void AnnotationTextPointer::focusOutEvent(QFocusEvent *event)
 {
-	disableEditing();
+	// As TextHandlerItem::focusOutEvent(): the focus went to the settings
+	// above the scene, or to another window; editing goes on.
+	if (scene() == nullptr || scene()->hasFocus()) {
+		disableEditing();
+	}
 	QGraphicsWidget::focusOutEvent(event);
 }
 

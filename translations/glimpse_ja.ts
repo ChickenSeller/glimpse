@@ -739,6 +739,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>%1 × %2 ピクセル</translation>
     </message>
     <message>
+        <source>%1 × %2 pixels, shown at %3%</source>
+        <translation>%1 × %2 ピクセル、表示倍率 %3%</translation>
+    </message>
+    <message>
         <location filename="../src/editor/ImageActions.cpp" line="+56"/>
         <source>Save Capture</source>
         <translation>キャプチャを保存</translation>
@@ -1769,12 +1773,42 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>最後につなげた部分を取り消す（Ctrl+Z）</translation>
     </message>
     <message>
-        <source>Horizontal</source>
-        <translation>横方向</translation>
+        <source>Both ways: pick only the part that scrolls,
+without the horizontal scroll bar</source>
+        <translation>縦横：スクロールする部分だけを選び、
+横スクロールバーは含めないでください</translation>
     </message>
     <message>
-        <source>Scroll to the right instead of down, for a wide image; only until something is stitched on</source>
-        <translation>下ではなく右へスクロールして横長の画像にします（つなぎ始める前のみ）</translation>
+        <source>Both Ways</source>
+        <translation>縦横</translation>
+    </message>
+    <message>
+        <source>Scroll both down and to the right, row by row from the top left, for the whole content; only before the click</source>
+        <translation>左上から 1 行ずつ右と下へスクロールし、内容全体をキャプチャします（クリックする前のみ）</translation>
+    </message>
+    <message>
+        <source>Scrolling capture: row %1, %2 px  ·  Esc to stop</source>
+        <translation>スクロールキャプチャ：%1 行目、%2 ピクセル  ·  Esc で停止</translation>
+    </message>
+    <message>
+        <source>Scrolling to the top left first  ·  Esc to stop</source>
+        <translation>まず左上までスクロールしています  ·  Esc で停止</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>下へ</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>右へ</translation>
+    </message>
+    <message>
+        <source>Scroll down, for a tall image; only until something is stitched on</source>
+        <translation>下へスクロールして縦長の画像にします（つなぎ始める前のみ）</translation>
+    </message>
+    <message>
+        <source>Scroll to the right, for a wide image; only until something is stitched on</source>
+        <translation>右へスクロールして横長の画像にします（つなぎ始める前のみ）</translation>
     </message>
     <message>
         <location line="+12"/>

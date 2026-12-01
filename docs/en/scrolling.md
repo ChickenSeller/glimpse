@@ -19,7 +19,23 @@ Scrolling capture is available on Windows only and still experimental. Some prog
 3. Glimpse scrolls down and stitches; the height so far is shown above the area.
 4. It stops by itself at the end of the content. Press <kbd>Esc</kbd> or click **Stop** to stop earlier.
 
+In programs with standard system scroll bars, such as Notepad++, scrolling over blank content (past the end of short lines) goes on by where the scroll bar is, instead of ending there.
+
 The tall image opens in the preview window, to save, copy or edit. See [Preview and Editor](./editor).
+
+## Scrolling sideways
+
+The panel beside the area has three direction buttons, each explained when the pointer rests on it: **Down** (the default), **Right** and **Both Ways**. For content that goes on to the right (a wide table, a timeline), click **Right** before anything is stitched: Glimpse scrolls to the right and stitches a wide image. Once stitching has begun, the direction can no longer be changed. The direction is remembered for the next scrolling capture.
+
+Some programs ignore the horizontal wheel. Glimpse then turns the wheel with <kbd>Shift</kbd> held instead, or works the window's horizontal scroll bar.
+
+## Scrolling both ways
+
+For content that goes on both down and to the right (a wide and long table), choose **Both Ways** before clicking where to scroll. Glimpse first scrolls to the top left of the content, then captures it row by row, back and forth: the first row scrolled to the right to its end, down a little, the next row to the left, and so on until the bottom. One image of the whole content comes out.
+
+Scrolling both ways asks more of the area: pick only the part that scrolls, without tabs, toolbars and above all the horizontal scroll bar, or they are stitched in again and again (the hint beside the area says so once **Both Ways** is chosen). In programs with standard system scroll bars, such as Notepad++, Glimpse narrows the area to the content by itself.
+
+Scrolling both ways is automatic only, and cannot be undone; turning the wheel yourself ends the capture with the rows so far. Very large content stops at a size limit.
 
 ## Scrolling by hand
 
@@ -34,7 +50,7 @@ If the last part stitched on is wrong, click **Undo** or press <kbd>Ctrl</kbd>+<
 
 ## Preview
 
-Beside the area, where there is room, Glimpse shows the image stitched so far, so that a misalignment is seen while it can still be fixed. In **Settings > General**, uncheck **Show a preview during scrolling capture** or change its opacity.
+Beside the area, where there is room, Glimpse shows the image stitched so far, so that a misalignment is seen while it can still be fixed. Both ways, it builds up block by block at one scale, following where the stitching is. In **Settings > General**, uncheck **Show a preview during scrolling capture** or change its opacity.
 
 ## Windows running as administrator
 

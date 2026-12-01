@@ -108,15 +108,15 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
         if (qstrcmp(view->metaObject()->className(), "kImageAnnotator::AnnotationView") == 0) {
             view->viewport()->setMouseTracking(true);
             view->viewport()->installEventFilter(this);
-            if (!m_rulers) {
+            if (!m_view)
                 m_view = view;
+            if (!m_rulers)
                 m_rulers = new CanvasRulers(view);
-            }
         }
     }
 
-    // Rulers and guides, as last left. Their button sits with the drawing
-    // tools in the annotator's tool box, as one more of its buttons.
+    // Rulers and guides, as last left. Their button and the hand sit with
+    // the drawing tools in the annotator's tool box, as more of its buttons.
     addAction(ui->actionRulers); // Ctrl+R wherever the button is
     ui->actionRulers->setEnabled(m_rulers != nullptr);
     const auto widgets = m_annotator->findChildren<QWidget *>();
@@ -151,6 +151,12 @@ AnnotatorWindow::AnnotatorWindow(const QImage &image, const QString &filePath, Q
             });
             m_icons.add(m_handAction);
             addButton(m_handAction);
+            // Right after Select (the first button): the other tools that
+            // follow it move behind the hand.
+            QLayout *layout = widget->layout();
+            const int behind = layout->count() - 2; // all but Select and the hand
+            for (int i = 0; i < behind; ++i)
+                layout->addItem(layout->takeAt(1));
         }
         addButton(ui->actionRulers);
         break;

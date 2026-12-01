@@ -64,6 +64,15 @@ void AnnotationSettingsAdapter::editItem(AbstractAnnotationItem *item)
 	mExistingItemEditInfo.startEdit(item->toolType());
 }
 
+void AnnotationSettingsAdapter::showEditedText(AbstractAnnotationItem *item, const QFont &font, const QColor &textColor)
+{
+	mShowingEditedText = true;
+	loadFromItem(item);
+	mItemSettings->setFont(font);
+	mItemSettings->setTextColor(textColor);
+	mShowingEditedText = false;
+}
+
 void AnnotationSettingsAdapter::activateSelectTool()
 {
 	mToolSettings->setToolType(Tools::Select);
@@ -307,11 +316,19 @@ void AnnotationSettingsAdapter::scalingChanged(qreal scaling)
 
 void AnnotationSettingsAdapter::configChanged(const std::function<void(Tools)> &configChangedMethod)
 {
+	// Glimpse: a change that only shows the settings of the text being
+	// edited changes nothing.
+	if (mShowingEditedText) {
+		configChangedMethod(mExistingItemEditInfo.isEdit() ? mExistingItemEditInfo.toolType() : toolType());
+		return;
+	}
 	if(mExistingItemEditInfo.isEdit()) {
 		itemSettingChanged();
 		configChangedMethod(mExistingItemEditInfo.toolType());
 	} else {
 		configChangedMethod(toolType());
+		// Glimpse: also to text being edited with its tool.
+		itemSettingChanged();
 	}
 }
 

@@ -7,8 +7,27 @@ void setHorizontal(bool)
 {
 }
 
+bool nextHorizontalWay()
+{
+    return false;
+}
+
 void wheel(int)
 {
+}
+
+void verticalWheel(int)
+{
+}
+
+ScrollState scrollState(bool)
+{
+    return {};
+}
+
+ScrollView scrollView()
+{
+    return {};
 }
 
 bool escapePressed()

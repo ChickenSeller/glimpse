@@ -29,7 +29,8 @@ FontPicker::FontPicker(QWidget *parent) :
 	mSizeSpinBox(new CustomSpinBox(this)),
 	mBoldToggle(new ToggleButton(this)),
 	mItalicToggle(new ToggleButton(this)),
-	mUnderlineToggle(new ToggleButton(this))
+	mUnderlineToggle(new ToggleButton(this)),
+	mStrikeOutToggle(new ToggleButton(this))
 {
 	initGui();
 }
@@ -39,6 +40,7 @@ void FontPicker::setCurrentFont(const QFont &font)
 	mBoldToggle->setChecked(font.bold());
 	mItalicToggle->setChecked(font.italic());
 	mUnderlineToggle->setChecked(font.underline());
+	mStrikeOutToggle->setChecked(font.strikeOut());
 	mSizeSpinBox->setValue(font.pointSize());
 	mFontComboBox->setCurrentFont(font);
 }
@@ -50,6 +52,7 @@ QFont FontPicker::currentFont() const
 	font.setBold(mBoldToggle->isChecked());
 	font.setItalic(mItalicToggle->isChecked());
 	font.setUnderline(mUnderlineToggle->isChecked());
+	font.setStrikeOut(mStrikeOutToggle->isChecked());
 	return font;
 }
 
@@ -91,9 +94,15 @@ void FontPicker::initGui()
 	mUnderlineToggle->setToolTip(tr("Underline"));
 	connect(mUnderlineToggle, &ToggleButton::toggled, this, &FontPicker::selectionChanged);
 
+	// Glimpse: strikethrough, after underline.
+	mStrikeOutToggle->setIcon(IconLoader::load(QLatin1String("strikethrough.svg")));
+	mStrikeOutToggle->setToolTip(tr("Strikethrough"));
+	connect(mStrikeOutToggle, &ToggleButton::toggled, this, &FontPicker::selectionChanged);
+
 	mButtonLayout->addWidget(mBoldToggle);
 	mButtonLayout->addWidget(mItalicToggle);
 	mButtonLayout->addWidget(mUnderlineToggle);
+	mButtonLayout->addWidget(mStrikeOutToggle);
 
 	mLayout->addWidget(mFontComboBox);
 	mLayout->addWidget(mSizeSpinBox);

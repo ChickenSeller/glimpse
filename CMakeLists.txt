@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 # The version. The release pipeline passes the one of the tag instead
 # (v1.2.3 -> -DGLIMPSE_RELEASE_VERSION=1.2.3).
-set(GLIMPSE_VERSION 1.6.0)
+set(GLIMPSE_VERSION 1.6.5)
 if(GLIMPSE_RELEASE_VERSION)
     set(GLIMPSE_VERSION ${GLIMPSE_RELEASE_VERSION})
 endif()
@@ -461,6 +461,7 @@ target_link_libraries(glimpse-stitch-test PRIVATE Qt6::Gui)
 if(WIN32)
     qt_add_executable(glimpse-scroll-test
         tests/ScrollCaptureTest.cpp
+        src/app/TintedIcon.cpp
         src/capture/Platform.cpp
         src/capture/ScrollCaptureSession.cpp
         src/capture/ScrollInput_win.cpp

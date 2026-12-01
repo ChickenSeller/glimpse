@@ -21,28 +21,11 @@ std::function<void(const QImage &)> &recognizer()
     return recognize;
 }
 
-// The capture as shown: transparent parts (e.g. outside a freehand outline)
-// over the usual light checkerboard, so they cannot be mistaken for a color.
+// The capture as shown. Transparent parts (e.g. outside a freehand outline)
+// show the canvas's checkerboard, so they cannot be mistaken for a color.
 QPixmap previewPixmap(const QImage &image)
 {
-    if (!image.hasAlphaChannel())
-        return QPixmap::fromImage(image);
-
-    const qreal dpr = image.devicePixelRatio();
-    const int cell = qRound(8 * dpr);
-    QImage preview(image.size(), QImage::Format_ARGB32_Premultiplied);
-    preview.fill(Qt::white);
-    QPainter painter(&preview);
-    for (int y = 0; y < preview.height(); y += cell) {
-        for (int x = (y / cell) % 2 * cell; x < preview.width(); x += 2 * cell)
-            painter.fillRect(x, y, cell, cell, QColor(0xcc, 0xcc, 0xcc));
-    }
-    QImage source = image;
-    source.setDevicePixelRatio(1); // paint pixel for pixel
-    painter.drawImage(0, 0, source);
-    painter.end();
-    preview.setDevicePixelRatio(dpr);
-    return QPixmap::fromImage(preview);
+    return QPixmap::fromImage(image);
 }
 
 } // namespace
@@ -55,7 +38,7 @@ EditorWindow::EditorWindow(const QImage &image, QWidget *parent)
     ui->setupUi(this);
     setAttribute(Qt::WA_DeleteOnClose);
 
-    ui->canvas->setPixmap(previewPixmap(m_image));
+    ui->canvas->setPicture(previewPixmap(m_image));
 
     // actionClose is not on a toolbar, so register it on the window for its shortcut.
     addAction(ui->actionClose);
@@ -70,6 +53,7 @@ EditorWindow::EditorWindow(const QImage &image, QWidget *parent)
             recognizer()(m_image);
     });
     connect(ui->actionClose, &QAction::triggered, this, &QWidget::close);
+    connect(ui->canvas, &CaptureCanvas::zoomChanged, this, &EditorWindow::updateTexts);
 
     for (QAction *action : {ui->actionSaveAs, ui->actionSaveCopyPath, ui->actionCopy, ui->actionEdit, ui->actionPin,
                             ui->actionTranslate})
@@ -103,7 +87,14 @@ void EditorWindow::changeEvent(QEvent *event)
 void EditorWindow::updateTexts()
 {
     setWindowTitle(tr("Glimpse - %1 × %2").arg(m_image.width()).arg(m_image.height()));
-    statusBar()->showMessage(tr("%1 × %2 pixels").arg(m_image.width()).arg(m_image.height()));
+    const qreal zoom = ui->canvas->zoom();
+    if (zoom == 1.0)
+        statusBar()->showMessage(tr("%1 × %2 pixels").arg(m_image.width()).arg(m_image.height()));
+    else
+        statusBar()->showMessage(tr("%1 × %2 pixels, shown at %3%")
+                                     .arg(m_image.width())
+                                     .arg(m_image.height())
+                                     .arg(qRound(zoom * 100)));
 }
 
 void EditorWindow::updateToolTips()
@@ -169,7 +160,7 @@ void EditorWindow::pinToScreen()
 void EditorWindow::setImage(const QImage &image)
 {
     m_image = image;
-    ui->canvas->setPixmap(previewPixmap(m_image));
+    ui->canvas->setPicture(previewPixmap(m_image));
     updateTexts();
     raise();
     activateWindow();

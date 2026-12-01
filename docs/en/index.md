@@ -15,7 +15,7 @@ Glimpse lives in a small toolbar and in the notification area (tray), and every 
 | Feature | Description | See |
 | --- | --- | --- |
 | Capturing | A window or control, a rectangle, a freehand region or the full screen, with an optional delay | [Capturing the Screen](./capture) |
-| Scrolling capture | Scrolls and stitches long pages and documents (Windows, experimental) | [Scrolling Capture](./scrolling) |
+| Scrolling capture | Scrolls and stitches long pages and documents; also to the right for a wide image, or both ways for the whole content (Windows, experimental) | [Scrolling Capture](./scrolling) |
 | Annotating | Arrows, shapes, text, numbers, highlighting and blur; crop, rotate and resize | [Preview and Editor](./editor) |
 | Pinning | Keeps a captured area on top of all windows | [Pinning to the Screen](./pin) |
 | Text recognition | PaddleOCR, Windows OCR and Tesseract | [Text Recognition and Translation](./ocr) |

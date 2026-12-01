@@ -18,6 +18,8 @@
  */
 
 #include "AnnotationArea.h"
+#include "src/annotations/items/AnnotationText.h"
+#include "src/annotations/items/AnnotationTextPointer.h"
 
 #include <QGraphicsView>
 
@@ -223,12 +225,51 @@ void AnnotationArea::clearSelection()
 
 void AnnotationArea::itemSettingsChanged()
 {
+	// Text being edited takes the settings: the selected part of it, where
+	// some is selected (text boxes only), else all of it.
+	for (auto graphicsItem : items()) {
+		if (auto text = dynamic_cast<AnnotationText *>(graphicsItem); text != nullptr && text->isEditing()) {
+			auto properties = mPropertiesFactory->create(text->toolType());
+			if (!text->formatSelection(properties.staticCast<AnnotationTextProperties>())) {
+				mUndoStack->push(new ChangePropertiesCommand(text, properties));
+			}
+			emit imageChanged();
+			return;
+		}
+		if (auto pointer = dynamic_cast<AnnotationTextPointer *>(graphicsItem); pointer != nullptr && pointer->isEditing()) {
+			mUndoStack->push(new ChangePropertiesCommand(pointer, mPropertiesFactory->create(pointer->toolType())));
+			return;
+		}
+	}
+
 	auto selectedItems = mItemModifier->selectedItems();
-	if(selectedItems.count() == 1) {
+	if(selectedItems.count() == 1 && mSettingsProvider->toolType() == Tools::Select) {
 		auto item = selectedItems.first();
 		auto properties = mPropertiesFactory->create(item->toolType());
 		mUndoStack->push(new ChangePropertiesCommand(item, properties));
 	}
+}
+
+void AnnotationArea::showEditedTextSettings() const
+{
+	for (auto graphicsItem : items()) {
+		if (auto text = dynamic_cast<AnnotationText *>(graphicsItem); text != nullptr && text->isEditing()) {
+			mSettingsProvider->showEditedText(text, text->fontAtCaret(), text->colorAtCaret());
+			return;
+		}
+		if (auto pointer = dynamic_cast<AnnotationTextPointer *>(graphicsItem); pointer != nullptr && pointer->isEditing()) {
+			const auto properties = pointer->textProperties();
+			mSettingsProvider->showEditedText(pointer, properties->font(), properties->textColor());
+			return;
+		}
+	}
+}
+
+void AnnotationArea::keyReleaseEvent(QKeyEvent *event)
+{
+	QGraphicsScene::keyReleaseEvent(event);
+	// The caret or the selection may have moved.
+	showEditedTextSettings();
 }
 
 void AnnotationArea::numberToolSeedChanged(int numberToolSeed)
@@ -330,6 +371,9 @@ void AnnotationArea::mousePressEvent(QGraphicsSceneMouseEvent *event)
 			// bent at once: a press on it or its handles adjusts it.
 			mAdjustingSelection = true;
 			mItemModifier->handleMousePress(event->scenePos(), mItems, mKeyHelper->isControlPressed());
+		} else if (editTextAt(event->scenePos())) {
+			// Glimpse: a click on text with a text tool edits that text; the
+			// press, passed on below, puts the caret where it was.
 		} else {
 			mItemModifier->clear();
 			addItemAtPosition(event->scenePos());
@@ -337,6 +381,30 @@ void AnnotationArea::mousePressEvent(QGraphicsSceneMouseEvent *event)
 	}
 
 	QGraphicsScene::mousePressEvent(event);
+}
+
+bool AnnotationArea::editTextAt(const QPointF &position)
+{
+	const auto tool = mSettingsProvider->toolType();
+	if (tool != Tools::Text && tool != Tools::TextPointer && tool != Tools::TextArrow) {
+		return false;
+	}
+	// The topmost text there: later items lie above earlier ones. Anywhere in
+	// its box, or a little around it (as many screen pixels at any zoom):
+	// text is hard to hit exactly.
+	const auto zoom = zoomValue() > 0 ? zoomValue() : 1.0;
+	const auto reach = 8.0 / zoom;
+	for (auto it = mItems->crbegin(); it != mItems->crend(); ++it) {
+		auto editableItem = dynamic_cast<EditableItem *>(*it);
+		if (editableItem != nullptr
+			&& (*it)->sceneBoundingRect().adjusted(-reach, -reach, reach, reach).contains(position)) {
+			mItemModifier->clear();
+			editableItem->enableEditing();
+			showEditedTextSettings();
+			return true;
+		}
+	}
+	return false;
 }
 
 void AnnotationArea::mouseMoveEvent(QGraphicsSceneMouseEvent *event)
@@ -363,6 +431,9 @@ void AnnotationArea::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 	}
 
 	QGraphicsScene::mouseReleaseEvent(event);
+	// Glimpse: the caret or the selection in the text being edited may have
+	// moved.
+	showEditedTextSettings();
 }
 
 void AnnotationArea::finishDrawingItem(const QPointF &pos)
@@ -401,6 +472,9 @@ void AnnotationArea::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event)
 	}
 	if (event->button() == Qt::LeftButton && mSettingsProvider->toolType() == Tools::Select) {
 		mItemModifier->handleMouseDoubleClick(event->scenePos(), mItems);
+	} else if (event->button() == Qt::LeftButton && editTextAt(event->scenePos())) {
+		// Glimpse: with a text tool, the text selects the word clicked twice.
+		QGraphicsScene::mouseDoubleClickEvent(event);
 	}
 }
 
