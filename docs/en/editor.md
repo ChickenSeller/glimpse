@@ -58,6 +58,8 @@ With a text tool, click on existing text to go on editing it, with the caret whe
 
 Whatever the tool, dragging with <kbd>Space</kbd> held, or with the middle mouse button, moves the view like the hand.
 
+The ruler button at the end of the tool box (<kbd>Ctrl</kbd>+<kbd>R</kbd>) shows rulers along the top and left of the canvas. They count image pixels, follow zooming and scrolling, and mark the pointer, also with a crosshair. Drag from the top ruler onto the image for a horizontal guide, from the left ruler for a vertical one; drag a guide to move it, or back onto a ruler to remove it. Guides are only for lining things up and are never saved in the image. Right-click a ruler to clear the guides or hide the rulers.
+
 ### Image operations
 
 The toolbar at the top:
