@@ -1,6 +1,7 @@
 #include "LocalModel.h"
 
 #include "app/AppSettings.h"
+#include "app/SettingsStore.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -8,7 +9,6 @@
 #include <QFileInfo>
 #include <QLibrary>
 #include <QRegularExpression>
-#include <QStandardPaths>
 #include <QThread>
 
 #include <algorithm>
@@ -23,10 +23,9 @@
 
 namespace {
 
-// Large files: kept per machine (not in the roaming profile).
 QString modelsDirectory()
 {
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("models"));
+    return QDir(SettingsStore::dataFolder()).filePath(QStringLiteral("models"));
 }
 
 } // namespace
