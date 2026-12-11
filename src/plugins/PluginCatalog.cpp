@@ -3,8 +3,7 @@
 #include "app/SettingsStore.h"
 #include "glimpse_plugin.h"
 #include "ocr/ModelStore.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
+#include "plugins/Engine.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -47,50 +46,41 @@ QString translationGroup()
     return tr("Translation");
 }
 
-PluginCatalog::Entry engine(const QString &id, const QString &name, const QString &group)
+// What the engine plugin `id` is: its own words once it is installed, its
+// product's name before.
+PluginCatalog::Entry engine(const QString &id)
 {
     PluginCatalog::Entry e;
     e.manifest.id = id;
     e.manifest.kind = Plugins::Kind::Engine;
     e.manifest.engine = id;
-    e.manifest.name = name;
-    e.group = group;
+    const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(id, nullptr);
+    e.manifest.name = info && !info->name.isEmpty() ? info->name : Plugins::engineProductName(id);
+    e.description = info ? info->description : QString();
+    e.group = id.startsWith(QLatin1String("ocr-")) ? ocrGroup() : translationGroup();
     return e;
 }
 
-QList<PluginCatalog::Entry> models(const QList<Plugins::Manifest> &manifests, const QList<ModelFile> &files,
-                                   const QString &group)
+// The models the engine plugin `id` offers (none before it is installed).
+QList<PluginCatalog::Entry> models(const QString &id)
 {
     QList<PluginCatalog::Entry> list;
-    for (const Plugins::Manifest &m : manifests) {
+    const QList<Plugins::ModelInfo> models = Plugins::engineModels(id);
+    for (const Plugins::ModelInfo &m : models) {
         PluginCatalog::Entry e;
-        e.manifest = m;
-        e.group = group;
-        for (const ModelFile &f : files) {
-            if (f.plugin == m.id)
-                e.sources << f;
-        }
+        e.manifest.id = m.id;
+        e.manifest.version = m.version;
+        e.manifest.kind = Plugins::Kind::Model;
+        e.manifest.engine = id;
+        e.manifest.name = m.name;
+        for (const Plugins::ModelInfo::File &f : m.files)
+            e.manifest.files << Plugins::File{f.path, f.sha256, f.size};
+        e.description = m.description;
+        e.group = id.startsWith(QLatin1String("ocr-")) ? ocrGroup() : translationGroup();
+        e.sources = ModelStore::filesOf(m.id);
         list << e;
     }
     return list;
-}
-
-QList<ModelFile> localModelFiles()
-{
-    QList<ModelFile> files;
-    const QList<LocalModel::Preset> presets = LocalModel::presets();
-    for (const LocalModel::Preset &p : presets)
-        files << p.file;
-    return files;
-}
-
-QList<ModelFile> firefoxFiles()
-{
-    QList<ModelFile> files;
-    const QList<Plugins::Manifest> plugins = FirefoxTranslation::modelPlugins();
-    for (const Plugins::Manifest &m : plugins)
-        files << FirefoxTranslation::modelFiles(m.id);
-    return files;
 }
 
 // Moves the files an earlier Glimpse downloaded to `legacy` into `id`'s
@@ -171,18 +161,11 @@ namespace PluginCatalog {
 
 QList<Entry> all()
 {
-    // Each engine, then its models. The engines are those built for this
-    // system (Firefox's needs Visual Studio: Windows only so far).
+    // Each engine, then its models.
     QList<Entry> list;
-    list << engine(Ocr::enginePlugin(QStringLiteral("paddle")), tr("PaddleOCR engine (ONNX Runtime)"), ocrGroup());
-    list << engine(Ocr::enginePlugin(QStringLiteral("tesseract")), tr("Tesseract engine"), ocrGroup());
-    list << models(Ocr::modelPlugins(), Ocr::allModels(), ocrGroup());
-#ifdef Q_OS_WIN
-    list << engine(FirefoxTranslation::engineId(), tr("Firefox translation engine (Bergamot)"), translationGroup());
-    list << models(FirefoxTranslation::modelPlugins(), firefoxFiles(), translationGroup());
-#endif
-    list << engine(LocalModel::engineId(), tr("Local translation engine (llama.cpp)"), translationGroup());
-    list << models(LocalModel::modelPlugins(), localModelFiles(), translationGroup());
+    const QStringList engines = Plugins::engineIds();
+    for (const QString &id : engines)
+        list << engine(id) << models(id);
     return list;
 }
 
@@ -202,24 +185,16 @@ QString name(const QString &id)
     return e ? e->manifest.name : id;
 }
 
-void setUp()
+void adoptLegacyModels()
 {
-    Plugins::applyPending();
-    Plugins::setModelCatalog([] {
-        QList<Plugins::Manifest> list;
-        const QList<Entry> entries = all();
-        for (const Entry &e : entries) {
-            if (e.manifest.kind == Plugins::Kind::Model)
-                list << e.manifest;
-        }
-        return list;
-    });
-
-    // Glimpse 1.7 and earlier: <data>/ocr/<engine>/, <data>/models/ and
-    // <data>/models/firefox/<from>-<to>/.
+    // Glimpse 1.7 and earlier kept the models in <data>/ocr/<engine>/,
+    // <data>/models/ and <data>/models/firefox/<from>-<to>/: each goes into
+    // its plugin once its engine is there to say which files it has.
     const QDir data(SettingsStore::dataFolder());
-    const QList<Entry> entries = all();
+    if (!QFileInfo::exists(data.filePath(QStringLiteral("ocr"))) && !QFileInfo::exists(data.filePath(QStringLiteral("models"))))
+        return;
     QStringList ids;
+    const QList<Entry> entries = all();
     for (const Entry &e : entries) {
         if (e.manifest.kind != Plugins::Kind::Model)
             continue;
@@ -229,20 +204,26 @@ void setUp()
             takeOver(e, data.filePath(QStringLiteral("ocr/paddle")));
         } else if (engine == QLatin1String("ocr-tesseract")) {
             takeOver(e, data.filePath(QStringLiteral("ocr/tesseract")));
-        } else if (engine == FirefoxTranslation::engineId()) {
+        } else if (engine == QLatin1String("translate-firefox")) {
             const QDir firefox(data.filePath(QStringLiteral("models/firefox")));
             const QStringList folders = firefox.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
             for (const QString &folder : folders) {
                 if ((engine + QLatin1Char('-') + folder).toLower() == e.manifest.id)
                     takeOver(e, firefox.filePath(folder));
             }
-        } else if (engine == LocalModel::engineId()) {
+        } else if (engine == QLatin1String("translate-llama")) {
             takeOver(e, data.filePath(QStringLiteral("models")));
         }
     }
     for (const QString &folder : {QStringLiteral("ocr"), QStringLiteral("models/firefox"), QStringLiteral("models")})
         data.rmdir(folder);
     Plugins::recordModels(ids);
+}
+
+void setUp()
+{
+    Plugins::applyPending();
+    adoptLegacyModels();
 }
 
 // --- index -------------------------------------------------------------------------
@@ -394,6 +375,7 @@ Outcome install(const QList<Plugins::Package> &packages, QWidget *parent)
         outcome.atRestart = outcome.atRestart || result.atRestart;
     }
     progress.close();
+    adoptLegacyModels(); // of engines just installed
     if (!errors.isEmpty())
         QMessageBox::warning(parent, tr("Installing Plugins"),
                              tr("Some plugins could not be installed:\n%1").arg(errors.join(QLatin1Char('\n'))));

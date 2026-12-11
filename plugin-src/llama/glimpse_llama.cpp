@@ -1,5 +1,7 @@
-// glimpse-llama: chat with a GGUF language model through llama.cpp, as a
-// Glimpse engine plugin (plugin-api/glimpse_plugin.h).
+// glimpse-llama: translation with a GGUF language model through llama.cpp,
+// as a Glimpse engine plugin (plugin-api/glimpse_plugin.h). It offers a few
+// models (a model plugin each, translate-llama-<name>); any GGUF chat model
+// file can be used instead.
 //
 // llama.cpp (the official prebuilt Vulkan build: NVIDIA, AMD and Intel GPUs
 // without CUDA, and CPU backends for each instruction set) lies beside this
@@ -7,12 +9,15 @@
 // through its C API. Uses Glimpse's Qt (libraries, files).
 
 #include "glimpse_plugin.h"
+#include "glimpse_plugin_text.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QFile>
 #include <QHash>
 #include <QLibrary>
 #include <QMutex>
+#include <QRegularExpression>
 #include <QThread>
 
 #include <ggml-backend.h>
@@ -25,6 +30,83 @@
 #include <vector>
 
 namespace {
+
+const gp::Text kTexts[] = {
+    {"Language models on this computer (llama.cpp): offline, on the graphics card when there is one. Each model "
+     "is downloaded once (1-6 GB); any other GGUF model file can be chosen too.",
+     "在本机运行的语言模型（llama.cpp）：离线使用，有显卡时用显卡。每个模型只需下载一次（1-6 GB），也可以选用其他 GGUF 模型文件。",
+     "このコンピューターで動く言語モデル（llama.cpp）です。オフラインで動作し、グラフィックス カードがあれば使います。モデルは一度だけダウンロードします（1～6 GB）。ほかの GGUF モデル ファイルも選べます。"},
+    {"Hy-MT2 1.8B (1.1 GB, light: runs on any laptop)", "混元翻译 Hy-MT2 1.8B（1.1 GB，轻量：普通笔记本也能跑）",
+     "Hy-MT2 1.8B（1.1 GB、軽量：一般的なノート PC でも動作）"},
+    {"Qwen3 4B (2.5 GB, general model)", "Qwen3 4B（2.5 GB，通用模型）", "Qwen3 4B（2.5 GB、汎用モデル）"},
+    {"Hy-MT2 7B (4.6 GB, best; wants a graphics card)", "混元翻译 Hy-MT2 7B（4.6 GB，质量最好，建议有显卡）",
+     "Hy-MT2 7B（4.6 GB、最高品質、グラフィックス カード推奨）"},
+    {"Index-Translate 2B (1.3 GB, light, by Bilibili)", "Index-Translate 2B（1.3 GB，轻量，B 站出品）",
+     "Index-Translate 2B（1.3 GB、軽量、bilibili 製）"},
+    {"Index-Translate 9B (5.8 GB, by Bilibili; wants a graphics card)", "Index-Translate 9B（5.8 GB，B 站出品，需要显卡）",
+     "Index-Translate 9B（5.8 GB、bilibili 製、グラフィックカード推奨）"},
+    {"llama.cpp could not be loaded: %1", "无法加载 llama.cpp：%1", "llama.cpp を読み込めませんでした：%1"},
+    {"This llama.cpp library is a different version than Glimpse expects.", "llama.cpp 库的版本与 Glimpse 不匹配。",
+     "llama.cpp ライブラリのバージョンが Glimpse と一致しません。"},
+    {"The model file does not exist: %1", "模型文件不存在：%1", "モデル ファイルが存在しません：%1"},
+    {"The model could not be loaded (is it a GGUF model llama.cpp supports?): %1",
+     "无法加载模型（是否为 llama.cpp 支持的 GGUF 模型？）：%1",
+     "モデルを読み込めませんでした（llama.cpp が対応する GGUF モデルですか？）：%1"},
+    {"Not enough memory to run the model.", "内存不足，无法运行模型。", "モデルを実行するメモリが足りません。"},
+    {"A paragraph is too long for the local model; split it with blank lines.",
+     "有段落太长，本地模型处理不了；请用空行把它分成几段。",
+     "ローカル モデルには長すぎる段落があります。空行で分割してください。"},
+    {"The local model failed to read the text.", "本地模型读取文字失败。", "ローカル モデルがテキストを読み取れませんでした。"},
+    {nullptr, nullptr, nullptr},
+};
+
+QString trq(const char *source)
+{
+    return QString::fromUtf8(gp::tr(kTexts, source));
+}
+
+// The models offered, a plugin each. Tencent's Hy-MT2 models are made for
+// translation (33 languages, Apache 2.0); Bilibili's Index-Translate (on
+// Qwen3.5, 150 languages, Apache 2.0) too.
+struct Preset {
+    const char *name;
+    const char *title;
+    const char *file;
+    const char *url;
+    const char *sha256;
+    int flags;
+};
+const Preset kPresets[] = {
+    {"hy-mt2-1.8b", "Hy-MT2 1.8B (1.1 GB, light: runs on any laptop)", "Hy-MT2-1.8B-Q4_K_M.gguf",
+     "https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q4_K_M.gguf", "",
+     GP_MODEL_DEFAULT | GP_MODEL_OWN_PROMPT},
+    {"qwen3-4b", "Qwen3 4B (2.5 GB, general model)", "Qwen3-4B-Q4_K_M.gguf",
+     "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf", "", 0},
+    {"hy-mt2-7b", "Hy-MT2 7B (4.6 GB, best; wants a graphics card)", "Hy-MT2-7B-Q4_K_M.gguf",
+     "https://huggingface.co/tencent/Hy-MT2-7B-GGUF/resolve/main/Hy-MT2-7B-Q4_K_M.gguf", "", GP_MODEL_OWN_PROMPT},
+    {"index-translate-2b", "Index-Translate 2B (1.3 GB, light, by Bilibili)", "Index-Translate-2B.Q4_K_M.gguf",
+     "https://huggingface.co/IndexTeam/Index-Translate-2B-GGUF/resolve/main/Index-Translate-2B.Q4_K_M.gguf",
+     "044b313d29342bd3b2c77cbb64023ca0d209bd9b3247763f9d162767ef2d746a", GP_MODEL_OWN_PROMPT},
+    {"index-translate-9b", "Index-Translate 9B (5.8 GB, by Bilibili; wants a graphics card)",
+     "Index-Translate-9B.Q4_K_M.gguf",
+     "https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q4_K_M.gguf",
+     "9cc6758b0007f4cbf42ea3400768cbff91ae74ef8d640e467158348426d33713", GP_MODEL_OWN_PROMPT},
+};
+
+QString modelId(const Preset &p)
+{
+    return QStringLiteral("translate-llama-") + QLatin1String(p.name);
+}
+
+const Preset *findPreset(const QString &id)
+{
+    for (const Preset &p : kPresets) {
+        if (modelId(p) == id)
+            return &p;
+    }
+    return nullptr;
+}
+
 
 void setError(char *err, int size, const QString &message)
 {
@@ -91,7 +173,7 @@ struct Api {
         llama.setFileName(QDir(dir).filePath(QStringLiteral("libllama")));
 #endif
         if (!ggml.load() || !llama.load()) {
-            *error = QStringLiteral("llama.cpp could not be loaded: %1").arg(llama.isLoaded() ? ggml.errorString() : llama.errorString());
+            *error = trq("llama.cpp could not be loaded: %1").arg(llama.isLoaded() ? ggml.errorString() : llama.errorString());
             return false;
         }
         bool ok = true;
@@ -127,7 +209,7 @@ struct Api {
         get(llama, samplerFree, "llama_sampler_free");
         if (!ok) {
             modelLoad = nullptr;
-            *error = QStringLiteral("The llama.cpp libraries of this plugin are a different version than it expects.");
+            *error = trq("This llama.cpp library is a different version than Glimpse expects.");
             return false;
         }
         // Only errors; llama.cpp is chatty on stderr otherwise.
@@ -162,42 +244,242 @@ QHash<QString, QString> parseOptions(const char *options)
     return values;
 }
 
+// Whether a model file is one made for translation (Hy-MT, Index-Translate),
+// which is given its documented prompt: instructions are for general models.
+bool hasOwnPrompt(const QString &modelFile)
+{
+    const QString name = QFileInfo(modelFile).fileName();
+    return name.contains(QLatin1String("index-translate"), Qt::CaseInsensitive)
+           || name.contains(QLatin1String("hy-mt"), Qt::CaseInsensitive)
+           || name.contains(QLatin1String("hunyuan-mt"), Qt::CaseInsensitive);
+}
+
+// The conversation for one paragraph, as each model wants it.
+struct Prompt {
+    QByteArray system;
+    QByteArray user;
+    QByteArray replyPrefix;
+};
+
+Prompt buildPrompt(const QString &text, const QString &language, const QString &instructions, const QString &modelFile)
+{
+    const QByteArray userText = text.toUtf8();
+    Prompt prompt;
+    if (modelFile.contains(QLatin1String("index-translate"), Qt::CaseInsensitive)) {
+        // Index-Translate's documented prompt; it answers without thinking
+        // only when the thinking block is already closed (enable_thinking=False).
+        prompt.user = QStringLiteral("请将以下文本翻译为%1，直接输出翻译结果，不要进行任何解释。\n\n").arg(language).toUtf8()
+                      + userText;
+        prompt.replyPrefix = "<think>\n\n</think>\n\n";
+    } else if (hasOwnPrompt(modelFile)) {
+        // The Hy-MT models' documented prompts (Chinese ones for Chinese);
+        // they take no system message.
+        prompt.user = language.contains(QStringLiteral("中文"))
+                          ? QStringLiteral("将以下文本翻译为%1，注意只需要输出翻译后的结果，不要额外解释：\n\n").arg(language).toUtf8()
+                                + userText
+                          : QStringLiteral("Translate the following text into %1. Note that you should only output the "
+                                           "translated result without any additional explanation:\n\n")
+                                    .arg(language)
+                                    .toUtf8()
+                                + userText;
+    } else {
+        // A general model: Glimpse's instructions (the user's prompt), or these.
+        prompt.system = instructions.isEmpty()
+                            ? QStringLiteral("Translate the text into %1. Reply with the translation only, without notes "
+                                             "or quotes.")
+                                  .arg(language)
+                                  .toUtf8()
+                            : instructions.toUtf8();
+        prompt.user = userText;
+        // Qwen3 thinks before answering unless told not to.
+        if (modelFile.contains(QLatin1String("qwen3"), Qt::CaseInsensitive))
+            prompt.user += "\n/no_think";
+    }
+    return prompt;
+}
+
 } // namespace
 
-struct gp_chat {
+struct gp_translator {
+    QString pluginDir;
+    QString modelsDir;
+    QHash<QString, QString> options;
     llama_model *model = nullptr;
     llama_context *context = nullptr;
     llama_sampler *sampler = nullptr;
+    QString loadedPath;
+
+    void unload()
+    {
+        if (sampler)
+            g_api.samplerFree(sampler);
+        if (context)
+            g_api.contextFree(context);
+        if (model)
+            g_api.modelFree(model);
+        sampler = nullptr;
+        context = nullptr;
+        model = nullptr;
+        loadedPath.clear();
+    }
+
+    // The model file `model` names: one of the presets, or a file.
+    QString pathOf(const QString &model) const
+    {
+        const Preset *p = findPreset(model.isEmpty() ? modelId(kPresets[0]) : model);
+        return p ? QDir(QDir(modelsDir).filePath(modelId(*p))).filePath(QLatin1String(p->file)) : model;
+    }
+
+    int load(const QString &path, QString *error);
+    int answer(const Prompt &prompt, std::string *reply, QString *error);
 };
+
+int gp_translator::load(const QString &path, QString *error)
+{
+    if (model && loadedPath == path)
+        return GP_OK;
+    unload();
+    if (!QFile::exists(path)) {
+        *error = trq("The model file does not exist: %1").arg(QDir::toNativeSeparators(path));
+        return GP_ERROR_MODEL;
+    }
+    llama_model_params modelParams = g_api.modelDefaultParams();
+    // Everything the GPU can take, unless told otherwise.
+    modelParams.n_gpu_layers = options.value(QStringLiteral("gpu_layers"), QStringLiteral("999")).toInt();
+    model = g_api.modelLoad(QFile::encodeName(path).constData(), modelParams);
+    if (!model) {
+        *error = trq("The model could not be loaded (is it a GGUF model llama.cpp supports?): %1").arg(QDir::toNativeSeparators(path));
+        return GP_ERROR_MODEL;
+    }
+    llama_context_params contextParams = g_api.contextDefaultParams();
+    contextParams.n_ctx = options.value(QStringLiteral("context"), QStringLiteral("4096")).toUInt();
+    contextParams.n_batch = 1024;
+    // On the CPU: reading the prompt uses every core; generating is memory
+    // bound and does best with about one thread per physical core.
+    const int cores = std::max(1, QThread::idealThreadCount());
+    contextParams.n_threads = std::clamp(cores / 2, 1, 16);
+    contextParams.n_threads_batch = cores;
+    context = g_api.contextInit(model, contextParams);
+    if (!context) {
+        unload();
+        *error = trq("Not enough memory to run the model.");
+        return GP_ERROR_MEMORY;
+    }
+    // Greedy decoding: translations should be deterministic.
+    sampler = g_api.chainInit(g_api.chainDefaultParams());
+    g_api.chainAdd(sampler, g_api.greedy());
+    loadedPath = path;
+    return GP_OK;
+}
+
+int gp_translator::answer(const Prompt &prompt, std::string *reply, QString *error)
+{
+    std::vector<llama_chat_message> messages;
+    if (!prompt.system.isEmpty())
+        messages.push_back({"system", prompt.system.constData()});
+    messages.push_back({"user", prompt.user.constData()});
+
+    // The conversation in the form the model was trained on.
+    const char *tmpl = g_api.chatTemplate(model, nullptr);
+    std::string text(size_t(prompt.system.size() + prompt.user.size()) * 2 + 1024, '\0');
+    int32_t n = g_api.applyTemplate(tmpl, messages.data(), messages.size(), true, text.data(), int32_t(text.size()));
+    if (n > int32_t(text.size())) {
+        text.resize(size_t(n));
+        n = g_api.applyTemplate(tmpl, messages.data(), messages.size(), true, text.data(), int32_t(text.size()));
+    }
+    if (n > 0) {
+        text.resize(size_t(n));
+    } else {
+        // A template llama.cpp does not know: ChatML, which most models accept.
+        text.clear();
+        for (const llama_chat_message &m : messages)
+            text += std::string("<|im_start|>") + m.role + "\n" + m.content + "<|im_end|>\n";
+        text += "<|im_start|>assistant\n";
+    }
+    text += prompt.replyPrefix.toStdString();
+
+    const llama_vocab *vocab = g_api.modelVocab(model);
+    std::vector<llama_token> tokens(text.size() + 16);
+    int32_t count = g_api.tokenize(vocab, text.data(), int32_t(text.size()), tokens.data(), int32_t(tokens.size()), true, true);
+    if (count < 0) {
+        tokens.resize(size_t(-count));
+        count = g_api.tokenize(vocab, text.data(), int32_t(text.size()), tokens.data(), int32_t(tokens.size()), true, true);
+    }
+    const int32_t contextSize = int32_t(g_api.nCtx(context));
+    if (count <= 0 || count > contextSize - 256) {
+        *error = trq("A paragraph is too long for the local model; split it with blank lines.");
+        return GP_ERROR_TOO_LONG;
+    }
+    tokens.resize(size_t(count));
+
+    g_api.memoryClear(g_api.getMemory(context), true);
+    for (int32_t i = 0; i < count; i += 1024) {
+        const int32_t chunk = std::min<int32_t>(1024, count - i);
+        if (g_api.decode(context, g_api.batchGetOne(tokens.data() + i, chunk)) != 0) {
+            *error = trq("The local model failed to read the text.");
+            return GP_ERROR;
+        }
+    }
+    const int32_t limit = std::min(contextSize - count - 8, 2048);
+    for (int32_t i = 0; i < limit; ++i) {
+        llama_token token = g_api.sample(sampler, context, -1);
+        if (g_api.isEog(vocab, token))
+            break;
+        char piece[256];
+        // Special tokens rendered too, so that a thinking block arrives whole
+        // (Qwen3's </think> is one) and can be removed.
+        const int32_t length = g_api.tokenToPiece(vocab, token, piece, sizeof(piece), 0, true);
+        if (length > 0)
+            reply->append(piece, size_t(length));
+        if (g_api.decode(context, g_api.batchGetOne(&token, 1)) != 0)
+            break;
+    }
+    return GP_OK;
+}
 
 extern "C" {
 
 GP_EXPORT void gp_get_info(gp_info *info)
 {
     info->api = GP_API_VERSION;
-    info->capabilities = GP_CHAT;
+    info->capabilities = GP_TRANSLATE;
     info->ocr_output = GP_OCR_LINES;
-    info->name = "Local translation engine (llama.cpp)";
-    info->details = "llama.cpp " GLIMPSE_LLAMA_BUILD;
+    info->name = "llama.cpp";
+    info->description = gp::tr(kTexts, "Language models on this computer (llama.cpp): offline, on the graphics card "
+                                       "when there is one. Each model is downloaded once (1-6 GB); any other GGUF "
+                                       "model file can be chosen too.");
+    info->details = "llama.cpp " GLIMPSE_LLAMA_BUILD " (Vulkan)";
     info->platform = GLIMPSE_PLUGIN_PLATFORM;
     info->qt = QT_VERSION_STR;
 }
 
-GP_EXPORT void gp_chat_close(gp_chat *chat)
+GP_EXPORT void gp_set_language(const char *language)
 {
-    if (!chat)
-        return;
-    if (chat->sampler)
-        g_api.samplerFree(chat->sampler);
-    if (chat->context)
-        g_api.contextFree(chat->context);
-    if (chat->model)
-        g_api.modelFree(chat->model);
-    delete chat;
+    gp::setLanguage(language);
 }
 
-GP_EXPORT gp_chat *gp_chat_open(const char *plugin_dir, const char *model_file, const char *options, int *code,
-                                char *err, int err_size)
+GP_EXPORT void gp_list_models(gp_model_fn model, void *context)
+{
+    for (const Preset &p : kPresets) {
+        const QByteArray id = modelId(p).toUtf8();
+        const gp_model_file files[] = {{p.file, p.url, p.sha256, -1}};
+        const gp_model m{id.constData(), "1.0.0", gp::tr(kTexts, p.title), "", p.flags, files, 1};
+        model(context, &m);
+    }
+}
+
+GP_EXPORT int gp_translate_needs(const gp_translation *translation, gp_id_fn need, void *context, char *, int)
+{
+    // A preset, or the default one; a file of the user's needs nothing.
+    const QString model = QString::fromUtf8(translation->model ? translation->model : "");
+    const Preset *p = findPreset(model.isEmpty() ? modelId(kPresets[0]) : model);
+    if (p)
+        need(context, modelId(*p).toUtf8().constData());
+    return GP_OK;
+}
+
+GP_EXPORT gp_translator *gp_translator_open(const char *plugin_dir, const char *models_dir, const char *options,
+                                            int *code, char *err, int err_size)
 {
     QString error;
     {
@@ -208,120 +490,46 @@ GP_EXPORT gp_chat *gp_chat_open(const char *plugin_dir, const char *model_file, 
             return nullptr;
         }
     }
-    const QHash<QString, QString> values = parseOptions(options);
-    const QString path = QString::fromUtf8(model_file);
-    if (!QFile::exists(path)) {
-        *code = GP_ERROR_MODEL;
-        setError(err, err_size, QStringLiteral("The model file does not exist: %1").arg(QDir::toNativeSeparators(path)));
-        return nullptr;
-    }
-
-    auto chat = std::make_unique<gp_chat>();
-    llama_model_params modelParams = g_api.modelDefaultParams();
-    // Everything the GPU can take, unless told otherwise.
-    modelParams.n_gpu_layers = values.value(QStringLiteral("gpu_layers"), QStringLiteral("999")).toInt();
-    chat->model = g_api.modelLoad(QFile::encodeName(path).constData(), modelParams);
-    if (!chat->model) {
-        *code = GP_ERROR_MODEL;
-        setError(err, err_size, QStringLiteral("The model could not be loaded (is it a GGUF model llama.cpp supports?): %1")
-                                    .arg(QDir::toNativeSeparators(path)));
-        return nullptr;
-    }
-    llama_context_params contextParams = g_api.contextDefaultParams();
-    contextParams.n_ctx = values.value(QStringLiteral("context"), QStringLiteral("4096")).toUInt();
-    contextParams.n_batch = 1024;
-    // On the CPU: reading the prompt uses every core; generating is memory
-    // bound and does best with about one thread per physical core.
-    const int cores = std::max(1, QThread::idealThreadCount());
-    contextParams.n_threads = std::clamp(cores / 2, 1, 16);
-    contextParams.n_threads_batch = cores;
-    chat->context = g_api.contextInit(chat->model, contextParams);
-    if (!chat->context) {
-        gp_chat_close(chat.release());
-        *code = GP_ERROR_MEMORY;
-        setError(err, err_size, QStringLiteral("Not enough memory to run the model."));
-        return nullptr;
-    }
-    // Greedy decoding: answers (translations) should be deterministic.
-    chat->sampler = g_api.chainInit(g_api.chainDefaultParams());
-    g_api.chainAdd(chat->sampler, g_api.greedy());
     *code = GP_OK;
-    return chat.release();
+    return new gp_translator{QString::fromUtf8(plugin_dir), QString::fromUtf8(models_dir), parseOptions(options)};
 }
 
-GP_EXPORT int gp_chat_complete(gp_chat *chat, const gp_message *messages, int count, const char *reply_prefix,
-                               int max_tokens, gp_text_fn reply, void *context, char *err, int err_size)
+GP_EXPORT int gp_translate(gp_translator *translator, const gp_translation *translation, gp_text_fn result,
+                           void *context, char *err, int err_size)
 {
-    // The conversation in the form the model was trained on.
-    std::vector<llama_chat_message> chatMessages;
-    size_t length = 0;
-    for (int i = 0; i < count; ++i) {
-        chatMessages.push_back({messages[i].role, messages[i].content});
-        length += std::strlen(messages[i].content);
+    const QString path = translator->pathOf(QString::fromUtf8(translation->model ? translation->model : ""));
+    QString error;
+    if (const int code = translator->load(path, &error); code != GP_OK) {
+        setError(err, err_size, error);
+        return code;
     }
-    const char *tmpl = g_api.chatTemplate(chat->model, nullptr);
-    std::string prompt(length * 2 + 1024, '\0');
-    int32_t n = g_api.applyTemplate(tmpl, chatMessages.data(), chatMessages.size(), true, prompt.data(),
-                                    int32_t(prompt.size()));
-    if (n > int32_t(prompt.size())) {
-        prompt.resize(size_t(n));
-        n = g_api.applyTemplate(tmpl, chatMessages.data(), chatMessages.size(), true, prompt.data(),
-                                int32_t(prompt.size()));
-    }
-    if (n > 0) {
-        prompt.resize(size_t(n));
-    } else {
-        // A template llama.cpp does not know: ChatML, which most models accept.
-        prompt.clear();
-        for (int i = 0; i < count; ++i)
-            prompt += std::string("<|im_start|>") + messages[i].role + "\n" + messages[i].content + "<|im_end|>\n";
-        prompt += "<|im_start|>assistant\n";
-    }
-    if (reply_prefix)
-        prompt += reply_prefix;
-
-    const llama_vocab *vocab = g_api.modelVocab(chat->model);
-    std::vector<llama_token> tokens(prompt.size() + 16);
-    int32_t tokenCount = g_api.tokenize(vocab, prompt.data(), int32_t(prompt.size()), tokens.data(),
-                                        int32_t(tokens.size()), true, true);
-    if (tokenCount < 0) {
-        tokens.resize(size_t(-tokenCount));
-        tokenCount = g_api.tokenize(vocab, prompt.data(), int32_t(prompt.size()), tokens.data(),
-                                    int32_t(tokens.size()), true, true);
-    }
-    const int32_t contextSize = int32_t(g_api.nCtx(chat->context));
-    if (tokenCount <= 0 || tokenCount > contextSize - 256) {
-        setError(err, err_size, QStringLiteral("The text is too long for the model."));
-        return GP_ERROR_TOO_LONG;
-    }
-    tokens.resize(size_t(tokenCount));
-
-    g_api.memoryClear(g_api.getMemory(chat->context), true);
-    for (int32_t i = 0; i < tokenCount; i += 1024) {
-        const int32_t chunk = std::min<int32_t>(1024, tokenCount - i);
-        if (g_api.decode(chat->context, g_api.batchGetOne(tokens.data() + i, chunk)) != 0) {
-            setError(err, err_size, QStringLiteral("The model failed to read the text."));
-            return GP_ERROR;
+    const QString language = QString::fromUtf8(translation->target_name ? translation->target_name : "");
+    const QString instructions = QString::fromUtf8(translation->prompt ? translation->prompt : "");
+    static const QRegularExpression think(QStringLiteral("<think>.*?</think>"), QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression strayTag(QStringLiteral("</?think>"));
+    for (int i = 0; i < translation->count; ++i) {
+        std::string reply;
+        const Prompt prompt = buildPrompt(QString::fromUtf8(translation->texts[i]), language, instructions,
+                                          QFileInfo(path).fileName());
+        if (const int code = translator->answer(prompt, &reply, &error); code != GP_OK) {
+            setError(err, err_size, error);
+            return code;
         }
+        // Reasoning models may still emit an (empty) thinking block first.
+        QString text = QString::fromUtf8(reply);
+        text.remove(think);
+        text.remove(strayTag);
+        result(context, i, text.trimmed().toUtf8().constData());
     }
-
-    std::string output;
-    const int32_t limit = std::min(contextSize - tokenCount - 8, max_tokens > 0 ? max_tokens : 2048);
-    for (int32_t i = 0; i < limit; ++i) {
-        llama_token token = g_api.sample(chat->sampler, chat->context, -1);
-        if (g_api.isEog(vocab, token))
-            break;
-        char piece[256];
-        // Special tokens rendered too, so that a thinking block arrives whole
-        // (Qwen3's </think> is one) and can be told from the answer.
-        const int32_t pieceLength = g_api.tokenToPiece(vocab, token, piece, sizeof(piece), 0, true);
-        if (pieceLength > 0)
-            output.append(piece, size_t(pieceLength));
-        if (g_api.decode(chat->context, g_api.batchGetOne(&token, 1)) != 0)
-            break;
-    }
-    reply(context, 0, output.c_str());
     return GP_OK;
+}
+
+GP_EXPORT void gp_translator_close(gp_translator *translator)
+{
+    if (translator) {
+        translator->unload();
+        delete translator;
+    }
 }
 
 } // extern "C"

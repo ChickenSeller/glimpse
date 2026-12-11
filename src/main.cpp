@@ -26,11 +26,12 @@ namespace {
 // tools/mirror-downloads.py.
 int listDownloads(const QString &path)
 {
-    QList<ModelFile> files = Ocr::allModels();
-    files << FirefoxTranslation::allModels();
-    const QList<LocalModel::Preset> presets = LocalModel::presets();
-    for (const LocalModel::Preset &preset : presets)
-        files << preset.file;
+    // The models of the engines installed (or a build's): their plugins say
+    // where each comes from.
+    QList<ModelFile> files;
+    const QList<PluginCatalog::Entry> entries = PluginCatalog::all();
+    for (const PluginCatalog::Entry &entry : entries)
+        files << entry.sources;
 
     QFile out(path);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Text))

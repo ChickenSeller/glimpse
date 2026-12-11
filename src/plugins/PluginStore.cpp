@@ -331,25 +331,20 @@ bool markInstalled(const Manifest &manifest, QString *error)
     return true;
 }
 
-namespace {
-std::function<QList<Manifest>()> s_modelCatalog;
-} // namespace
-
-void setModelCatalog(std::function<QList<Manifest>()> catalog)
-{
-    s_modelCatalog = std::move(catalog);
-}
-
 std::optional<Manifest> knownModel(const QString &id)
 {
-    if (!s_modelCatalog)
+    const std::optional<ModelInfo> model = findModel(id);
+    if (!model)
         return std::nullopt;
-    const QList<Manifest> all = s_modelCatalog();
-    for (const Manifest &m : all) {
-        if (m.id == id)
-            return m;
-    }
-    return std::nullopt;
+    Manifest m;
+    m.id = model->id;
+    m.version = model->version;
+    m.kind = Kind::Model;
+    m.engine = model->engine;
+    m.name = model->name;
+    for (const ModelInfo::File &f : model->files)
+        m.files << File{f.path, f.sha256, f.size};
+    return m;
 }
 
 void recordModels(const QStringList &ids)

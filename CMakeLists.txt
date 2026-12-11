@@ -157,17 +157,14 @@ qt_add_library(glimpse_ocr STATIC
     src/ocr/Paragraphs.h
     src/ocr/Typesetter.cpp
     src/ocr/Typesetter.h
-    src/ocr/PaddleOcrEngine.cpp
-    src/ocr/PaddleOcrEngine.h
     src/ocr/PluginOcrEngine.cpp
     src/ocr/PluginOcrEngine.h
-    src/ocr/TesseractEngine.cpp
-    src/ocr/TesseractEngine.h
     src/plugins/Engine.cpp
     src/plugins/Engine.h
     src/plugins/PluginStore.cpp
     src/plugins/PluginStore.h
     plugin-api/glimpse_plugin.h
+    plugin-api/glimpse_plugin_text.h
 )
 target_include_directories(glimpse_ocr PUBLIC src plugin-api)
 target_link_libraries(glimpse_ocr PUBLIC Qt6::Widgets Qt6::Concurrent Qt6::Network)
@@ -325,6 +322,8 @@ qt_add_library(glimpse_app STATIC
     src/translate/FirefoxTranslation.h
     src/translate/LocalModel.cpp
     src/translate/LocalModel.h
+    src/translate/PluginTranslator.cpp
+    src/translate/PluginTranslator.h
     src/translate/Translator.cpp
     src/translate/Translator.h
 )
@@ -521,6 +520,7 @@ qt_add_executable(glimpse-translate-test
     src/app/AppSettings.cpp
     src/translate/FirefoxTranslation.cpp
     src/translate/LocalModel.cpp
+    src/translate/PluginTranslator.cpp
     src/translate/Translator.cpp
 )
 target_link_libraries(glimpse-translate-test PRIVATE glimpse_ocr Qt6::Widgets Qt6::Network Qt6::Concurrent)

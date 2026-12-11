@@ -22,8 +22,8 @@
 //    "files": [...]}
 //
 // "engine" is, for a model, the engine plugin that runs it; "library" is an
-// engine's entry, which says the rest itself (plugin-api/glimpse_plugin.h,
-// plugins/Engine.h). A model's name is Glimpse's (PluginCatalog).
+// engine's entry, which says the rest itself, its models' too
+// (plugin-api/glimpse_plugin.h, plugins/Engine.h).
 //
 // A plugin zip holds the same: plugin.json and the files, at its top or in
 // one folder. Installing one unpacks it beside the others; when the plugin
@@ -48,7 +48,7 @@ struct Manifest {
     Kind kind = Kind::Model;
     QString engine;  // models: their engine plugin
     QString library; // engines: their entry library
-    QString name;    // not stored: from the catalogue (models) or the engine itself
+    QString name;    // not stored: what the engine says (Engine.h)
     QList<File> files;
 
     // Null, with `error` set, when `json` is no plugin.json.
@@ -78,10 +78,7 @@ QString unusableReason(const Manifest &manifest);
 // model just downloaded there).
 bool markInstalled(const Manifest &manifest, QString *error);
 
-// Model plugins: the manifests of those this Glimpse knows, given at start
-// by the application (see PluginCatalog.h), so that models downloaded or
-// chosen through ModelStore are recorded as installed.
-void setModelCatalog(std::function<QList<Manifest>()> catalog);
+// The manifest of model `id`, as its engine offers it (plugins/Engine.h).
 std::optional<Manifest> knownModel(const QString &id);
 // Writes plugin.json for the models among `ids` whose files are all in
 // place, and drops it for those missing a file.

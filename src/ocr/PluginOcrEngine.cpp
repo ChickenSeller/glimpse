@@ -1,6 +1,7 @@
 #include "PluginOcrEngine.h"
 
 #include "plugins/Engine.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -15,11 +16,6 @@ struct Region {
     QRect box;
     int flags;
 };
-
-QString failed(const QString &message)
-{
-    return QCoreApplication::translate("Ocr", "Text recognition failed: %1").arg(message);
-}
 
 // Segments into lines: rows by vertical overlap, read left to right, but a
 // wide gap starts another line (another column: a sidebar, a table cell).
@@ -86,7 +82,7 @@ void takeLines(const QList<Region> &regions, OcrResult &result)
 
 } // namespace
 
-std::unique_ptr<OcrEngine> PluginOcrEngine::create(const QString &engine, const QStringList &modelDirs, QString *error)
+std::unique_ptr<OcrEngine> PluginOcrEngine::create(const QString &engine, const QStringList &languages, QString *error)
 {
     QString problem;
     Plugins::Engine *plugin = Plugins::Engine::get(engine, &problem);
@@ -98,23 +94,16 @@ std::unique_ptr<OcrEngine> PluginOcrEngine::create(const QString &engine, const 
         return nullptr;
     }
 
-    std::vector<QByteArray> dirs;
-    std::vector<const char *> dirPointers;
-    for (const QString &dir : modelDirs)
-        dirs.push_back(QDir(dir).absolutePath().toUtf8());
-    for (const QByteArray &dir : dirs)
-        dirPointers.push_back(dir.constData());
     const QByteArray pluginDir = plugin->directory().toUtf8();
+    const QByteArray modelsDir = QDir(Plugins::folder()).absolutePath().toUtf8();
+    const QByteArray codes = languages.join(QLatin1Char(',')).toUtf8();
     int code = GP_OK;
     char message[1024] = {};
-    gp_ocr *ocr = plugin->ocrOpen(pluginDir.constData(), dirPointers.data(), int(dirPointers.size()), "", &code, message,
+    gp_ocr *ocr = plugin->ocrOpen(pluginDir.constData(), modelsDir.constData(), codes.constData(), "", &code, message,
                                   int(sizeof message));
     if (!ocr) {
         if (error)
-            *error = code == GP_ERROR_MODEL
-                         ? QCoreApplication::translate("Ocr", "The recognition models could not be loaded: %1")
-                               .arg(QString::fromUtf8(message))
-                         : failed(QString::fromUtf8(message));
+            *error = QString::fromUtf8(message); // the plugin's, in the interface's language
         return nullptr;
     }
     std::unique_ptr<PluginOcrEngine> self(new PluginOcrEngine);
@@ -144,7 +133,7 @@ OcrResult PluginOcrEngine::recognize(const QImage &image)
     };
     char message[1024] = {};
     if (m_engine->ocrRecognize(m_ocr, &input, collect, &regions, message, int(sizeof message)) != GP_OK) {
-        result.error = failed(QString::fromUtf8(message));
+        result.error = QString::fromUtf8(message);
         return result;
     }
     if (m_engine->info().ocrOutput == GP_OCR_SEGMENTS)

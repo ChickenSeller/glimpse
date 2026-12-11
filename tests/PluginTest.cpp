@@ -8,6 +8,7 @@
 // Uses the plugins folder of a tool (the system's data folder, see
 // SettingsStore::dataFolder()); only its own plugin, glimpse-test-plugin.
 
+#include "plugins/Engine.h"
 #include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
@@ -142,6 +143,32 @@ int main(int argc, char *argv[])
 
     Plugins::remove(id);
     check(!QFileInfo::exists(dir.path()), "cleaned up");
+
+    // The engines of the build speak the language they are told, with their
+    // own translations (when the build has them).
+    if (Plugins::probeEngine(QStringLiteral("ocr-tesseract"), nullptr)) {
+        const auto modelName = [](const QString &model) {
+            const QList<Plugins::ModelInfo> models = Plugins::engineModels(QStringLiteral("ocr-tesseract"));
+            for (const Plugins::ModelInfo &m : models) {
+                if (m.id == model)
+                    return m.name;
+            }
+            return QString();
+        };
+        Plugins::setLanguage(QStringLiteral("zh_CN"));
+        const QString chinese = modelName(QStringLiteral("ocr-tesseract-jpn"));
+        Plugins::setLanguage(QStringLiteral("ja"));
+        const QString japanese = modelName(QStringLiteral("ocr-tesseract-jpn"));
+        Plugins::setLanguage(QStringLiteral("en"));
+        const QString english = modelName(QStringLiteral("ocr-tesseract-jpn"));
+        std::printf("     (%s / %s / %s)\n", qPrintable(chinese), qPrintable(japanese), qPrintable(english));
+        check(chinese == QStringLiteral("Tesseract 语言：日本語") && japanese == QStringLiteral("Tesseract 言語：日本語")
+                  && english == QStringLiteral("Tesseract language: 日本語"),
+              "a plugin names its models in the language set");
+        Plugins::setLanguage(QStringLiteral("zh_CN"));
+        const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(QStringLiteral("ocr-tesseract"), nullptr);
+        check(info && info->description.startsWith(QStringLiteral("经典的开源引擎")), "and describes itself in it");
+    }
     std::printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;
 }

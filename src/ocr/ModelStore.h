@@ -14,6 +14,11 @@ namespace ModelStore {
 // <SettingsStore::dataFolder()>/ocr/<engine>, created on demand.
 QString directory(const QString &engine);
 
+// The files of model plugin `id` (as its engine offers it), where they go.
+QList<ModelFile> filesOf(const QString &id);
+// The files of the model plugins among `ids` that are not all in place.
+QList<ModelFile> missingFiles(const QStringList &ids);
+
 // Downloads `files` with a modal progress dialog, trying sources() in turn.
 // Returns false if the user canceled or a download failed (an error has
 // then been shown).

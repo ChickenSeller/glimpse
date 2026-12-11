@@ -73,17 +73,6 @@ QList<ModelFile> allModels();
 // Null with `error` set when the engine cannot run (e.g. missing models).
 std::unique_ptr<OcrEngine> createEngine(const QString &engine, const QStringList &languages, QString *error);
 
-} // namespace Ocr
-
-namespace Plugins {
-struct Manifest;
-}
-
-namespace Ocr {
-
-// The model plugins of the engines of this build.
-QList<Plugins::Manifest> modelPlugins();
-
 // Removes the spaces engines put between CJK characters ("中 文" -> "中文").
 QString tidyCjkSpacing(const QString &text);
 

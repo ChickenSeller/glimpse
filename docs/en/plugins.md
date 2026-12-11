@@ -61,4 +61,5 @@ An engine plugin is a shared library implementing one C interface, defined and s
 
 - `plugin.json` holds only what is needed without loading the plugin: its id, version, kind, entry library (engines) or engine (models), and its files with their checksums.
 - Everything else the plugin says itself through `gp_get_info()`: the interface version, its capabilities (text recognition, translation by language-pair models, chat with a language model), its name, and the system and Qt version it was built for. A plugin of another interface version or system, or built with a newer Qt than Glimpse's, is not used; the Plugins page says why.
+- Everything about an engine is the plugin's own: its texts and their translations (Glimpse tells it the interface language with `gp_set_language()`), its models (`gp_list_models()`: names, versions, files, where they are downloaded from, checksums), and which of them a recognition or translation needs (`gp_ocr_needs()`, `gp_translate_needs()`). Glimpse knows an engine by its id only.
 - A plugin may use Glimpse's own Qt (Core, Gui) and C++ runtime, built with the same compiler; anything else it needs lies in its own folder.

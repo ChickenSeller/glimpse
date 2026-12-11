@@ -1,5 +1,7 @@
 #include "Language.h"
 
+#include "plugins/Engine.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QLibraryInfo>
@@ -64,6 +66,8 @@ QString systemLanguage()
 void apply(const QString &code)
 {
     const QString language = supported().contains(code) ? code : systemLanguage();
+    // The plugins speak it too, with their own translations.
+    Plugins::setLanguage(language);
 
     removeTranslators();
     QLocale::setDefault(QLocale(language));

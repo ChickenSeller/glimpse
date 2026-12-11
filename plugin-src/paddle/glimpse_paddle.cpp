@@ -7,6 +7,7 @@
 // (OrtGetApiBase). Uses Glimpse's Qt (images, files).
 
 #include "glimpse_plugin.h"
+#include "glimpse_plugin_text.h"
 
 #include <QDir>
 #include <QFile>
@@ -27,6 +28,36 @@
 #include <vector>
 
 namespace {
+
+const char kModelId[] = "ocr-paddle-ppocrv6-small";
+const char kModelVersion[] = "1.0.0";
+
+// The plugin's own translations.
+const gp::Text kTexts[] = {
+    {"The most accurate engine, especially for Chinese and Japanese; one model reads all these languages. "
+     "Downloads about 31 MB of models on first use.",
+     "识别最准确，尤其是中文和日文；一个模型即可识别以上所有语言。首次使用时需下载约 31 MB 的模型。",
+     "最も精度の高いエンジンで、特に中国語と日本語に強く、1 つのモデルでこれらすべての言語を読み取れます。初回使用時に約 31 MB のモデルをダウンロードします。"},
+    {"PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French",
+     "PaddleOCR 模型（PP-OCRv6 small）：中文、日文、英文、法文",
+     "PaddleOCR モデル（PP-OCRv6 small）：中国語、日本語、英語、フランス語"},
+    {"ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.",
+     "无法加载 ONNX Runtime（%1），PaddleOCR 不可用。",
+     "ONNX Runtime を読み込めませんでした（%1）。PaddleOCR は使用できません。"},
+    {"The ONNX Runtime of this plugin is too old (needs API version %1).",
+     "这个插件的 ONNX Runtime 版本太旧（需要 API 版本 %1）。",
+     "このプラグインの ONNX Runtime は古すぎます（API バージョン %1 が必要です）。"},
+    {"The PaddleOCR character dictionary is missing or invalid.", "PaddleOCR 的字符字典缺失或无效。",
+     "PaddleOCR の文字辞書が見つからないか、無効です。"},
+    {"Could not load the model %1: %2", "无法加载模型 %1：%2", "モデル %1 を読み込めませんでした：%2"},
+    {"PaddleOCR failed: %1", "PaddleOCR 出错：%1", "PaddleOCR でエラーが発生しました：%1"},
+    {nullptr, nullptr, nullptr},
+};
+
+QString tr(const char *source)
+{
+    return QString::fromUtf8(gp::tr(kTexts, source));
+}
 
 const QString kDetFile = QStringLiteral("PP-OCRv6_small_det.onnx");
 const QString kRecFile = QStringLiteral("PP-OCRv6_small_rec.onnx");
@@ -101,7 +132,7 @@ public:
         if (options)
             api->ReleaseSessionOptions(options);
         if (status) {
-            *error = QStringLiteral("Could not load the model %1: %2")
+            *error = tr("Could not load the model %1: %2")
                          .arg(QDir::toNativeSeparators(path), QString::fromUtf8(api->GetErrorMessage(status)));
             api->ReleaseStatus(status);
             return nullptr;
@@ -121,7 +152,7 @@ private:
         m_library.setFileName(QDir(pluginDir).filePath(QStringLiteral("libonnxruntime.so")));
 #endif
         if (!m_library.load()) {
-            *error = QStringLiteral("ONNX Runtime could not be loaded (%1).").arg(m_library.errorString());
+            *error = tr("ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.").arg(m_library.errorString());
             return false;
         }
         using GetApiBase = const OrtApiBase *(ORT_API_CALL *)();
@@ -129,7 +160,7 @@ private:
         const OrtApiBase *base = getApiBase ? getApiBase() : nullptr;
         api = base ? base->GetApi(ORT_API_VERSION) : nullptr;
         if (!api) {
-            *error = QStringLiteral("The ONNX Runtime of this plugin is too old (needs API version %1).").arg(ORT_API_VERSION);
+            *error = tr("The ONNX Runtime of this plugin is too old (needs API version %1).").arg(ORT_API_VERSION);
             return false;
         }
         if (OrtStatus *status = api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "glimpse", &m_env)) {
@@ -197,7 +228,7 @@ std::vector<float> run(OrtRuntime *ort, OrtSession *session, std::vector<float> 
     }
 
     if (status) {
-        *error = QStringLiteral("PaddleOCR failed: %1").arg(QString::fromUtf8(api->GetErrorMessage(status)));
+        *error = tr("PaddleOCR failed: %1").arg(QString::fromUtf8(api->GetErrorMessage(status)));
         api->ReleaseStatus(status);
         output.clear();
     }
@@ -399,6 +430,17 @@ QString gp_ocr::read(const QImage &line, QString *error)
     return text.trimmed();
 }
 
+// The model's files, where PaddlePaddle publishes them.
+struct ModelFile {
+    const char *path;
+    const char *url;
+};
+const ModelFile kModelFiles[] = {
+    {"PP-OCRv6_small_det.onnx", "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/main/inference.onnx"},
+    {"PP-OCRv6_small_rec.onnx", "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/main/inference.onnx"},
+    {"PP-OCRv6_small_rec.yml", "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/main/inference.yml"},
+};
+
 extern "C" {
 
 GP_EXPORT void gp_get_info(gp_info *info)
@@ -406,22 +448,41 @@ GP_EXPORT void gp_get_info(gp_info *info)
     info->api = GP_API_VERSION;
     info->capabilities = GP_OCR;
     info->ocr_output = GP_OCR_SEGMENTS;
-    info->name = "PaddleOCR engine";
-    info->details = "ONNX Runtime " GLIMPSE_ORT_VERSION;
+    info->name = "PaddleOCR";
+    info->description = gp::tr(kTexts, "The most accurate engine, especially for Chinese and Japanese; one model reads "
+                                        "all these languages. Downloads about 31 MB of models on first use.");
+    info->details = "PP-OCRv6 small, ONNX Runtime " GLIMPSE_ORT_VERSION;
     info->platform = GLIMPSE_PLUGIN_PLATFORM;
     info->qt = QT_VERSION_STR;
 }
 
-GP_EXPORT gp_ocr *gp_ocr_open(const char *plugin_dir, const char *const *model_dirs, int model_count, const char *,
-                              int *code, char *err, int err_size)
+GP_EXPORT void gp_set_language(const char *language)
+{
+    gp::setLanguage(language);
+}
+
+GP_EXPORT void gp_list_models(gp_model_fn model, void *context)
+{
+    gp_model_file files[3];
+    for (int i = 0; i < 3; ++i)
+        files[i] = gp_model_file{kModelFiles[i].path, kModelFiles[i].url, "", -1};
+    const gp_model m{kModelId, kModelVersion,
+                     gp::tr(kTexts, "PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French"), "",
+                     GP_MODEL_DEFAULT, files, 3};
+    model(context, &m);
+}
+
+GP_EXPORT int gp_ocr_needs(const char *, gp_id_fn need, void *context, char *, int)
+{
+    need(context, kModelId); // one model reads every language
+    return GP_OK;
+}
+
+GP_EXPORT gp_ocr *gp_ocr_open(const char *plugin_dir, const char *models_dir, const char *, const char *, int *code,
+                              char *err, int err_size)
 {
     *code = GP_ERROR;
-    if (model_count < 1) {
-        *code = GP_ERROR_MODEL;
-        setError(err, err_size, QStringLiteral("No PaddleOCR model given."));
-        return nullptr;
-    }
-    const QDir models(QString::fromUtf8(model_dirs[0]));
+    const QDir models(QDir(QString::fromUtf8(models_dir)).filePath(QString::fromLatin1(kModelId)));
     QString error;
     auto ocr = std::make_unique<gp_ocr>();
     ocr->ort = OrtRuntime::instance(QString::fromUtf8(plugin_dir), &error);
@@ -435,7 +496,7 @@ GP_EXPORT gp_ocr *gp_ocr_open(const char *plugin_dir, const char *const *model_d
         ocr->dictionary = loadDictionary(models.filePath(kDictFile));
         if (ocr->dictionary.isEmpty()) {
             *code = GP_ERROR_MODEL;
-            error = QStringLiteral("The PaddleOCR character dictionary is missing or invalid.");
+            error = tr("The PaddleOCR character dictionary is missing or invalid.");
         }
     }
     if (!error.isEmpty()) {

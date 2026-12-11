@@ -13,9 +13,9 @@ struct gp_ocr;
 class PluginOcrEngine : public OcrEngine
 {
 public:
-    // Engine plugin `engine` with the model plugins in `modelDirs`. Null with
-    // `error` set when it cannot be used.
-    static std::unique_ptr<OcrEngine> create(const QString &engine, const QStringList &modelDirs, QString *error);
+    // Engine plugin `engine` reading `languages`, with its models among the
+    // plugins. Null with `error` set when it cannot be used.
+    static std::unique_ptr<OcrEngine> create(const QString &engine, const QStringList &languages, QString *error);
     ~PluginOcrEngine() override;
 
     OcrResult recognize(const QImage &image) override;

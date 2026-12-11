@@ -21,18 +21,20 @@ class QWidget;
 //   {"plugins": [{"id", "version", "platform", "api", "url", "sha256", "size"}, ...]}
 //
 // Model plugins are downloaded file by file from where their makers publish
-// them (or the mirror, see ModelStore::sources()); a new version of one
-// comes with a new Glimpse. Either kind can also be installed from a plugin
+// them (or the mirror, see ModelStore::sources()), as their engine plugin
+// says; a new version of one comes with a new version of its engine. Either kind can also be installed from a plugin
 // zip (made with "Export" on another computer, or downloaded by hand).
 namespace PluginCatalog {
 
 struct Entry {
-    Plugins::Manifest manifest; // models: their version and files; engines: their libraries
+    Plugins::Manifest manifest; // models: their version and files; engines: their id and name
+    QString description;        // the plugin's own, once its engine is installed
     QString group;              // "Text recognition", "Translation"
     QList<ModelFile> sources;   // models: where each file is downloaded from
 };
 
-// Every plugin, engines first, each followed by its models.
+// Every plugin: each engine, followed by its models (those its plugin
+// offers, once it is installed).
 QList<Entry> all();
 std::optional<Entry> find(const QString &id);
 QString name(const QString &id);
@@ -42,6 +44,9 @@ QString name(const QString &id);
 // downloaded (to <data>/models and <data>/ocr) into their plugins, and
 // records the complete ones as installed.
 void setUp();
+// Moves the models an earlier Glimpse downloaded into the plugins of the
+// engines now installed.
+void adoptLegacyModels();
 
 enum class State {
     Missing,

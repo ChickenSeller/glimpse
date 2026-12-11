@@ -1,6 +1,7 @@
 #include "ModelStore.h"
 
 #include "app/SettingsStore.h"
+#include "plugins/Engine.h"
 #include "plugins/PluginStore.h"
 
 #include <QClipboard>
@@ -350,6 +351,31 @@ QString install(const QString &source, const ModelFile &file, QWidget *parent)
         return error;
     }
     return out.commit() ? QString() : out.errorString();
+}
+
+QList<ModelFile> filesOf(const QString &id)
+{
+    QList<ModelFile> files;
+    const std::optional<Plugins::ModelInfo> model = Plugins::findModel(id);
+    if (!model)
+        return files;
+    const QDir dir(Plugins::directory(id));
+    for (const Plugins::ModelInfo::File &f : model->files)
+        files << ModelFile{QStringLiteral("%1 (%2)").arg(f.path, model->name), f.url, dir.filePath(f.path), f.sha256, id};
+    return files;
+}
+
+QList<ModelFile> missingFiles(const QStringList &ids)
+{
+    QList<ModelFile> missing;
+    for (const QString &id : ids) {
+        const QList<ModelFile> files = filesOf(id);
+        for (const ModelFile &f : files) {
+            if (!QFileInfo::exists(f.path))
+                missing << f;
+        }
+    }
+    return missing;
 }
 
 QString directory(const QString &engine)

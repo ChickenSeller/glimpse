@@ -183,7 +183,8 @@ jobs:
           rpm -qpR "$rpm"
           sudo apt-get install -y "./$deb"
           ! ldd /opt/glimpse/bin/glimpse /opt/glimpse/plugins/multimedia/libffmpegmediaplugin.so | grep 'not found'
-          xvfb-run -a glimpse --list-downloads downloads.txt
+          # The models come from the engine plugins: the build's know theirs.
+          xvfb-run -a build/release/glimpse --list-downloads downloads.txt
           test -s downloads.txt
           ls -l "$deb" "$rpm"
           # Every engine plugin: its plugin.json, and an entry whose libraries

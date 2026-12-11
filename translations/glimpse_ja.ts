@@ -233,12 +233,6 @@
         <translation>自分でスクロール(&amp;S)</translation>
     </message>
     <message>
-        <location line="+179"/>
-        <location line="+19"/>
-        <source>%1 needs its recognition models first.</source>
-        <translation>%1 には先に認識モデルが必要です。</translation>
-    </message>
-    <message>
         <location line="+31"/>
         <source>Local translation needs its model first: %1. It is stored on this computer and used offline from then on.</source>
         <translation>ローカル翻訳には先にモデルが必要です：%1。このコンピューターに保存され、以後はオフラインで使えます。</translation>
@@ -811,54 +805,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
 </context>
 <context>
     <name>FirefoxTranslation</name>
-    <message>
-        <location filename="../src/translate/FirefoxTranslation.cpp" line="+192"/>
-        <source>The Firefox translation engine could not be loaded: %1</source>
-        <translation>Firefox 翻訳エンジンを読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>The Firefox translation engine is incomplete.</source>
-        <translation>Firefox 翻訳エンジンが不完全です。</translation>
-    </message>
-    <message>
-        <location line="+26"/>
-        <source>A Firefox translation file was damaged and has been removed; translate again to download it anew.</source>
-        <translation>Firefox の翻訳ファイルが破損していたため削除しました。もう一度翻訳すると再ダウンロードされます。</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <location line="+90"/>
-        <source>Firefox has no model for %1 to %2.</source>
-        <translation>Firefox には %1 から %2 への翻訳モデルがありません。</translation>
-    </message>
-    <message>
-        <location line="-75"/>
-        <source>A Firefox translation model could not be loaded: %1</source>
-        <translation>Firefox の翻訳モデルを読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <location line="+24"/>
-        <source>This build does not include the Firefox translation engine.</source>
-        <translation>このビルドには Firefox 翻訳エンジンが含まれていません。</translation>
-    </message>
-    <message>
-        <location line="+97"/>
-        <source>Firefox translation failed: %1</source>
-        <translation>Firefox 翻訳に失敗しました：%1</translation>
-    </message>
-    <message>
-        <source>Needs the Firefox translation engine plugin.</source>
-        <translation>Firefox 翻訳エンジンプラグインが必要です。</translation>
-    </message>
-    <message>
-        <source>Firefox translation: %1 → %2</source>
-        <translation>Firefox 翻訳：%1 → %2</translation>
-    </message>
-    <message>
-        <source>The installed engine plugin does not translate.</source>
-        <translation>インストールされているエンジンプラグインは翻訳に対応していません。</translation>
-    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -914,88 +860,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
 </context>
 <context>
     <name>LocalModel</name>
-    <message>
-        <location filename="../src/translate/LocalModel.cpp" line="+58"/>
-        <source>Index-Translate 2B (1.3 GB, light, by Bilibili)</source>
-        <translation>Index-Translate 2B（1.3 GB、軽量、bilibili 製）</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Index-Translate 9B (5.8 GB, by Bilibili; wants a graphics card)</source>
-        <translation>Index-Translate 9B（5.8 GB、bilibili 製、グラフィックカード推奨）</translation>
-    </message>
-    <message>
-        <location line="-16"/>
-        <source>Hy-MT2 1.8B (1.1 GB, light: runs on any laptop)</source>
-        <translation>Hy-MT2 1.8B（1.1 GB、軽量：一般的なノート PC でも動作）</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Qwen3 4B (2.5 GB, general model)</source>
-        <translation>Qwen3 4B（2.5 GB、汎用モデル）</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Hy-MT2 7B (4.6 GB, best; wants a graphics card)</source>
-        <translation>Hy-MT2 7B（4.6 GB、最高品質、グラフィックス カード推奨）</translation>
-    </message>
-    <message>
-        <location line="+74"/>
-        <source>This build does not include llama.cpp.</source>
-        <translation>このビルドには llama.cpp が含まれていません。</translation>
-    </message>
-    <message>
-        <location line="+54"/>
-        <source>llama.cpp could not be loaded: %1</source>
-        <translation>llama.cpp を読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <location line="+36"/>
-        <source>This llama.cpp library is a different version than Glimpse expects.</source>
-        <translation>llama.cpp ライブラリのバージョンが Glimpse と一致しません。</translation>
-    </message>
-    <message>
-        <location line="+45"/>
-        <source>The model file does not exist: %1</source>
-        <translation>モデル ファイルが存在しません：%1</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>The model could not be loaded (is it a GGUF model llama.cpp supports?): %1</source>
-        <translation>モデルを読み込めませんでした（llama.cpp が対応する GGUF モデルですか？）：%1</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Not enough memory to run the model.</source>
-        <translation>モデルを実行するメモリが足りません。</translation>
-    </message>
-    <message>
-        <location line="+91"/>
-        <source>A paragraph is too long for the local model; split it with blank lines.</source>
-        <translation>ローカル モデルには長すぎる段落があります。空行で分割してください。</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>The local model failed to read the text.</source>
-        <translation>ローカル モデルがテキストを読み取れませんでした。</translation>
-    </message>
-    <message>
-        <location line="+41"/>
-        <source>The llama.cpp libraries are missing next to Glimpse.</source>
-        <translation>Glimpse のフォルダーに llama.cpp のライブラリがありません。</translation>
-    </message>
-    <message>
-        <source>Local translation model: %1</source>
-        <translation>ローカル翻訳モデル：%1</translation>
-    </message>
-    <message>
-        <source>Needs the local translation engine plugin (llama.cpp).</source>
-        <translation>ローカル翻訳エンジンプラグイン（llama.cpp）が必要です。</translation>
-    </message>
-    <message>
-        <source>The installed engine plugin cannot run language models.</source>
-        <translation>インストールされているエンジンプラグインは言語モデルを実行できません。</translation>
-    </message>
 </context>
 <context>
     <name>MicrophoneCapture</name>
@@ -1181,59 +1045,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>Windows OCR</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>The most accurate engine, especially for Chinese and Japanese; one model reads all these languages. Downloads about 31 MB of models on first use.</source>
-        <translation>最も精度の高いエンジンで、特に中国語と日本語に強く、1 つのモデルでこれらすべての言語を読み取れます。初回使用時に約 31 MB のモデルをダウンロードします。</translation>
-    </message>
-    <message>
         <location line="+4"/>
         <source>Built into Windows, nothing to download. Reads one language at a time: the first selected language whose Windows OCR component is installed.</source>
         <translation>Windows に組み込まれており、ダウンロードは不要です。一度に読み取れるのは 1 言語のみで、選択した言語のうち Windows OCR がインストールされている最初の言語を使います。</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Classic open-source engine. Downloads 2-4 MB per selected language on first use.</source>
-        <translation>定番のオープンソースエンジンです。初回使用時に、選択した言語ごとに 2～4 MB をダウンロードします。</translation>
-    </message>
-    <message>
         <location line="+60"/>
         <source>The text recognition engine &quot;%1&quot; is not available in this build.</source>
         <translation>このビルドでは文字認識エンジン「%1」を利用できません。</translation>
-    </message>
-    <message>
-        <location filename="../src/ocr/TesseractEngine.cpp" line="+99"/>
-        <source>Tesseract could not load its language data (%1).</source>
-        <translation>Tesseract が言語データ（%1）を読み込めませんでした。</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Tesseract failed to recognize the image.</source>
-        <translation>Tesseract は画像を認識できませんでした。</translation>
-    </message>
-    <message>
-        <location filename="../src/ocr/PaddleOcrEngine.cpp" line="+93"/>
-        <source>Could not load the model %1: %2</source>
-        <translation>モデル %1 を読み込めませんでした：%2</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.</source>
-        <translation>ONNX Runtime を読み込めませんでした（%1）。PaddleOCR は使用できません。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The installed ONNX Runtime is too old (needs API version %1).</source>
-        <translation>インストールされている ONNX Runtime が古すぎます（API バージョン %1 が必要です）。</translation>
-    </message>
-    <message>
-        <location line="+68"/>
-        <source>PaddleOCR failed: %1</source>
-        <translation>PaddleOCR でエラーが発生しました：%1</translation>
-    </message>
-    <message>
-        <location line="+126"/>
-        <source>The PaddleOCR character dictionary is missing or invalid.</source>
-        <translation>PaddleOCR の文字辞書が見つからないか、無効です。</translation>
     </message>
     <message>
         <location filename="../src/ocr/WindowsOcrEngine.cpp" line="+218"/>
@@ -1258,40 +1077,12 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>Windows OCR で画像を認識できませんでした。</translation>
     </message>
     <message>
-        <source>Needs the PaddleOCR engine plugin.</source>
-        <translation>PaddleOCR エンジンプラグインが必要です。</translation>
-    </message>
-    <message>
-        <source>PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French</source>
-        <translation>PaddleOCR モデル（PP-OCRv6 small）：中国語、日本語、英語、フランス語</translation>
-    </message>
-    <message>
-        <source>The Tesseract engine could not be loaded: %1</source>
-        <translation>Tesseract エンジンを読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <source>This Tesseract engine plugin does not fit this Glimpse.</source>
-        <translation>この Tesseract エンジンプラグインは、この Glimpse に対応していません。</translation>
-    </message>
-    <message>
-        <source>Needs the Tesseract engine plugin.</source>
-        <translation>Tesseract エンジンプラグインが必要です。</translation>
-    </message>
-    <message>
-        <source>Tesseract language: %1</source>
-        <translation>Tesseract 言語：%1</translation>
-    </message>
-    <message>
-        <source>Text recognition failed: %1</source>
-        <translation>文字認識に失敗しました：%1</translation>
-    </message>
-    <message>
         <source>The engine plugin %1 does not recognize text.</source>
         <translation>エンジンプラグイン %1 は文字認識に対応していません。</translation>
     </message>
     <message>
-        <source>The recognition models could not be loaded: %1</source>
-        <translation>認識モデルを読み込めませんでした：%1</translation>
+        <source>Comes as a plugin, installed when first used.</source>
+        <translation>プラグインとして提供され、初めて使うときにインストールします。</translation>
     </message>
 </context>
 <context>
@@ -3138,22 +2929,6 @@ Install the package for your system from the download page.</source>
         <translation>翻訳</translation>
     </message>
     <message>
-        <source>PaddleOCR engine (ONNX Runtime)</source>
-        <translation>PaddleOCR エンジン（ONNX Runtime）</translation>
-    </message>
-    <message>
-        <source>Tesseract engine</source>
-        <translation>Tesseract エンジン</translation>
-    </message>
-    <message>
-        <source>Firefox translation engine (Bergamot)</source>
-        <translation>Firefox 翻訳エンジン（Bergamot）</translation>
-    </message>
-    <message>
-        <source>Local translation engine (llama.cpp)</source>
-        <translation>ローカル翻訳エンジン（llama.cpp）</translation>
-    </message>
-    <message>
         <source>Looking for plugins online...</source>
         <translation>オンラインでプラグインを確認しています...</translation>
     </message>
@@ -3297,10 +3072,6 @@ Install the package for your system from the download page.</source>
     <message>
         <source>Made for another system (%1).</source>
         <translation>別のシステム用です（%1）。</translation>
-    </message>
-    <message>
-        <source>Not an engine this Glimpse knows.</source>
-        <translation>この Glimpse が対応しているエンジンではありません。</translation>
     </message>
     <message>
         <source>Too old for this Glimpse: it needs an update.</source>
@@ -3593,6 +3364,21 @@ They can be downloaded or installed again later.</source>
     <message>
         <source>&amp;Install</source>
         <translation>インストール(&amp;I)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginTranslator</name>
+    <message>
+        <source>The engine plugin %1 does not translate.</source>
+        <translation>エンジンプラグイン %1 は翻訳に対応していません。</translation>
+    </message>
+    <message>
+        <source>A model file was damaged and has been removed; translate again to download it anew.</source>
+        <translation>モデル ファイルが破損していたため削除しました。もう一度翻訳すると再ダウンロードされます。</translation>
+    </message>
+    <message>
+        <source>Needs the %1 plugin.</source>
+        <translation>%1 プラグインが必要です。</translation>
     </message>
 </context>
 </TS>
