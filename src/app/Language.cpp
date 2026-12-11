@@ -1,5 +1,6 @@
 #include "Language.h"
 
+#include "SettingsStore.h"
 #include "plugins/Engine.h"
 
 #include <QCoreApplication>
@@ -79,7 +80,7 @@ void apply(const QString &code)
     // windeployqt; a Qt installation (development, Linux) has qtbase_<language>.qm.
     qtTranslator = new QTranslator;
     const QStringList qtDirectories = {
-        QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("translations")),
+        QDir(SettingsStore::programFolder()).filePath(QStringLiteral("translations")),
         QLibraryInfo::path(QLibraryInfo::TranslationsPath),
     };
     bool qtLoaded = false;
@@ -96,7 +97,7 @@ void apply(const QString &code)
     // in-tree build, in the system data directory for a distro package.
     annotatorTranslator = new QTranslator;
     const QString annotatorFile = QStringLiteral("kImageAnnotator_") + language;
-    if (annotatorTranslator->load(annotatorFile, QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("translations")))
+    if (annotatorTranslator->load(annotatorFile, QDir(SettingsStore::programFolder()).filePath(QStringLiteral("translations")))
         || annotatorTranslator->load(annotatorFile, QStringLiteral("/usr/share/kImageAnnotator/translations")))
         QCoreApplication::installTranslator(annotatorTranslator);
 

@@ -8,6 +8,12 @@
 // store: the registry on Windows, ~/.config/Glimpse/Glimpse.conf on Linux.
 namespace SettingsStore {
 
+// The folder the executable really is in, links followed: started through
+// /usr/bin/glimpse, /opt/glimpse/bin (QCoreApplication::applicationDirPath()
+// would say /usr/bin). What lies beside the executable (plugins, translations,
+// config.ini) is looked for there.
+QString programFolder();
+
 // Takes config.ini when the program's folder can hold it, moving there the
 // Glimpse/Glimpse.ini of Glimpse 0.7.1 and 0.7.2, or else carrying over the
 // settings the system has kept so far, and the downloaded models (see

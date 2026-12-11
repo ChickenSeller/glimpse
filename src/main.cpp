@@ -6,13 +6,16 @@
 #include "capture/Platform.h"
 #include "app/SettingsStore.h"
 #include "ocr/OcrEngine.h"
+#include "plugins/Engine.h"
 #include "plugins/PluginCatalog.h"
+#include "plugins/PluginStore.h"
 
 #include <QApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QSystemTrayIcon>
 
+#include <cstdio>
 #include <optional>
 
 #include <kdsingleapplication.h>
@@ -27,6 +30,30 @@ int listDownloads(const QString &path)
     // The models of the engines installed (or a build's): their plugins say
     // where each comes from.
     QList<ModelFile> files;
+    // Which engines were found, and why one is of no use, on the standard
+    // error (for the release checks).
+    std::fprintf(stderr, "Glimpse in %s\n", qPrintable(SettingsStore::programFolder()));
+    const QStringList engines = Plugins::engineIds();
+    for (const QString &id : engines) {
+        const QString library = Plugins::engineLibrary(id);
+        QString problem;
+        if (library.isEmpty()) {
+            // Why the one beside the executable is not taken, if there is one.
+            problem = QStringLiteral("not installed");
+            QFile manifest(SettingsStore::programFolder() + QStringLiteral("/plugins/") + id
+                           + QStringLiteral("/plugin.json"));
+            if (manifest.open(QIODevice::ReadOnly)) {
+                QString error;
+                const std::optional<Plugins::Manifest> m = Plugins::Manifest::fromJson(manifest.readAll(), &error);
+                problem += m ? QStringLiteral(" (its plugin.json reads as %1, library %2)").arg(m->id, m->library)
+                             : QStringLiteral(" (its plugin.json: %1)").arg(error);
+            }
+        } else {
+            problem = Plugins::engineUnusableReason(id);
+        }
+        std::fprintf(stderr, "%s: %s\n", qPrintable(id),
+                     qPrintable(problem.isEmpty() ? library : library + QStringLiteral(": ") + problem));
+    }
     const QList<PluginCatalog::Entry> entries = PluginCatalog::all();
     for (const PluginCatalog::Entry &entry : entries)
         files << entry.sources;
