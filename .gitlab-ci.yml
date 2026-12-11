@@ -116,16 +116,20 @@ release-from-github:
       # uploaded only when its version is new; plugins.json (deploy/nginx/)
       # lists the newest of each.
       github "releases/tags/${CI_COMMIT_TAG}" \
-        | jq -r '.assets[] | select(.state == "uploaded") | select(.name | test("^glimpse-plugin-.+-[0-9]+\\.[0-9]+\\.[0-9]+-api[0-9]+-windows-x64\\.zip$")) | "\(.name)|\(.url)"' \
+        | jq -r '.assets[] | select(.state == "uploaded") | select(.name | test("^glimpse-plugin-.+-[0-9]+\\.[0-9]+\\.[0-9]+-api[0-9]+-(windows|linux)-x64\\.zip$")) | "\(.name)|\(.url)"' \
         > plugins.txt || true
       while IFS='|' read -r name url; do
         [ -n "$name" ] || continue
-        id=$(echo "$name" | sed -E 's/^glimpse-plugin-(.+)-[0-9]+\.[0-9]+\.[0-9]+-api[0-9]+-windows-x64\.zip$/\1/')
-        pversion=$(echo "$name" | sed -E 's/^glimpse-plugin-.+-([0-9]+\.[0-9]+\.[0-9]+)-api[0-9]+-windows-x64\.zip$/\1/')
+        id=$(echo "$name" | sed -E 's/^glimpse-plugin-(.+)-[0-9]+\.[0-9]+\.[0-9]+-api[0-9]+-(windows|linux)-x64\.zip$/\1/')
+        pversion=$(echo "$name" | sed -E 's/^glimpse-plugin-.+-([0-9]+\.[0-9]+\.[0-9]+)-api[0-9]+-(windows|linux)-x64\.zip$/\1/')
+        # One package per plugin and version, a file per system: skip a file
+        # that is there already.
         existing=$(curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" \
           "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages?package_type=generic&package_name=glimpse-plugin-${id}&package_version=${pversion}" \
-          | jq --arg name "glimpse-plugin-${id}" '[.[] | select(.name == $name)] | length')
-        if [ "${existing:-0}" != "0" ]; then
+          | jq -r --arg name "glimpse-plugin-${id}" '[.[] | select(.name == $name)][0].id // empty')
+        if [ -n "$existing" ] && curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/${existing}/package_files?per_page=100" \
+             | jq -e --arg file "$name" 'any(.[]; .file_name == $file)' > /dev/null; then
           echo "Plugin ${id} ${pversion}: already published"
           continue
         fi

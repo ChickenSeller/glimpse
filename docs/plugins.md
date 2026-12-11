@@ -17,7 +17,7 @@ description: 文字识别和离线翻译的引擎与模型以插件形式提供�
 | 本地翻译引擎 | llama.cpp，运行本地大语言模型 |
 | 本地翻译模型 | 每个模型一个插件，1–6 GB |
 
-引擎插件只用于 Windows；Linux 安装包已包含这些引擎，只需安装模型插件。
+Windows 和 Linux 都使用插件，各有对应系统的引擎插件。Firefox 翻译引擎目前只有 Windows 版。
 
 ## 安装
 
@@ -54,3 +54,11 @@ Glimpse 检查自身更新时（启动时，或单击 **设置 > 常规 > 立即
 插件保存在程序文件夹的 `plugins` 子文件夹中，每个插件一个文件夹（程序文件夹不可写入时保存在 `%LOCALAPPDATA%\Glimpse\Glimpse\plugins`，Linux 为 `~/.local/share/Glimpse/Glimpse/plugins`）。插件页底部显示实际位置。
 
 1.7 及更早版本下载的模型，会在首次启动新版本时移入对应的插件，无需重新下载。
+
+## 插件接口
+
+引擎插件是一个实现了统一 C 接口的动态库，接口定义和规范见源代码中的 [`plugin-api/glimpse_plugin.h`](https://github.com/ChickenSeller/glimpse/blob/master/plugin-api/glimpse_plugin.h)：
+
+- `plugin.json` 只写不加载插件也需要的信息：id、版本、类型、入口库（引擎）或所属引擎（模型），以及文件清单和校验和。
+- 其余信息由插件的导出函数 `gp_get_info()` 提供：接口版本、能力（文字识别、语言对翻译、语言模型对话）、名称、适用的系统和构建时的 Qt 版本。接口版本、系统不符，或 Qt 比 Glimpse 自带的新时，插件不会被使用，插件页会说明原因。
+- 插件可以使用 Glimpse 自带的 Qt（Core、Gui）和 C++ 运行库，但须用相同的编译器构建；其他依赖放在插件自己的文件夹里。

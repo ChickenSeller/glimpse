@@ -17,7 +17,7 @@ Apart from Windows OCR, the engines and models that text recognition and offline
 | Local translation engine | llama.cpp, which runs local language models |
 | Local translation models | A plugin per model, 1–6 GB |
 
-Engine plugins are for Windows only; the Linux packages bring the engines along, and only the model plugins need installing.
+Windows and Linux both use plugins, each with engine plugins for its system. The Firefox translation engine is for Windows only so far.
 
 ## Installing
 
@@ -54,3 +54,11 @@ Check plugins in the Plugins page and click **Remove**. They can be downloaded o
 Plugins are kept in the `plugins` subfolder of the program folder, a folder per plugin (when the program folder cannot be written to, in `%LOCALAPPDATA%\Glimpse\Glimpse\plugins`, on Linux `~/.local/share/Glimpse/Glimpse/plugins`). The Plugins page shows the actual place at its bottom.
 
 Models downloaded by Glimpse 1.7 and earlier move into their plugins the first time the new version starts; they are not downloaded again.
+
+## The plugin interface
+
+An engine plugin is a shared library implementing one C interface, defined and specified in [`plugin-api/glimpse_plugin.h`](https://github.com/ChickenSeller/glimpse/blob/master/plugin-api/glimpse_plugin.h):
+
+- `plugin.json` holds only what is needed without loading the plugin: its id, version, kind, entry library (engines) or engine (models), and its files with their checksums.
+- Everything else the plugin says itself through `gp_get_info()`: the interface version, its capabilities (text recognition, translation by language-pair models, chat with a language model), its name, and the system and Qt version it was built for. A plugin of another interface version or system, or built with a newer Qt than Glimpse's, is not used; the Plugins page says why.
+- A plugin may use Glimpse's own Qt (Core, Gui) and C++ runtime, built with the same compiler; anything else it needs lies in its own folder.

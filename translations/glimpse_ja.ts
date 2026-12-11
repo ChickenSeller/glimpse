@@ -855,6 +855,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>Firefox translation: %1 → %2</source>
         <translation>Firefox 翻訳：%1 → %2</translation>
     </message>
+    <message>
+        <source>The installed engine plugin does not translate.</source>
+        <translation>インストールされているエンジンプラグインは翻訳に対応していません。</translation>
+    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -987,6 +991,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
     <message>
         <source>Needs the local translation engine plugin (llama.cpp).</source>
         <translation>ローカル翻訳エンジンプラグイン（llama.cpp）が必要です。</translation>
+    </message>
+    <message>
+        <source>The installed engine plugin cannot run language models.</source>
+        <translation>インストールされているエンジンプラグインは言語モデルを実行できません。</translation>
     </message>
 </context>
 <context>
@@ -1272,6 +1280,18 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
     <message>
         <source>Tesseract language: %1</source>
         <translation>Tesseract 言語：%1</translation>
+    </message>
+    <message>
+        <source>Text recognition failed: %1</source>
+        <translation>文字認識に失敗しました：%1</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 does not recognize text.</source>
+        <translation>エンジンプラグイン %1 は文字認識に対応していません。</translation>
+    </message>
+    <message>
+        <source>The recognition models could not be loaded: %1</source>
+        <translation>認識モデルを読み込めませんでした：%1</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3358,34 @@ Install the package for your system from the download page.</source>
         <source>Canceled.</source>
         <translation>キャンセルしました。</translation>
     </message>
+    <message>
+        <source>The engine plugin could not be loaded: %1</source>
+        <translation>エンジンプラグインを読み込めませんでした：%1</translation>
+    </message>
+    <message>
+        <source>Not installed.</source>
+        <translation>インストールされていません。</translation>
+    </message>
+    <message>
+        <source>Not a Glimpse engine plugin (it has no gp_get_info).</source>
+        <translation>Glimpse のエンジンプラグインではありません（gp_get_info がありません）。</translation>
+    </message>
+    <message>
+        <source>Made for Qt %1, newer than this Glimpse&apos;s (%2): update Glimpse first.</source>
+        <translation>Qt %1 用で、この Glimpse の Qt（%2）より新しいものです。先に Glimpse を更新してください。</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 is not installed.</source>
+        <translation>エンジンプラグイン %1 はインストールされていません。</translation>
+    </message>
+    <message>
+        <source>The engine plugin lacks functions of what it says it can do.</source>
+        <translation>エンジンプラグインに、対応を表明している機能の関数がありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json names no library among its files.</source>
+        <translation>plugin.json で指定されたライブラリがファイル一覧にありません。</translation>
+    </message>
 </context>
 <context>
     <name>PluginsPage</name>
@@ -3486,6 +3534,14 @@ They can be downloaded or installed again later.</source>
     <message>
         <source>Exported to %1. On another computer, install them with Install from Files.</source>
         <translation>%1 にエクスポートしました。別のコンピューターでは「ファイルからインストール」でインストールできます。</translation>
+    </message>
+    <message>
+        <source>For %1, interface %2</source>
+        <translation>%1 用、インターフェース %2</translation>
+    </message>
+    <message>
+        <source>Uses Glimpse&apos;s Qt (built with %1)</source>
+        <translation>Glimpse の Qt を使用（%1 でビルド）</translation>
     </message>
 </context>
 <context>

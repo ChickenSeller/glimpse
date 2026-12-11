@@ -855,6 +855,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>Firefox translation: %1 → %2</source>
         <translation>Firefox 翻译：%1 → %2</translation>
     </message>
+    <message>
+        <source>The installed engine plugin does not translate.</source>
+        <translation>已安装的引擎插件不能翻译。</translation>
+    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -987,6 +991,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
     <message>
         <source>Needs the local translation engine plugin (llama.cpp).</source>
         <translation>需要本地翻译引擎插件（llama.cpp）。</translation>
+    </message>
+    <message>
+        <source>The installed engine plugin cannot run language models.</source>
+        <translation>已安装的引擎插件不能运行语言模型。</translation>
     </message>
 </context>
 <context>
@@ -1272,6 +1280,18 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
     <message>
         <source>Tesseract language: %1</source>
         <translation>Tesseract 语言：%1</translation>
+    </message>
+    <message>
+        <source>Text recognition failed: %1</source>
+        <translation>文字识别失败：%1</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 does not recognize text.</source>
+        <translation>引擎插件 %1 不能识别文字。</translation>
+    </message>
+    <message>
+        <source>The recognition models could not be loaded: %1</source>
+        <translation>无法加载识别模型：%1</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3358,34 @@ Install the package for your system from the download page.</source>
         <source>Canceled.</source>
         <translation>已取消。</translation>
     </message>
+    <message>
+        <source>The engine plugin could not be loaded: %1</source>
+        <translation>无法加载引擎插件：%1</translation>
+    </message>
+    <message>
+        <source>Not installed.</source>
+        <translation>未安装。</translation>
+    </message>
+    <message>
+        <source>Not a Glimpse engine plugin (it has no gp_get_info).</source>
+        <translation>不是 Glimpse 引擎插件（没有 gp_get_info）。</translation>
+    </message>
+    <message>
+        <source>Made for Qt %1, newer than this Glimpse&apos;s (%2): update Glimpse first.</source>
+        <translation>需要 Qt %1，比当前 Glimpse 使用的（%2）新，请先更新 Glimpse。</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 is not installed.</source>
+        <translation>引擎插件 %1 未安装。</translation>
+    </message>
+    <message>
+        <source>The engine plugin lacks functions of what it says it can do.</source>
+        <translation>引擎插件缺少它声明支持的功能所需的函数。</translation>
+    </message>
+    <message>
+        <source>plugin.json names no library among its files.</source>
+        <translation>plugin.json 中指定的库不在文件清单里。</translation>
+    </message>
 </context>
 <context>
     <name>PluginsPage</name>
@@ -3486,6 +3534,14 @@ They can be downloaded or installed again later.</source>
     <message>
         <source>Exported to %1. On another computer, install them with Install from Files.</source>
         <translation>已导出到 %1。在其他电脑上可以用「从文件安装」来安装。</translation>
+    </message>
+    <message>
+        <source>For %1, interface %2</source>
+        <translation>适用于 %1，接口版本 %2</translation>
+    </message>
+    <message>
+        <source>Uses Glimpse&apos;s Qt (built with %1)</source>
+        <translation>使用 Glimpse 自带的 Qt（构建时为 %1）</translation>
     </message>
 </context>
 <context>

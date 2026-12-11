@@ -1,5 +1,7 @@
 #include "PluginsPage.h"
 
+#include "plugins/Engine.h"
+
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -132,6 +134,18 @@ void PluginsPage::refresh()
             QFont bold = item->font(NameColumn);
             bold.setBold(true);
             item->setFont(NameColumn, bold);
+            // What the installed engine says of itself.
+            if (state != PluginCatalog::State::Missing) {
+                if (const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(e.manifest.id, nullptr)) {
+                    QStringList lines{e.manifest.id};
+                    if (!info->details.isEmpty())
+                        lines << info->details;
+                    lines << tr("For %1, interface %2").arg(info->platform).arg(info->api);
+                    if (!info->qt.isEmpty())
+                        lines << tr("Uses Glimpse's Qt (built with %1)").arg(info->qt);
+                    item->setToolTip(NameColumn, lines.join(QLatin1Char('\n')));
+                }
+            }
         }
     }
     m_tree->expandAll();
