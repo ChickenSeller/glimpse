@@ -8,11 +8,15 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QEventLoop>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QLabel>
+#include <QListWidget>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -23,6 +27,7 @@
 #include <QPushButton>
 #include <QSaveFile>
 #include <QTimer>
+#include <QVBoxLayout>
 
 namespace {
 
@@ -256,6 +261,11 @@ void setUp()
 
 // --- index -------------------------------------------------------------------------
 
+QUrl indexUrl()
+{
+    return QUrl(pluginsUrl());
+}
+
 std::optional<QList<Release>> fetchIndex(QWidget *parent, QString *error)
 {
     const QUrl url(pluginsUrl());
@@ -281,12 +291,17 @@ std::optional<QList<Release>> fetchIndex(QWidget *parent, QString *error)
             *error = reply->error() == QNetworkReply::OperationCanceledError ? tr("Canceled.") : reply->errorString();
         return std::nullopt;
     }
-    const QJsonDocument document = QJsonDocument::fromJson(reply->readAll());
-    if (!document.isObject()) {
-        if (error)
-            *error = tr("The plugin list is not readable.");
+    std::optional<QList<Release>> list = parseIndex(reply->readAll(), url);
+    if (!list && error)
+        *error = tr("The plugin list is not readable.");
+    return list;
+}
+
+std::optional<QList<Release>> parseIndex(const QByteArray &json, const QUrl &url)
+{
+    const QJsonDocument document = QJsonDocument::fromJson(json);
+    if (!document.isObject())
         return std::nullopt;
-    }
     QList<Release> list;
     const QJsonArray plugins = document.object().value(QStringLiteral("plugins")).toArray();
     for (const QJsonValue &value : plugins) {
@@ -463,6 +478,49 @@ Outcome download(const QStringList &ids, const QList<Release> &index, QWidget *p
         QMessageBox::warning(parent, tr("Downloading Plugins"),
                              tr("Some plugins could not be downloaded:\n%1").arg(errors.join(QLatin1Char('\n'))));
     return outcome;
+}
+
+bool offerUpdates(const QStringList &ids, const QList<Release> &index, const QString &header, QWidget *parent)
+{
+    QDialog dialog(parent);
+    dialog.setWindowTitle(tr("Plugin Updates"));
+    dialog.setWindowFlag(Qt::WindowStaysOnTopHint, !parent);
+    const QString available = tr("Newer versions of these plugins are available:");
+    auto *text = new QLabel(header.isEmpty() ? available : header + QLatin1Char('\n') + available, &dialog);
+    text->setWordWrap(true);
+    auto *list = new QListWidget(&dialog);
+    for (const QString &id : ids) {
+        QString installed;
+        state(id, index, &installed);
+        auto *item = new QListWidgetItem(tr("%1: %2 → %3").arg(name(id), installed, availableVersion(id, index)), list);
+        item->setData(Qt::UserRole, id);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+        item->setCheckState(Qt::Checked);
+    }
+    auto *buttons = new QDialogButtonBox(&dialog);
+    QPushButton *update = buttons->addButton(tr("&Update"), QDialogButtonBox::AcceptRole);
+    buttons->addButton(tr("&Later"), QDialogButtonBox::RejectRole);
+    update->setDefault(true);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->addWidget(text);
+    layout->addWidget(list);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+
+    QStringList chosen;
+    for (int i = 0; i < list->count(); ++i) {
+        if (list->item(i)->checkState() == Qt::Checked)
+            chosen << list->item(i)->data(Qt::UserRole).toString();
+    }
+    if (chosen.isEmpty())
+        return false;
+    const Outcome outcome = download(chosen, index, parent);
+    if (outcome.atRestart)
+        tellRestart(parent);
+    return true;
 }
 
 void tellRestart(QWidget *parent)

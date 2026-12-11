@@ -65,6 +65,15 @@ struct Release {
 // The homepage's plugins.json, with a progress dialog when `parent` is
 // given. Null with `error` set when it cannot be had.
 std::optional<QList<Release>> fetchIndex(QWidget *parent, QString *error);
+QUrl indexUrl();
+// The releases in a plugins.json this Glimpse can use (its system, its
+// engines' interfaces), the newest of each plugin; null if it is none.
+std::optional<QList<Release>> parseIndex(const QByteArray &json, const QUrl &base);
+
+// Offers updating the installed plugins among `ids` (from updates()),
+// each to be checked or not; `header` starts the message. Downloads and
+// installs the checked ones. False if the user declined.
+bool offerUpdates(const QStringList &ids, const QList<Release> &index, const QString &header, QWidget *parent);
 
 // The state of plugin `id`: `index` (may be empty) tells whether a newer
 // engine is out. `reason` explains Unusable.

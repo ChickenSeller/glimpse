@@ -509,6 +509,10 @@ endif()
 qt_add_executable(glimpse-ocr-test tests/OcrSmokeTest.cpp)
 target_link_libraries(glimpse-ocr-test PRIVATE glimpse_ocr)
 
+# glimpse-plugin-test: a plugin's round trip through a zip (see the file).
+qt_add_executable(glimpse-plugin-test tests/PluginTest.cpp)
+target_link_libraries(glimpse-plugin-test PRIVATE glimpse_ocr)
+
 # glimpse-stitch-test: checks scroll-capture stitching on synthetic pages.
 qt_add_executable(glimpse-stitch-test tests/ScrollStitcherTest.cpp src/capture/ScrollStitcher.cpp)
 target_include_directories(glimpse-stitch-test PRIVATE src)
