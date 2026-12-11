@@ -26,6 +26,8 @@ description: Glimpse のエンジンプラグインの開発：構成、plugin.j
 
 Glimpse が知っているのはエンジンの id だけです。ダウンロード、検証、インストール、更新と画面を受け持ちます。
 
+エンジンプラグインは `gp_info.capabilities` で自分の分類を宣言します：文字認識（`GP_OCR`）、翻訳（`GP_TRANSLATE`）、またはその両方。インストールすると、Glimpse を変更しなくても、該当するエンジンの一覧に自分の名前で自動的に表示されます。独自の設定を持つエンジンには一覧の横に **詳細...** ボタンが表示され、そのウィンドウの内容はプラグインが決めます（[設定](#設定)を参照）。
+
 各プラグインは、プラグインのフォルダーの中にそれぞれのフォルダーを持ちます。
 
 ```
@@ -80,7 +82,7 @@ plugins/
 | `gp_set_language(const char *)` | 以後返すテキストの言語（`en`、`zh_CN`、`ja`……）。翻訳がなければ英語 |
 | `gp_list_models(gp_model_fn, void *)` | 使えるモデルを 1 つずつ通知します。モデルのないエンジンは何も呼びません |
 
-さらに、持っている機能ごとに対応する関数群をエクスポートします。`gp_info.capabilities` で示した機能の関数がそろっていないと、Glimpse はそのプラグインを使いません。
+さらに、持っている機能ごとに対応する関数群をエクスポートします。`gp_info.capabilities` で示した機能の関数がそろっていないと、Glimpse はそのプラグインを使いません。独自の設定を持つエンジンは[設定](#設定)の関数もエクスポートします。
 
 ### gp_info
 
@@ -134,7 +136,7 @@ typedef struct gp_translation {
     const char *const *texts; int count;  // 翻訳する段落
     const char *target;       // 翻訳先の言語コード："zh-Hans"、"zh-Hant"、"en"、"ja"、"ko"……
     const char *target_name;  // 翻訳先の言語の自称："简体中文"
-    const char *model;        // プラグインのモデルの id、モデルファイルのパス、または空（プラグインが選ぶ）
+    const char *model;        // プラグインのモデルの id、または空（プラグインが選ぶ）
     const char *prompt;       // プロンプトを受け付けるモデルへの指示。空でも可
 } gp_translation;
 
@@ -149,7 +151,7 @@ void gp_translator_close(gp_translator *tr);
 - `gp_translate_needs()` は、その翻訳に必要なモデルを報告します。どのモデルでも翻訳できない場合（対応していない言語ペアなど）は、`GP_ERROR_UNSUPPORTED` を返して説明を書き込みます。
 - `gp_translate()` は、各テキストについて `result(context, 番号, 訳文)` を 1 回ずつ呼びます。
 - 翻訳器は、読み込んだモデルを次の呼び出しまで保持できます。Glimpse は一定時間使わないと `gp_translator_close()` で解放します。
-- `options` は `key=value` の行で、そのエンジンを使う機能が渡します（ローカルモデルの `gpu_layers=999`、`context=4096` など）。
+- `options` はエンジンの設定です（[設定](#設定)を参照。ローカルモデルの `gpu_layers=999`、`context=4096` など）。設定が変わると、Glimpse は翻訳器を閉じ、次は新しい設定で開き直します。
 
 ### モデル
 
@@ -160,10 +162,82 @@ void gp_translator_close(gp_translator *tr);
 | `id` | モデルプラグインの id。「エンジンの id + `-`」で始まる必要があります |
 | `version` | モデルのバージョン。インストール済みより新しいと、Glimpse が更新を提案します |
 | `name`、`description` | 表示用。現在の言語で |
-| `flags` | `GP_MODEL_DEFAULT`：最初に提案するモデル、`GP_MODEL_OWN_PROMPT`：`prompt` を受け付けない翻訳モデル |
+| `flags` | `GP_MODEL_DEFAULT`：最初に提案するモデル、`GP_MODEL_OWN_PROMPT`：`prompt` を受け付けない翻訳モデル、`GP_MODEL_CHOICE`：ユーザーが選ぶ翻訳モデル（後述） |
 | `files` | 各ファイルのパス、ダウンロード元、SHA-256（空でも可）、サイズ（不明なら -1） |
 
 Glimpse は、ダウンロード元またはそのミラーからファイルをダウンロードし、チェックサムがあるものを検証して `models_dir/<モデルの id>/` に置き、モデルプラグインの `plugin.json` を書き込みます。モデルプラグインは zip からもインストールできます。
+
+翻訳エンジンのモデルに `GP_MODEL_CHOICE` があると、ユーザーが選べます。Glimpse は翻訳の設定に **モデル** の一覧を、文字認識・翻訳ウィンドウにモデルごとの項目を表示し、選ばれた id を `gp_translation.model` に入れます。ファイルのない選択肢はダウンロード不要です（ローカルモデルの「ほかの GGUF モデル ファイル」など。ファイルはその設定で選びます）。
+
+### 設定
+
+独自の設定（プロンプト、GPU の使い方など）を持つエンジンは次の関数をエクスポートします。Glimpse はエンジンの横に **詳細...** ボタンを表示します。
+
+| 関数 | 役割 |
+| --- | --- |
+| `gp_settings_form()` | 設定ウィンドウの内容を JSON で記述し、Glimpse が描きます |
+| `gp_settings_widget(parent, values)` と `gp_settings_values(widget, fn, context)` | プラグインが Qt Widgets で内容を自分で作ります |
+
+どちらか一方でも両方でもかまいません。両方ある場合、Glimpse はプラグイン自身のウィンドウを使います。
+
+Glimpse は設定の値をエンジンごとに保存し、`gp_ocr_open()` や `gp_translator_open()` の `options` として渡します。形式は `key=value` の行で、値の中のバックスラッシュと改行は `\\` と `\n` と書きます。`plugin-api/glimpse_plugin_settings.h` の `gp::Settings` でこの形式を読み書きできます（C++ 標準ライブラリだけに依存）。
+
+**JSON で記述する**：`gp_settings_form()` が返す JSON は現在の表示言語で、次の `gp_set_language()` まで有効です。Glimpse はウィンドウを描き、**既定値に戻す** ボタンを付けます。既定値と違う値だけを保存するので、プラグインが後で既定値を変えると、変更していないユーザーにはそれが反映されます。
+
+| `type` | コントロール | ほかのフィールド |
+| --- | --- | --- |
+| `label` | 説明の文 | `text` |
+| `group` | 見出し付きのグループ | `title`、`items` |
+| `text` | 1 行のテキスト | `placeholder`、`password` |
+| `multiline` | 複数行のテキスト | `rows` |
+| `number` | 数値 | `min`、`max`、`step`、`decimals`、`suffix` |
+| `check` | チェックボックス（`true`/`false`） | |
+| `choice` | ドロップダウン リスト | `choices`：`[{"value": …, "text": …}]` |
+| `file`、`folder` | パスと「参照...」ボタン | `filter`（ファイルの種類。例：`GGUF (*.gguf)`） |
+
+`label` と `group` 以外のコントロールには `key`、`label`、`default` があり、`help`（コントロールの下に表示する説明）も付けられます。`label` はそのまま表示され、句読点はプラグインが付けます（`"モデル："`）。翻訳エンジンの `prompt` という設定はそのプロンプトです。文字認識・翻訳ウィンドウに表示され、そのウィンドウの翻訳用に変更でき、変更したプロンプトは `gp_translation.prompt` で渡されます。
+
+```cpp
+extern "C" GP_EXPORT const char *gp_settings_form(void)
+{
+    // Rebuilt in the current language; valid until the next gp_set_language().
+    static std::string form;
+    form = std::string(R"({"items": [
+        {"type": "multiline", "key": "prompt", "label": ")") + gp::tr(kTexts, "Prompt:") + R"(",
+         "default": "Translate the text into {language}.", "rows": 5},
+        {"type": "group", "title": ")" + gp::tr(kTexts, "Running") + R"(", "items": [
+            {"type": "number", "key": "threads", "label": ")" + gp::tr(kTexts, "Threads:") + R"(",
+             "default": 4, "min": 1, "max": 64}]}]})";
+    return form.c_str();
+}
+
+// gp_translator_open(): the values the user set, over the form's defaults.
+const gp::Settings settings = gp::Settings::parse(options);
+const int threads = int(settings.number("threads", 4));
+```
+
+**プラグイン自身のウィンドウ**：Qt Widgets を使うプラグイン（Glimpse と同じコンパイラーでビルド）は `gp_settings_widget()` をエクスポートできます。`parent`（`QWidget *`）の下にウィジェットを作り、`values` の設定を表示します。Glimpse はそれを OK とキャンセルのあるウィンドウに入れ、OK がクリックされると `gp_settings_values()` で値を受け取ってから削除します。
+
+```cpp
+extern "C" GP_EXPORT void *gp_settings_widget(void *parent, const char *values)
+{
+    const gp::Settings settings = gp::Settings::parse(values);
+    auto *widget = new QWidget(static_cast<QWidget *>(parent));
+    auto *form = new QFormLayout(widget);
+    auto *fast = new QCheckBox(QString::fromUtf8(gp::tr(kTexts, "Fast mode")), widget);
+    fast->setObjectName(QStringLiteral("fast"));
+    fast->setChecked(settings.check("fast", false));
+    form->addRow(fast);
+    return widget;
+}
+
+extern "C" GP_EXPORT void gp_settings_values(void *widget, gp_string_fn values, void *context)
+{
+    gp::Settings settings;
+    settings.set("fast", static_cast<QWidget *>(widget)->findChild<QCheckBox *>(QStringLiteral("fast"))->isChecked());
+    values(context, settings.format().c_str());
+}
+```
 
 ### 戻り値とエラー
 
@@ -218,10 +292,10 @@ std::string name = gp::arg(gp::tr(kTexts, "Tesseract language: %1"), "日本語"
 
 ## 依存ライブラリ
 
-- **Glimpse 付属のライブラリはそのまま使えます**：Qt 6（Core、Gui）と、コンパイラーの C/C++ ランタイム（Windows では MinGW、Linux では GCC）。プラグインが読み込まれる時点でプロセスに読み込み済みで、プラグインからの参照はそれらに解決されます。プラグインが同梱する必要はなく、同梱しないでください。
+- **Glimpse 付属のライブラリはそのまま使えます**：Qt 6（Core、Gui、Widgets）と、コンパイラーの C/C++ ランタイム（Windows では MinGW、Linux では GCC）。プラグインが読み込まれる時点でプロセスに読み込み済みで、プラグインからの参照はそれらに解決されます。プラグインが同梱する必要はなく、同梱しないでください。
   - Qt を使うプラグインは Glimpse と同じコンパイラーでビルドし、`gp_info.qt` にビルド時の Qt のバージョンを設定します。
   - `QCoreApplication` を作ったり、翻訳器をインストールしたりしないでください。
-  - 使える Qt モジュールは Glimpse に付属のもの（Core、Gui）だけです。
+  - 使える Qt モジュールは Glimpse に付属のもの（Core、Gui と、設定ウィンドウ用の Widgets）だけです。
 - **それ以外の依存ファイルはすべてプラグイン自身のフォルダーに置きます**：
   - Windows：エントリーはプラグインのフォルダーから読み込まれます。エントリーが同じフォルダーのほかのライブラリを読み込むときは、フルパスで、依存される側から先に読み込んでください。Windows はライブラリのフォルダーから依存ファイルを探しません。
   - Linux：ライブラリ同士は `RUNPATH=$ORIGIN` で見つかります。
@@ -236,8 +310,8 @@ std::string name = gp::arg(gp::tr(kTexts, "Tesseract language: %1"), "日本語"
 | フォルダー | プラグイン | ポイント |
 | --- | --- | --- |
 | `plugin-src/paddle/` | `ocr-paddle` | Qt を使用。ONNX Runtime を実行時にフォルダーから読み込む。`GP_OCR_SEGMENTS` を返す |
-| `plugin-src/tesseract/` | `ocr-tesseract` | Qt を使用。Tesseract を静的リンク。言語ごとに 1 つのモデル |
-| `plugin-src/llama/` | `translate-llama` | Qt を使用。llama.cpp を実行時に読み込む。プロンプトを受け付けるモデル |
+| `plugin-src/tesseract/` | `ocr-tesseract` | Qt を使用。Tesseract を静的リンク。言語ごとに 1 つのモデル。設定ウィンドウを Qt Widgets で自作 |
+| `plugin-src/llama/` | `translate-llama` | Qt を使用。llama.cpp を実行時に読み込む。ユーザーが選ぶ、プロンプトを受け付けるモデル。設定は JSON で記述 |
 | `bergamot/` | `translate-firefox` | Qt を使わず MSVC でビルド。`glimpse_plugin_text.h` を使用 |
 
 `cmake/Plugins.cmake` には 2 つの関数があります。
@@ -358,14 +432,8 @@ GP_EXPORT void gp_translator_close(gp_translator *translator) { delete translato
 - **インターフェースのバージョン**（`GP_API_VERSION`）：インターフェースに互換性のない変更があると Glimpse が上げます。古いバージョンのプラグインは更新が必要と表示されます。
 - 公開用の zip の名前は `glimpse-plugin-<id>-<バージョン>-api<インターフェースのバージョン>-<プラットフォーム>.zip` です。Glimpse 公式のエンジンプラグインは Glimpse のリリースと一緒にビルドされ、パッケージレジストリにアップロードされます。ホームページの `plugins.json` に各プラグインの最新版が載ります。
 
-## 新しいエンジンを Glimpse に加える
+## エンジンが Glimpse に表示される場所
 
-Glimpse が使うのは id を知っているエンジンだけです。現在は `ocr-paddle`、`ocr-tesseract`、`translate-firefox`、`translate-llama` です。
+Glimpse は、プラグインのフォルダー（とビルドフォルダーの `plugins/`）にあるすべてのエンジンプラグインを、宣言した分類に従って文字認識または翻訳のエンジン一覧に表示します。名前と説明はプラグインが示すもので、Glimpse を変更する必要はありません。
 
-プラグインのインターフェースと実装はまったく独立して開発できますが、新しいエンジンを Glimpse の画面に出すには、Glimpse にその id を加える必要があります。
-
-- `Plugins::engineIds()` と `Plugins::engineProductName()` に id と製品名を加えます（`src/plugins/Engine.cpp`）。
-- 文字認識のエンジンは `Ocr::engineIds()` と `Ocr::enginePlugin()` に加えます（`src/ocr/OcrEngine.cpp`）。認識そのものは `PluginOcrEngine` がどのエンジンでも同じように扱います。
-- 翻訳のエンジンは翻訳エンジンの一覧に加え、`FirefoxTranslation` と同じように `PluginTranslator` を通して呼びます。
-
-これは登録だけで、エンジン自体の詳細は Glimpse に一切入りません。
+Glimpse 自身の 4 つのエンジン（`ocr-paddle`、`ocr-tesseract`、`translate-firefox`、`translate-llama`）は、インストール前から一覧に表示され、初めて使うときにダウンロードを提案します。この一覧は `src/plugins/Engine.cpp` にあります。

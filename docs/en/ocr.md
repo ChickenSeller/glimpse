@@ -50,6 +50,8 @@ A translated image needs the text to keep one recognized paragraph per line. If 
 | Windows OCR | Built into Windows, nothing to download; reads one language at a time | Needs the language's optical character recognition feature in Windows |
 | Tesseract | The classic open-source engine | Downloads 2–4 MB per language |
 
+Any other text recognition engine plugin installed appears in the list by itself. An engine with settings of its own has an **Advanced...** button beside it: Tesseract's, for instance, chooses the page layout (automatic, one column, one block, scattered text) and whether to keep the spaces between words.
+
 Windows OCR uses the first selected language whose OCR feature is installed. If none is, add the language in Windows **Settings > Time & language > Language**, with its optical character recognition feature.
 
 ### Recognition languages

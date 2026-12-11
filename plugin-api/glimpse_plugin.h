@@ -22,6 +22,17 @@
  * its capabilities; its name and description; the system and the Qt it was
  * built for.
  *
+ * Categories. The capabilities are the engine's categories: an installed
+ * engine plugin appears by itself among Glimpse's text recognition engines
+ * (GP_OCR) or translation engines (GP_TRANSLATE), under its name.
+ *
+ * Settings. An engine with settings of its own (a prompt, the GPU's share...)
+ * exports gp_settings_form(), gp_settings_widget(), or both: Glimpse then
+ * shows an Advanced button by it, which opens a window with them. Glimpse
+ * keeps their values, per engine, and passes them as the `options` of
+ * gp_ocr_open() and gp_translator_open(); when they change, the engine is
+ * opened anew with them.
+ *
  * Models. Each model of an engine is a plugin of its own, a folder
  * <models dir>/<model id>/ with the files gp_list_models() names, which
  * Glimpse downloads (from the given address or a mirror of it), checks and
@@ -34,8 +45,8 @@
  * English when it has no translation. The translations are the plugin's own.
  *
  * Libraries. A plugin may use the libraries Glimpse itself is built with and
- * ships: Qt 6 (Core and Gui) and the C and C++ runtime of its compiler
- * (MinGW on Windows, GCC on Linux). They are loaded already when the plugin
+ * ships: Qt 6 (Core and Gui, and Widgets for a settings widget) and the C
+ * and C++ runtime of its compiler (MinGW on Windows, GCC on Linux). They are loaded already when the plugin
  * is, and the plugin's references to them resolve to those copies: the
  * plugin brings none of them. gp_info.qt is the Qt version it was built with
  * (empty when it uses no Qt); a Glimpse with an older Qt does not use it. A
@@ -106,6 +117,8 @@ GP_EXPORT void gp_set_language(const char *language);
 typedef void (*gp_text_fn)(void *context, int index, const char *text);
 /* Called with each id (of a model). */
 typedef void (*gp_id_fn)(void *context, const char *id);
+/* Called with a text. */
+typedef void (*gp_string_fn)(void *context, const char *text);
 
 /* --- Models ------------------------------------------------------------------ */
 
@@ -118,6 +131,8 @@ typedef struct gp_model_file {
 
 #define GP_MODEL_DEFAULT 1     /* the one to offer first */
 #define GP_MODEL_OWN_PROMPT 2  /* translation models: they take no instructions (gp_translation.prompt) */
+#define GP_MODEL_CHOICE 4      /* translation models: one the user chooses (gp_translation.model). A choice
+                                  without files (e.g. "a file chosen in the settings") needs no download */
 
 typedef struct gp_model {
     const char *id;          /* the model plugin's id: "<engine id>-<name>" */
@@ -133,6 +148,46 @@ typedef void (*gp_model_fn)(void *context, const gp_model *model);
 
 /* Calls `model` with each model the engine can use. */
 GP_EXPORT void gp_list_models(gp_model_fn model, void *context);
+
+/* --- Settings (optional) ---------------------------------------------------- */
+
+/* Options and values: lines of key=value, a value's backslashes and line
+ * breaks written as \\ and \n (glimpse_plugin_settings.h reads and writes
+ * them). They hold what the user set, over the form's defaults.
+ *
+ * gp_settings_form(): the content of the settings window as JSON, in the
+ * current language, valid until the next gp_set_language(). Glimpse draws
+ * it, keeps the values that differ from the defaults, and has a Restore
+ * Defaults button:
+ *
+ *   {"items": [
+ *     {"type": "label", "text": "..."},
+ *     {"type": "group", "title": "...", "items": [...]},
+ *     {"type": "text", "key": "url", "label": "...:", "default": "", "placeholder": "", "password": false},
+ *     {"type": "multiline", "key": "prompt", "label": "...", "default": "...", "rows": 6},
+ *     {"type": "number", "key": "gpu_layers", "label": "...", "default": 999, "min": 0, "max": 999,
+ *      "step": 1, "decimals": 0, "suffix": ""},
+ *     {"type": "check", "key": "fast", "label": "...", "default": false},
+ *     {"type": "choice", "key": "mode", "label": "...", "default": "a",
+ *      "choices": [{"value": "a", "text": "..."}, ...]},
+ *     {"type": "file", "key": "model_file", "label": "...", "default": "", "filter": "GGUF (*.gguf)"},
+ *     {"type": "folder", "key": "dir", "label": "...", "default": ""}]}
+ *
+ * A field's "label" is shown as it is, with its punctuation ("Model:",
+ * "模型："). Every field but a label and a group may have "help", a line
+ * shown under it. Checks are "true" or "false" among the values, numbers their text. A
+ * translation engine's setting "prompt" is its instructions: the
+ * translation window shows it and can change it for its own translations
+ * (gp_translation.prompt).
+ *
+ * gp_settings_widget(): for a plugin built with Glimpse's Qt Widgets, the
+ * window's content as a widget of its own: a QWidget created as a child of
+ * `parent` (a QWidget *) and showing `values`. Glimpse puts it in a window
+ * with OK and Cancel, calls gp_settings_values() with it on OK, and deletes
+ * it. Used rather than the form when the plugin has both. */
+GP_EXPORT const char *gp_settings_form(void);
+GP_EXPORT void *gp_settings_widget(void *parent, const char *values);
+GP_EXPORT void gp_settings_values(void *widget, gp_string_fn values, void *context);
 
 /* --- Text recognition (GP_OCR) --------------------------------------------- */
 
@@ -161,7 +216,7 @@ typedef void (*gp_region_fn)(void *context, const char *text, int x, int y, int 
 typedef struct gp_ocr gp_ocr;
 
 /* `plugin_dir` is the plugin's folder, `models_dir` the folder of the model
- * plugins; `options` lines of key=value (may be empty). */
+ * plugins; `options` the engine's settings (see Settings; may be empty). */
 GP_EXPORT gp_ocr *gp_ocr_open(const char *plugin_dir, const char *models_dir, const char *languages,
                               const char *options, int *code, char *err, int err_size);
 GP_EXPORT int gp_ocr_recognize(gp_ocr *ocr, const gp_image *image, gp_region_fn region, void *context, char *err,
@@ -175,8 +230,8 @@ typedef struct gp_translation {
     int count;
     const char *target;       /* the language to translate into: "zh-Hans", "zh-Hant", "en", "ja", "ko", ... */
     const char *target_name;  /* its name in itself: "简体中文" */
-    const char *model;        /* a model id of the plugin, a model file, or empty: the plugin chooses */
-    const char *prompt;       /* instructions, for models that take them; may be empty */
+    const char *model;        /* a model id of the plugin, or empty: the plugin chooses */
+    const char *prompt;       /* instructions, for models that take them; empty: the plugin's own */
 } gp_translation;
 
 /* Calls `need` with each model `translation` takes. GP_ERROR_UNSUPPORTED
@@ -186,6 +241,7 @@ GP_EXPORT int gp_translate_needs(const gp_translation *translation, gp_id_fn nee
 
 typedef struct gp_translator gp_translator;
 
+/* `options`: the engine's settings (see Settings; may be empty). */
 GP_EXPORT gp_translator *gp_translator_open(const char *plugin_dir, const char *models_dir, const char *options,
                                             int *code, char *err, int err_size);
 /* Calls `result` once for each text, with its translation. A translator

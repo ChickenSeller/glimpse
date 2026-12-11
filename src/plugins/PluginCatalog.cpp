@@ -57,7 +57,7 @@ PluginCatalog::Entry engine(const QString &id)
     const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(id, nullptr);
     e.manifest.name = info && !info->name.isEmpty() ? info->name : Plugins::engineProductName(id);
     e.description = info ? info->description : QString();
-    e.group = id.startsWith(QLatin1String("ocr-")) ? ocrGroup() : translationGroup();
+    e.group = Plugins::enginesFor(GP_OCR).contains(id) ? ocrGroup() : translationGroup();
     return e;
 }
 
@@ -67,6 +67,8 @@ QList<PluginCatalog::Entry> models(const QString &id)
     QList<PluginCatalog::Entry> list;
     const QList<Plugins::ModelInfo> models = Plugins::engineModels(id);
     for (const Plugins::ModelInfo &m : models) {
+        if (m.files.isEmpty())
+            continue; // nothing to install (a file of the user's, say)
         PluginCatalog::Entry e;
         e.manifest.id = m.id;
         e.manifest.version = m.version;
@@ -76,7 +78,7 @@ QList<PluginCatalog::Entry> models(const QString &id)
         for (const Plugins::ModelInfo::File &f : m.files)
             e.manifest.files << Plugins::File{f.path, f.sha256, f.size};
         e.description = m.description;
-        e.group = id.startsWith(QLatin1String("ocr-")) ? ocrGroup() : translationGroup();
+        e.group = Plugins::enginesFor(GP_OCR).contains(id) ? ocrGroup() : translationGroup();
         e.sources = ModelStore::filesOf(m.id);
         list << e;
     }

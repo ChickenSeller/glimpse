@@ -161,10 +161,13 @@ qt_add_library(glimpse_ocr STATIC
     src/ocr/PluginOcrEngine.h
     src/plugins/Engine.cpp
     src/plugins/Engine.h
+    src/plugins/EngineSettings.cpp
+    src/plugins/EngineSettings.h
     src/plugins/PluginStore.cpp
     src/plugins/PluginStore.h
     plugin-api/glimpse_plugin.h
     plugin-api/glimpse_plugin_text.h
+    plugin-api/glimpse_plugin_settings.h
 )
 target_include_directories(glimpse_ocr PUBLIC src plugin-api)
 target_link_libraries(glimpse_ocr PUBLIC Qt6::Widgets Qt6::Concurrent Qt6::Network)
@@ -194,7 +197,8 @@ endif()
 if(GLIMPSE_TESSERACT_TARGET)
     glimpse_plugin_library(glimpse-tesseract plugin-src/tesseract/glimpse_tesseract.cpp)
     target_compile_definitions(glimpse-tesseract PRIVATE GLIMPSE_TESSERACT_VERSION="${GLIMPSE_TESSERACT_VERSION}")
-    target_link_libraries(glimpse-tesseract PRIVATE ${GLIMPSE_TESSERACT_TARGET} Qt6::Gui)
+    # Qt Widgets for its settings, a widget of its own (gp_settings_widget).
+    target_link_libraries(glimpse-tesseract PRIVATE ${GLIMPSE_TESSERACT_TARGET} Qt6::Widgets)
 endif()
 if(GLIMPSE_LLAMA_INCLUDE_DIRS AND GLIMPSE_LLAMA_RUNTIME_FILES)
     glimpse_plugin_library(glimpse-llama plugin-src/llama/glimpse_llama.cpp)
@@ -318,10 +322,6 @@ qt_add_library(glimpse_app STATIC
     src/settings/SettingsDialog.h
     src/settings/SettingsDialog.ui
 
-    src/translate/FirefoxTranslation.cpp
-    src/translate/FirefoxTranslation.h
-    src/translate/LocalModel.cpp
-    src/translate/LocalModel.h
     src/translate/PluginTranslator.cpp
     src/translate/PluginTranslator.h
     src/translate/Translator.cpp
@@ -518,8 +518,6 @@ endif()
 qt_add_executable(glimpse-translate-test
     tests/TranslateTest.cpp
     src/app/AppSettings.cpp
-    src/translate/FirefoxTranslation.cpp
-    src/translate/LocalModel.cpp
     src/translate/PluginTranslator.cpp
     src/translate/Translator.cpp
 )

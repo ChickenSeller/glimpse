@@ -26,6 +26,8 @@ description: 为 Glimpse 开发引擎插件：插件的结构、plugin.json、C 
 
 Glimpse 只知道引擎的 id，负责下载、校验、安装、更新和界面。
 
+引擎插件通过 `gp_info.capabilities` 声明自己的分类：文字识别（`GP_OCR`）或翻译（`GP_TRANSLATE`），也可以两者都是。安装后，它会以自己的名称自动出现在 Glimpse 对应的引擎列表里，Glimpse 不需要做任何修改。引擎有自己的设置时，列表旁边会显示 **高级...** 按钮，窗口的内容由插件决定（见[设置](#设置)）。
+
 每个插件装在插件目录下自己的文件夹里：
 
 ```
@@ -80,7 +82,7 @@ plugins/
 | `gp_set_language(const char *)` | 此后返回的文字使用这种语言（`en`、`zh_CN`、`ja`……），没有翻译时用英文 |
 | `gp_list_models(gp_model_fn, void *)` | 逐个列出可用的模型；没有模型的引擎什么也不调用 |
 
-然后按能力导出对应的函数组。`gp_info.capabilities` 声明了哪项能力，就必须导出哪一组，否则 Glimpse 不会使用这个插件。
+然后按能力导出对应的函数组。`gp_info.capabilities` 声明了哪项能力，就必须导出哪一组，否则 Glimpse 不会使用这个插件。有自己设置的引擎再导出[设置](#设置)函数。
 
 ### gp_info
 
@@ -134,8 +136,8 @@ typedef struct gp_translation {
     const char *const *texts; int count;  // 要翻译的段落
     const char *target;       // 目标语言代码："zh-Hans"、"zh-Hant"、"en"、"ja"、"ko"……
     const char *target_name;  // 目标语言的自称："简体中文"
-    const char *model;        // 插件的模型 id、模型文件路径，或空（由插件选择）
-    const char *prompt;       // 给接受提示词的模型的指示，可为空
+    const char *model;        // 插件的模型 id，或空（由插件选择）
+    const char *prompt;       // 给接受提示词的模型的指示；为空时用插件自己的
 } gp_translation;
 
 int  gp_translate_needs(const gp_translation *t, gp_id_fn need, void *context, char *err, int err_size);
@@ -149,7 +151,7 @@ void gp_translator_close(gp_translator *tr);
 - `gp_translate_needs()` 报告这次翻译需要的模型。没有任何模型能翻译时（例如不支持的语言对），返回 `GP_ERROR_UNSUPPORTED` 并写入说明。
 - `gp_translate()` 对每段文字调用一次 `result(context, 序号, 译文)`。
 - 一个翻译器可以在多次调用之间保留已加载的模型。Glimpse 在空闲一段时间后调用 `gp_translator_close()` 释放它。
-- `options` 是 `key=value` 行，由使用该引擎的功能传入，例如本地模型的 `gpu_layers=999`、`context=4096`。
+- `options` 是引擎的设置（见[设置](#设置)），例如本地模型的 `gpu_layers=999`、`context=4096`。设置改变后，Glimpse 会关闭翻译器，下次用新的设置重新打开。
 
 ### 模型
 
@@ -160,10 +162,82 @@ void gp_translator_close(gp_translator *tr);
 | `id` | 模型插件的 id，必须以「引擎 id + `-`」开头 |
 | `version` | 模型的版本。比已安装的新时，Glimpse 会提供更新 |
 | `name`、`description` | 显示用，使用当前语言 |
-| `flags` | `GP_MODEL_DEFAULT`：默认先提供的模型；`GP_MODEL_OWN_PROMPT`：不接受 `prompt` 的翻译模型 |
+| `flags` | `GP_MODEL_DEFAULT`：默认先提供的模型；`GP_MODEL_OWN_PROMPT`：不接受 `prompt` 的翻译模型；`GP_MODEL_CHOICE`：由用户选择的翻译模型（见下文） |
 | `files` | 每个文件的路径、下载地址、SHA-256（可为空）和大小（未知为 -1） |
 
 Glimpse 从下载地址或它的镜像下载文件，有校验和的逐个校验，放进 `models_dir/<模型 id>/`，然后写入模型插件的 `plugin.json`。用户也可以从 zip 安装模型插件。
+
+翻译引擎的模型带 `GP_MODEL_CHOICE` 时，由用户选择：Glimpse 在翻译设置中显示 **模型** 列表，在文字识别和翻译窗口中为每个模型列出一项，并把选中的 id 放进 `gp_translation.model`。没有文件的可选模型不需要下载，例如本地模型的「其他 GGUF 模型文件」，文件在它的设置中选择。
+
+### 设置
+
+引擎有自己的设置（提示词、GPU 用量等）时，导出下面的函数，Glimpse 就会在引擎旁边显示 **高级...** 按钮：
+
+| 函数 | 作用 |
+| --- | --- |
+| `gp_settings_form()` | 用 JSON 描述设置窗口的内容，Glimpse 照着画出窗口 |
+| `gp_settings_widget(parent, values)` 和 `gp_settings_values(widget, fn, context)` | 插件自己用 Qt Widgets 做窗口的内容 |
+
+两种方式可以只用一种，也可以都提供；都提供时，Glimpse 使用插件自己的窗口。
+
+Glimpse 按引擎保存设置值，在 `gp_ocr_open()` 或 `gp_translator_open()` 时作为 `options` 传给插件。值的格式是 `key=value` 行，值里的反斜杠和换行写成 `\\` 和 `\n`。`plugin-api/glimpse_plugin_settings.h` 提供读写这种格式的 `gp::Settings`，只依赖 C++ 标准库。
+
+**JSON 描述**：`gp_settings_form()` 返回的 JSON 使用当前界面语言，在下一次 `gp_set_language()` 之前有效。Glimpse 画出窗口，并提供 **恢复默认** 按钮；只保存与默认值不同的值，所以插件以后改了默认值，没改过的用户会跟着变。
+
+| `type` | 控件 | 其他字段 |
+| --- | --- | --- |
+| `label` | 一段说明文字 | `text` |
+| `group` | 带标题的分组 | `title`、`items` |
+| `text` | 单行文本框 | `placeholder`、`password` |
+| `multiline` | 多行文本框 | `rows` |
+| `number` | 数字框 | `min`、`max`、`step`、`decimals`、`suffix` |
+| `check` | 复选框（值为 `true`/`false`） | |
+| `choice` | 下拉列表 | `choices`：`[{"value": …, "text": …}]` |
+| `file`、`folder` | 路径框和「浏览...」按钮 | `filter`（文件类型，如 `GGUF (*.gguf)`） |
+
+除 `label` 和 `group` 外，每个控件都有 `key`、`label`、`default`，可以有 `help`（显示在控件下方的说明）。`label` 原样显示，标点由插件自己带（`"模型："`）。翻译引擎的 `prompt` 设置就是它的提示词：文字识别和翻译窗口会显示它，并可以为窗口自己的翻译修改它，改过的提示词放在 `gp_translation.prompt` 里。
+
+```cpp
+extern "C" GP_EXPORT const char *gp_settings_form(void)
+{
+    // Rebuilt in the current language; valid until the next gp_set_language().
+    static std::string form;
+    form = std::string(R"({"items": [
+        {"type": "multiline", "key": "prompt", "label": ")") + gp::tr(kTexts, "Prompt:") + R"(",
+         "default": "Translate the text into {language}.", "rows": 5},
+        {"type": "group", "title": ")" + gp::tr(kTexts, "Running") + R"(", "items": [
+            {"type": "number", "key": "threads", "label": ")" + gp::tr(kTexts, "Threads:") + R"(",
+             "default": 4, "min": 1, "max": 64}]}]})";
+    return form.c_str();
+}
+
+// gp_translator_open(): the values the user set, over the form's defaults.
+const gp::Settings settings = gp::Settings::parse(options);
+const int threads = int(settings.number("threads", 4));
+```
+
+**插件自己的窗口**：用 Qt Widgets 的插件（需与 Glimpse 用相同的编译器构建）可以导出 `gp_settings_widget()`，在 `parent`（一个 `QWidget *`）下创建一个子控件，按 `values` 显示当前设置。Glimpse 把它放进带「确定」和「取消」的窗口；用户单击「确定」时调用 `gp_settings_values()` 取回设置值，然后删除它。
+
+```cpp
+extern "C" GP_EXPORT void *gp_settings_widget(void *parent, const char *values)
+{
+    const gp::Settings settings = gp::Settings::parse(values);
+    auto *widget = new QWidget(static_cast<QWidget *>(parent));
+    auto *form = new QFormLayout(widget);
+    auto *fast = new QCheckBox(QString::fromUtf8(gp::tr(kTexts, "Fast mode")), widget);
+    fast->setObjectName(QStringLiteral("fast"));
+    fast->setChecked(settings.check("fast", false));
+    form->addRow(fast);
+    return widget;
+}
+
+extern "C" GP_EXPORT void gp_settings_values(void *widget, gp_string_fn values, void *context)
+{
+    gp::Settings settings;
+    settings.set("fast", static_cast<QWidget *>(widget)->findChild<QCheckBox *>(QStringLiteral("fast"))->isChecked());
+    values(context, settings.format().c_str());
+}
+```
 
 ### 结果和错误
 
@@ -218,10 +292,10 @@ std::string name = gp::arg(gp::tr(kTexts, "Tesseract language: %1"), "日本語"
 
 ## 依赖库
 
-- **可以直接使用 Glimpse 自带的库**：Qt 6（Core、Gui）和编译器的 C/C++ 运行库（Windows 上是 MinGW，Linux 上是 GCC）。插件加载时它们已经在进程里，插件对它们的引用会直接用这些已加载的库，插件不必、也不应携带它们。
+- **可以直接使用 Glimpse 自带的库**：Qt 6（Core、Gui、Widgets）和编译器的 C/C++ 运行库（Windows 上是 MinGW，Linux 上是 GCC）。插件加载时它们已经在进程里，插件对它们的引用会直接用这些已加载的库，插件不必、也不应携带它们。
   - 用 Qt 的插件必须用与 Glimpse 相同的编译器构建，`gp_info.qt` 填写构建时的 Qt 版本。
   - 不能创建 `QCoreApplication`，也不能安装翻译器。
-  - 只能用 Glimpse 带的 Qt 模块（Core、Gui）。
+  - 只能用 Glimpse 带的 Qt 模块（Core、Gui，以及做设置窗口用的 Widgets）。
 - **其他依赖都放在插件自己的文件夹里**：
   - Windows：入口库从插件文件夹加载。入口库要加载文件夹里的其他库时，请用完整路径加载，并先加载被依赖的库，因为 Windows 不会在入口库所在的文件夹里查找依赖。
   - Linux：库之间通过 `RUNPATH=$ORIGIN` 互相找到。
@@ -236,8 +310,8 @@ std::string name = gp::arg(gp::tr(kTexts, "Tesseract language: %1"), "日本語"
 | 目录 | 插件 | 要点 |
 | --- | --- | --- |
 | `plugin-src/paddle/` | `ocr-paddle` | 用 Qt；运行时从插件文件夹加载 ONNX Runtime；返回 `GP_OCR_SEGMENTS` |
-| `plugin-src/tesseract/` | `ocr-tesseract` | 用 Qt；静态链接 Tesseract；每种语言一个模型 |
-| `plugin-src/llama/` | `translate-llama` | 用 Qt；运行时加载 llama.cpp；模型接受提示词 |
+| `plugin-src/tesseract/` | `ocr-tesseract` | 用 Qt；静态链接 Tesseract；每种语言一个模型；设置窗口由插件自己用 Qt Widgets 做 |
+| `plugin-src/llama/` | `translate-llama` | 用 Qt；运行时加载 llama.cpp；模型由用户选择、接受提示词；设置窗口用 JSON 描述 |
 | `bergamot/` | `translate-firefox` | 不用 Qt，MSVC 构建；用 `glimpse_plugin_text.h` |
 
 `cmake/Plugins.cmake` 提供两个函数：
@@ -358,14 +432,8 @@ GP_EXPORT void gp_translator_close(gp_translator *translator) { delete translato
 - **接口版本**（`GP_API_VERSION`）：接口有不兼容的变化时，Glimpse 会升高它。旧接口的插件会被标为需要更新。
 - 发布用的 zip 命名为 `glimpse-plugin-<id>-<版本>-api<接口版本>-<平台>.zip`。Glimpse 官方的引擎插件随 Glimpse 的发布流程构建，上传到软件包仓库，主页的 `plugins.json` 列出每个插件的最新版本。
 
-## 接入新引擎
+## 引擎在 Glimpse 中出现的位置
 
-Glimpse 只使用它认识 id 的引擎。目前认识 `ocr-paddle`、`ocr-tesseract`、`translate-firefox` 和 `translate-llama`。
+Glimpse 列出插件目录（以及构建目录的 `plugins/`）中的每个引擎插件，按它声明的分类放进文字识别或翻译的引擎列表，名称和说明都来自插件，不需要修改 Glimpse。
 
-插件的接口和实现可以完全独立开发，但要让 Glimpse 的界面出现一个新引擎，还需要在 Glimpse 中加入它的 id：
-
-- 在 `Plugins::engineIds()` 和 `Plugins::engineProductName()` 中加入 id 和产品名（`src/plugins/Engine.cpp`）；
-- 文字识别引擎：在 `Ocr::engineIds()` 和 `Ocr::enginePlugin()` 中加入它（`src/ocr/OcrEngine.cpp`），识别本身由 `PluginOcrEngine` 统一处理；
-- 翻译引擎：在翻译引擎列表中加入它，并像 `FirefoxTranslation` 那样通过 `PluginTranslator` 调用。
-
-这部分只是登记，不涉及引擎本身的任何细节。
+Glimpse 自己的四个引擎（`ocr-paddle`、`ocr-tesseract`、`translate-firefox`、`translate-llama`）在安装之前也会列出，用户第一次使用时会提示下载。这份清单在 `src/plugins/Engine.cpp` 中。

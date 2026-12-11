@@ -17,9 +17,8 @@
 
 namespace {
 
-const QString kTesseract = QStringLiteral("tesseract");
 const QString kWindows = QStringLiteral("windows");
-const QString kPaddle = QStringLiteral("paddle");
+const QString kPaddle = QStringLiteral("ocr-paddle");
 
 bool isCjk(QChar c)
 {
@@ -71,20 +70,31 @@ QStringList defaultLanguages()
     return {system, QStringLiteral("en")};
 }
 
+namespace {
+
+// Windows' own, after PaddleOCR (the most accurate, one model for all our
+// languages) and before any other.
+QStringList withWindows(QStringList plugins)
+{
+    plugins.insert(plugins.startsWith(kPaddle) ? 1 : 0, kWindows);
+    return plugins;
+}
+
+} // namespace
+
 QStringList engineIds()
 {
-    QStringList ids;
-    ids << kPaddle; // most accurate, one model for all our languages
+    // The engine plugins that recognize text, installed or Glimpse's own.
 #ifdef GLIMPSE_HAVE_WINDOWS_OCR
-    ids << kWindows;
+    return withWindows(Plugins::enginesFor(GP_OCR));
+#else
+    return Plugins::enginesFor(GP_OCR);
 #endif
-    ids << kTesseract;
-    return ids;
 }
 
 QStringList allEngineIds()
 {
-    return {kPaddle, kWindows, kTesseract};
+    return withWindows(Plugins::enginesFor(GP_OCR));
 }
 
 QString engineUnavailableReason(const QString &id)
@@ -98,13 +108,9 @@ QString engineUnavailableReason(const QString &id)
 
 QString engineName(const QString &id)
 {
-    if (id == kTesseract)
-        return QStringLiteral("Tesseract");
     if (id == kWindows)
         return QCoreApplication::translate("Ocr", "Windows OCR");
-    if (id == kPaddle)
-        return QStringLiteral("PaddleOCR");
-    return id;
+    return Plugins::engineName(id);
 }
 
 QString engineDescription(const QString &id)
@@ -113,11 +119,7 @@ QString engineDescription(const QString &id)
         return QCoreApplication::translate(
             "Ocr", "Built into Windows, nothing to download. Reads one language at a time: the first selected "
                    "language whose Windows OCR component is installed.");
-    // A plugin's: what it says of itself, once installed.
-    const QString plugin = enginePlugin(id);
-    if (const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(plugin, nullptr))
-        return info->description;
-    return QCoreApplication::translate("Ocr", "Comes as a plugin, installed when first used.");
+    return Plugins::engineDescription(id); // what its plugin says of itself, once installed
 }
 
 QString defaultEngine()
@@ -132,11 +134,18 @@ QString defaultEngine()
 
 QString enginePlugin(const QString &engine)
 {
-    if (engine == kPaddle)
-        return QStringLiteral("ocr-paddle");
-    if (engine == kTesseract)
+    // A plugin's engine goes by the plugin's id.
+    return engine.isEmpty() || engine == kWindows ? QString() : engine;
+}
+
+QString storedEngineId(const QString &id)
+{
+    // The ids of versions before the engines were plugins.
+    if (id == QLatin1String("paddle"))
+        return kPaddle;
+    if (id == QLatin1String("tesseract"))
         return QStringLiteral("ocr-tesseract");
-    return {};
+    return id;
 }
 
 namespace {
@@ -176,8 +185,9 @@ QStringList missingPlugins(const QString &engine, const QStringList &languages)
 QList<ModelFile> allModels()
 {
     QList<ModelFile> all;
-    for (const QString &engine : {kPaddle, kTesseract}) {
-        const QList<Plugins::ModelInfo> models = Plugins::engineModels(enginePlugin(engine));
+    const QStringList engines = Plugins::enginesFor(GP_OCR);
+    for (const QString &engine : engines) {
+        const QList<Plugins::ModelInfo> models = Plugins::engineModels(engine);
         for (const Plugins::ModelInfo &m : models)
             all << ModelStore::filesOf(m.id);
     }

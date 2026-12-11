@@ -1,6 +1,7 @@
 #include "PluginOcrEngine.h"
 
 #include "plugins/Engine.h"
+#include "plugins/EngineSettings.h"
 #include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
@@ -97,10 +98,11 @@ std::unique_ptr<OcrEngine> PluginOcrEngine::create(const QString &engine, const 
     const QByteArray pluginDir = plugin->directory().toUtf8();
     const QByteArray modelsDir = QDir(Plugins::folder()).absolutePath().toUtf8();
     const QByteArray codes = languages.join(QLatin1Char(',')).toUtf8();
+    const QByteArray options = Plugins::engineOptions(engine).toUtf8(); // its settings
     int code = GP_OK;
     char message[1024] = {};
-    gp_ocr *ocr = plugin->ocrOpen(pluginDir.constData(), modelsDir.constData(), codes.constData(), "", &code, message,
-                                  int(sizeof message));
+    gp_ocr *ocr = plugin->ocrOpen(pluginDir.constData(), modelsDir.constData(), codes.constData(), options.constData(),
+                                  &code, message, int(sizeof message));
     if (!ocr) {
         if (error)
             *error = QString::fromUtf8(message); // the plugin's, in the interface's language

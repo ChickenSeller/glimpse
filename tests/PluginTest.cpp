@@ -2,19 +2,26 @@
 // plugin in the plugins folder, exports it, removes it, finds the zip by
 // scanning its folder, installs it from there, checks every file, and
 // removes it again; also checks that damaged and foreign zips are refused.
+// Then the engines of the build: their categories, their languages, their
+// settings.
 //
 //   glimpse-plugin-test
 //
 // Uses the plugins folder of a tool (the system's data folder, see
 // SettingsStore::dataFolder()); only its own plugin, glimpse-test-plugin.
 
+#include "glimpse_plugin_settings.h"
 #include "plugins/Engine.h"
+#include "plugins/EngineSettings.h"
 #include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 
@@ -168,6 +175,59 @@ int main(int argc, char *argv[])
         Plugins::setLanguage(QStringLiteral("zh_CN"));
         const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(QStringLiteral("ocr-tesseract"), nullptr);
         check(info && info->description.startsWith(QStringLiteral("经典的开源引擎")), "and describes itself in it");
+    }
+
+    // Settings travel as key=value lines, the same both ways.
+    {
+        const Plugins::SettingValues values{{QStringLiteral("prompt"), QStringLiteral("Line one\nC:\\models\\a=b")},
+                                            {QStringLiteral("gpu_layers"), QStringLiteral("0")}};
+        const QString text = Plugins::formatSettings(values);
+        const gp::Settings read = gp::Settings::parse(text.toUtf8().constData());
+        check(Plugins::parseSettings(text) == values
+                  && QString::fromStdString(read.text("prompt")) == values.value(QStringLiteral("prompt"))
+                  && read.number("gpu_layers", 999) == 0,
+              "settings read back as they were written, by Glimpse and by a plugin");
+        gp::Settings written;
+        written.set("keep_spaces", true);
+        written.set("layout", "sparse\nx");
+        const Plugins::SettingValues back = Plugins::parseSettings(QString::fromStdString(written.format()));
+        check(back.value(QStringLiteral("keep_spaces")) == QLatin1String("true")
+                  && back.value(QStringLiteral("layout")) == QLatin1String("sparse\nx"),
+              "and what a plugin writes, Glimpse reads");
+    }
+
+    // The engines appear in their categories; their settings are their own.
+    if (Plugins::probeEngine(QStringLiteral("translate-llama"), nullptr)) {
+        const QStringList ocr = Plugins::enginesFor(GP_OCR);
+        const QStringList translation = Plugins::enginesFor(GP_TRANSLATE);
+        check(ocr.contains(QStringLiteral("ocr-paddle")) && ocr.contains(QStringLiteral("ocr-tesseract"))
+                  && !ocr.contains(QStringLiteral("translate-llama")) && translation.contains(QStringLiteral("translate-llama")),
+              "the engines are listed by the category they declare");
+        Plugins::setLanguage(QStringLiteral("zh_CN"));
+        const std::optional<Plugins::EngineInfo> llama = Plugins::probeEngine(QStringLiteral("translate-llama"), nullptr);
+        const QJsonArray items =
+            QJsonDocument::fromJson(llama ? llama->settingsForm.toUtf8() : QByteArray()).object().value(QStringLiteral("items")).toArray();
+        check(!items.isEmpty() && items.first().toObject().value(QStringLiteral("label")).toString() == QStringLiteral("提示词："),
+              "the local model describes its settings, in the language set");
+        const Plugins::SettingValues defaults = Plugins::settingDefaults(QStringLiteral("translate-llama"));
+        check(defaults.value(QStringLiteral("gpu_layers")) == QLatin1String("999")
+                  && defaults.value(QStringLiteral("context")) == QLatin1String("4096")
+                  && defaults.value(QStringLiteral("prompt")).contains(QLatin1String("{language}"))
+                  && Plugins::hasSetting(QStringLiteral("translate-llama"), QStringLiteral("prompt")),
+              "with defaults, groups and a prompt");
+        const std::optional<Plugins::EngineInfo> tesseract = Plugins::probeEngine(QStringLiteral("ocr-tesseract"), nullptr);
+        const std::optional<Plugins::EngineInfo> paddle = Plugins::probeEngine(QStringLiteral("ocr-paddle"), nullptr);
+        check(tesseract && tesseract->settingsWidget && tesseract->settingsForm.isEmpty() && paddle && !paddle->hasSettings(),
+              "Tesseract makes its settings window itself; PaddleOCR has none");
+        int choices = 0;
+        bool fileModel = false;
+        const QList<Plugins::ModelInfo> models = Plugins::engineModels(QStringLiteral("translate-llama"));
+        for (const Plugins::ModelInfo &m : models) {
+            choices += (m.flags & GP_MODEL_CHOICE) ? 1 : 0;
+            fileModel = fileModel || (m.id == QLatin1String("translate-llama-file") && m.files.isEmpty());
+        }
+        check(choices == models.size() && fileModel, "its models are a choice, a file of the user's among them");
+        Plugins::setLanguage(QStringLiteral("en"));
     }
     std::printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;

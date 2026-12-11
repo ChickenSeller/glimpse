@@ -33,9 +33,10 @@ public:
     // once the translation engine is ready.
     void translate();
     // The translation engine chosen in the window (Translate::engineIds()),
-    // and for the local engine its model (see LocalModel).
+    // and for an engine plugin with models to choose from, the model (see
+    // PluginTranslator::choices).
     QString translator() const;
-    QString localModel() const;
+    QString model() const;
     // Recognizes the text again with `engine`, which the window then shows
     // as chosen. A translation made is made again for the new text.
     void recognize(const QString &engine);

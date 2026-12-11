@@ -35,6 +35,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const gp::Text kTexts[] = {
+    {"Firefox translation (offline, light)", "Firefox 翻译（离线，轻量）", "Firefox 翻訳（オフライン、軽量）"},
     {"Firefox's offline translation engine: small models per language pair (35-70 MB each), fast on any computer.",
      "Firefox 的离线翻译引擎：每个语言对一个小模型（每个 35-70 MB），在任何电脑上都很快。",
      "Firefox のオフライン翻訳エンジンです。言語ペアごとの小さなモデル（各 35～70 MB）で、どのコンピューターでも高速です。"},
@@ -382,7 +383,7 @@ GP_EXPORT void gp_get_info(gp_info *info)
     info->api = GP_API_VERSION;
     info->capabilities = GP_TRANSLATE;
     info->ocr_output = GP_OCR_LINES;
-    info->name = "Firefox Translations";
+    info->name = tr("Firefox translation (offline, light)");
     info->description = tr("Firefox's offline translation engine: small models per language pair (35-70 MB each), "
                            "fast on any computer.");
     info->details = "Bergamot (mozilla/translations " GLIMPSE_BERGAMOT_COMMIT ")";

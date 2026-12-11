@@ -7,8 +7,6 @@
 #include "app/SettingsStore.h"
 #include "ocr/OcrEngine.h"
 #include "plugins/PluginCatalog.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
 
 #include <QApplication>
 #include <QFile>

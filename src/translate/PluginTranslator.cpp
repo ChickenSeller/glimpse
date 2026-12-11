@@ -2,6 +2,7 @@
 
 #include "ocr/ModelStore.h"
 #include "plugins/Engine.h"
+#include "plugins/EngineSettings.h"
 #include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
@@ -105,6 +106,60 @@ bool verify(const QStringList &ids, QString *error)
 
 namespace PluginTranslator {
 
+QStringList engines()
+{
+    return Plugins::enginesFor(GP_TRANSLATE);
+}
+
+bool isEngine(const QString &engine)
+{
+    return engine.contains(QLatin1Char('-')) && engines().contains(engine); // plugin ids have one
+}
+
+QList<Plugins::ModelInfo> choices(const QString &engine)
+{
+    QList<Plugins::ModelInfo> list;
+    const QList<Plugins::ModelInfo> models = Plugins::engineModels(engine);
+    for (const Plugins::ModelInfo &m : models) {
+        if (!(m.flags & GP_MODEL_CHOICE))
+            continue;
+        if (m.flags & GP_MODEL_DEFAULT)
+            list.prepend(m);
+        else
+            list << m;
+    }
+    return list;
+}
+
+QString defaultChoice(const QString &engine)
+{
+    const QList<Plugins::ModelInfo> all = choices(engine);
+    return all.isEmpty() ? QString() : all.first().id;
+}
+
+QString choiceName(const QString &engine, const QString &model)
+{
+    const QList<Plugins::ModelInfo> all = choices(engine);
+    for (const Plugins::ModelInfo &m : all) {
+        if (m.id == model)
+            return m.name;
+    }
+    return model;
+}
+
+bool takesPrompt(const QString &engine, const QString &model)
+{
+    if (!Plugins::hasSetting(engine, QStringLiteral("prompt")))
+        return false;
+    const QString chosen = model.isEmpty() ? defaultChoice(engine) : model;
+    const QList<Plugins::ModelInfo> models = Plugins::engineModels(engine);
+    for (const Plugins::ModelInfo &m : models) {
+        if (m.id == chosen)
+            return !(m.flags & GP_MODEL_OWN_PROMPT);
+    }
+    return true;
+}
+
 QString unavailableReason(const QString &engine)
 {
     if (Plugins::engineLibrary(engine).isEmpty())
@@ -135,8 +190,9 @@ QList<ModelFile> missingModels(const QString &engine, const Request &request, QS
     return ModelStore::missingFiles(missing);
 }
 
-QStringList translate(const QString &engine, const Request &request, QString *error, const QString &options)
+QStringList translate(const QString &engine, const Request &request, QString *error)
 {
+    const QString options = Plugins::engineOptions(engine); // its settings, as they are now
     State &state = stateOf(engine);
     std::lock_guard lock(state.mutex);
     Plugins::Engine *e = engineFor(engine, error);

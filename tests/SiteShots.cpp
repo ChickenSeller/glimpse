@@ -484,7 +484,7 @@ void shootOcr()
     const QString target = g_language == QLatin1String("zh_CN") ? QStringLiteral("zh-Hans") : g_language == QLatin1String("ja") ? QStringLiteral("ja") : QStringLiteral("en");
     AppSettings::setTranslateTarget(target);
     AppSettings::setTranslateEngine(QStringLiteral("google-free"));
-    OcrResultDialog dialog(crop(articleText()), QStringLiteral("paddle"), AppSettings::ocrLanguages());
+    OcrResultDialog dialog(crop(articleText()), QStringLiteral("ocr-paddle"), AppSettings::ocrLanguages());
     QImage translated;
     QObject::connect(&dialog, &OcrResultDialog::translateRequested, &dialog, [&dialog] { dialog.translate(); });
     QObject::connect(&dialog, &OcrResultDialog::translatedImageReady, &dialog, [&translated](const QImage &image) { translated = image; });

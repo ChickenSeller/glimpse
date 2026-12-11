@@ -62,6 +62,7 @@ Glimpse 检查自身更新时（启动时，或单击 **设置 > 常规 > 立即
 引擎插件是一个实现了统一 C 接口的动态库，接口定义和规范见源代码中的 [`plugin-api/glimpse_plugin.h`](https://github.com/ChickenSeller/glimpse/blob/master/plugin-api/glimpse_plugin.h)：
 
 - `plugin.json` 只写不加载插件也需要的信息：id、版本、类型、入口库（引擎）或所属引擎（模型），以及文件清单和校验和。
-- 其余信息由插件的导出函数 `gp_get_info()` 提供：接口版本、能力（文字识别、语言对翻译、语言模型对话）、名称、适用的系统和构建时的 Qt 版本。接口版本、系统不符，或 Qt 比 Glimpse 自带的新时，插件不会被使用，插件页会说明原因。
+- 其余信息由插件的导出函数 `gp_get_info()` 提供：接口版本、分类（文字识别、翻译）、名称、适用的系统和构建时的 Qt 版本。接口版本、系统不符，或 Qt 比 Glimpse 自带的新时，插件不会被使用，插件页会说明原因。
+- 安装的引擎插件按分类自动出现在文字识别或翻译的引擎列表中。有自己设置的引擎显示 **高级...** 按钮，设置窗口由插件用 JSON 描述（Glimpse 绘制），或由插件自己用 Qt Widgets 制作。
 - 与引擎有关的一切都由插件自己提供：界面文字及其各语言的翻译（Glimpse 通过 `gp_set_language()` 告诉插件当前界面语言）、模型清单（`gp_list_models()`：名称、版本、文件、下载地址和校验和），以及一次识别或翻译需要哪些模型（`gp_ocr_needs()`、`gp_translate_needs()`）。Glimpse 只知道引擎的 id。
-- 插件可以使用 Glimpse 自带的 Qt（Core、Gui）和 C++ 运行库，但须用相同的编译器构建；其他依赖放在插件自己的文件夹里。
+- 插件可以使用 Glimpse 自带的 Qt（Core、Gui、Widgets）和 C++ 运行库，但须用相同的编译器构建；其他依赖放在插件自己的文件夹里。

@@ -23,11 +23,21 @@ QMutex s_mutex; // the engines, the language and the probe cache
 QString s_language = QStringLiteral("en");
 QHash<QString, Plugins::Engine *> s_engines;
 
-Plugins::EngineInfo infoFrom(const gp_info &raw)
+// What a loaded entry says of itself, in the language it was told.
+Plugins::EngineInfo readInfo(QLibrary &library)
 {
+    const auto getInfo = reinterpret_cast<decltype(&gp_get_info)>(library.resolve("gp_get_info"));
+    gp_info raw{};
+    getInfo(&raw);
     const auto text = [](const char *s) { return s ? QString::fromUtf8(s) : QString(); };
-    return Plugins::EngineInfo{raw.api,       raw.capabilities, raw.ocr_output,     text(raw.name),
-                               text(raw.description), text(raw.details), text(raw.platform), text(raw.qt)};
+    Plugins::EngineInfo info{raw.api,       raw.capabilities, raw.ocr_output,     text(raw.name),
+                             text(raw.description), text(raw.details), text(raw.platform), text(raw.qt)};
+    if (info.api == GP_API_VERSION) { // the settings functions of this interface
+        if (const auto form = reinterpret_cast<decltype(&gp_settings_form)>(library.resolve("gp_settings_form")))
+            info.settingsForm = text(form());
+        info.settingsWidget = library.resolve("gp_settings_widget") && library.resolve("gp_settings_values");
+    }
+    return info;
 }
 
 QString loadError(const QLibrary &library)
@@ -46,9 +56,7 @@ void describe(QLibrary &library, const QString &engine, std::optional<Plugins::E
     }
     if (const auto setLanguage = reinterpret_cast<decltype(&gp_set_language)>(library.resolve("gp_set_language")))
         setLanguage(s_language.toUtf8().constData());
-    gp_info raw{};
-    getInfo(&raw);
-    *info = infoFrom(raw);
+    *info = readInfo(library);
     if (!Plugins::engineProblem(**info).isEmpty())
         return; // another interface: its models are not to be read
     const auto listModels = reinterpret_cast<decltype(&gp_list_models)>(library.resolve("gp_list_models"));
@@ -118,15 +126,74 @@ const Probed &probe(const QString &id)
 
 namespace Plugins {
 
+namespace {
+
+// Glimpse's own engines, offered before they are installed, and what each
+// will do.
+struct Known {
+    const char *id;
+    int capabilities;
+};
+const Known kKnown[] = {
+    {"ocr-paddle", GP_OCR},
+    {"ocr-tesseract", GP_OCR},
+#ifdef Q_OS_WIN // Firefox's engine needs Visual Studio to build: Windows only so far
+    {"translate-firefox", GP_TRANSLATE},
+#endif
+    {"translate-llama", GP_TRANSLATE},
+};
+
+// The engine plugins in `dir` (plugins/<id>/plugin.json).
+QStringList enginesIn(const QString &dir)
+{
+    QStringList ids;
+    const QStringList folders = QDir(dir).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QString &folder : folders) {
+        QFile file(QDir(dir).filePath(folder + QStringLiteral("/plugin.json")));
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const std::optional<Plugins::Manifest> m = Plugins::Manifest::fromJson(file.readAll(), nullptr);
+        if (m && m->kind == Plugins::Kind::Engine && m->id == folder)
+            ids << m->id;
+    }
+    return ids;
+}
+
+} // namespace
+
 QStringList engineIds()
 {
-    // Firefox's engine needs Visual Studio to build: Windows only so far.
-#ifdef Q_OS_WIN
-    return {QStringLiteral("ocr-paddle"), QStringLiteral("ocr-tesseract"), QStringLiteral("translate-firefox"),
-            QStringLiteral("translate-llama")};
-#else
-    return {QStringLiteral("ocr-paddle"), QStringLiteral("ocr-tesseract"), QStringLiteral("translate-llama")};
-#endif
+    QStringList ids;
+    for (const Known &known : kKnown)
+        ids << QString::fromLatin1(known.id);
+    QStringList others = enginesIn(folder());
+    others << enginesIn(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins")));
+    others.sort();
+    for (const QString &id : std::as_const(others)) {
+        if (!ids.contains(id))
+            ids << id;
+    }
+    return ids;
+}
+
+QStringList enginesFor(int capability)
+{
+    QStringList ids;
+    const QStringList all = engineIds();
+    for (const QString &id : all) {
+        int capabilities = 0;
+        if (const std::optional<EngineInfo> info = probeEngine(id, nullptr)) {
+            capabilities = info->capabilities;
+        } else {
+            for (const Known &known : kKnown) {
+                if (id == QLatin1String(known.id))
+                    capabilities = known.capabilities;
+            }
+        }
+        if (capabilities & capability)
+            ids << id;
+    }
+    return ids;
 }
 
 QString engineProductName(const QString &id)
@@ -142,6 +209,19 @@ QString engineProductName(const QString &id)
     return id;
 }
 
+QString engineName(const QString &id)
+{
+    const std::optional<EngineInfo> info = probeEngine(id, nullptr);
+    return info && !info->name.isEmpty() ? info->name : engineProductName(id);
+}
+
+QString engineDescription(const QString &id)
+{
+    if (const std::optional<EngineInfo> info = probeEngine(id, nullptr))
+        return info->description;
+    return tr("Comes as a plugin, installed when first used.");
+}
+
 void setLanguage(const QString &language)
 {
     QMutexLocker lock(&s_mutex);
@@ -150,10 +230,7 @@ void setLanguage(const QString &language)
     for (Engine *engine : std::as_const(s_engines)) {
         if (engine->setLanguage)
             engine->setLanguage(code.constData());
-        const auto getInfo = reinterpret_cast<decltype(&gp_get_info)>(engine->m_library.resolve("gp_get_info"));
-        gp_info raw{};
-        getInfo(&raw);
-        engine->m_info = infoFrom(raw);
+        engine->m_info = readInfo(engine->m_library);
     }
 }
 
@@ -292,6 +369,10 @@ bool Engine::load(const QString &path, QString *error)
     if (!ok) {
         *error = tr("The engine plugin lacks functions of what it says it can do.");
         return false;
+    }
+    if (m_info.settingsWidget) {
+        get(settingsWidget, "gp_settings_widget");
+        get(settingsValues, "gp_settings_values");
     }
     return true;
 }

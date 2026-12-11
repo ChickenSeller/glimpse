@@ -48,7 +48,9 @@ QStringList supportedLanguages();
 QString languageName(const QString &code);
 QStringList defaultLanguages();
 
-// Engines compiled into this build, best first ("paddle", "windows", "tesseract").
+// The engines here, best first: the engine plugins that recognize text
+// (installed, or Glimpse's own to install: "ocr-paddle", "ocr-tesseract"),
+// and Windows' own ("windows").
 QStringList engineIds();
 // Every engine Glimpse knows, available here or not (for showing them disabled).
 QStringList allEngineIds();
@@ -64,6 +66,8 @@ QString defaultEngine();
 QList<ModelFile> missingModels(const QString &engine, const QStringList &languages);
 // The engine plugin `engine` runs from; empty for one built in (Windows OCR).
 QString enginePlugin(const QString &engine);
+// The id an engine stored by an earlier version ("paddle") has now.
+QString storedEngineId(const QString &id);
 // The plugins `engine` needs for `languages` that are not installed: its
 // engine plugin, then the models'.
 QStringList missingPlugins(const QString &engine, const QStringList &languages);

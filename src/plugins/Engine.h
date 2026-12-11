@@ -26,6 +26,9 @@ struct EngineInfo {
     QString details;
     QString platform;
     QString qt;
+    QString settingsForm;        // gp_settings_form(): JSON; empty without
+    bool settingsWidget = false; // gp_settings_widget() and gp_settings_values()
+    bool hasSettings() const { return !settingsForm.isEmpty() || settingsWidget; }
 };
 
 // A model an engine plugin offers (gp_list_models()).
@@ -45,12 +48,22 @@ struct ModelInfo {
     QList<File> files;
 };
 
-// The engines Glimpse can use, by id: those of its features. Their
-// plugins say everything else.
+// The engines Glimpse knows, by id: Glimpse's own (offered for download
+// before they are installed), then any other engine plugin installed (or
+// in a build's plugins/). Their plugins say everything else.
 QStringList engineIds();
+// The engines of a category (GP_OCR, GP_TRANSLATE): what their plugins say
+// they can do, or for one of Glimpse's own not installed, what it will.
+QStringList enginesFor(int capability);
 // What an engine is called before its plugin is installed: the engine's
 // own name ("PaddleOCR"), which needs no translation.
 QString engineProductName(const QString &id);
+// The engine's name as its plugin gives it (in the interface's language),
+// else its product name.
+QString engineName(const QString &id);
+// The engine's description as its plugin gives it, else a note that it
+// comes as a plugin.
+QString engineDescription(const QString &id);
 
 // The language the plugins speak (Glimpse's interface language: "en",
 // "zh_CN", "ja"); told to every engine loaded, now and later.
@@ -104,6 +117,8 @@ public:
     decltype(&gp_translator_open) translatorOpen = nullptr;
     decltype(&gp_translate) translate = nullptr;
     decltype(&gp_translator_close) translatorClose = nullptr;
+    decltype(&gp_settings_widget) settingsWidget = nullptr; // optional
+    decltype(&gp_settings_values) settingsValues = nullptr;
 
 private:
     friend void Plugins::setLanguage(const QString &language);

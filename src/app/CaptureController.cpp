@@ -26,8 +26,7 @@
 #include "ocr/ModelStore.h"
 #include "ocr/OcrResultDialog.h"
 #include "settings/SettingsDialog.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
+#include "translate/PluginTranslator.h"
 #include "translate/Translator.h"
 #include "plugins/PluginCatalog.h"
 #include "update/Updater.h"
@@ -754,7 +753,7 @@ void CaptureController::showOcrResult(const QImage &image)
         return;
     auto *dialog = new OcrResultDialog(image, engine, languages);
     connect(dialog, &OcrResultDialog::translateRequested, this, [this, dialog] {
-        if (prepareTranslation(dialog->translator(), dialog->localModel()))
+        if (prepareTranslation(dialog->translator()))
             dialog->translate();
     });
     connect(dialog, &OcrResultDialog::recognizeRequested, this, [dialog](const QString &engine) {
@@ -771,37 +770,19 @@ void CaptureController::showOcrResult(const QImage &image)
     dialog->activateWindow();
 }
 
-bool CaptureController::prepareTranslation(const QString &translator, const QString &localModel)
+bool CaptureController::prepareTranslation(const QString &translator)
 {
     const QString title = tr("Translate");
+    if (Translate::isPlugin(translator)) {
+        // An engine plugin: it must be there; the models a text needs are
+        // fetched when the text is known (see Translate::translate).
+        return PluginTranslator::unavailableReason(translator).isEmpty()
+               || PluginCatalog::obtain({translator}, title,
+                                        tr("%1 needs its engine plugin first.").arg(Translate::engineName(translator)),
+                                        nullptr);
+    }
     // Without a key every engine fails; offer the settings instead.
-    if (translator == QLatin1String("firefox")) {
-        // Language files are fetched when the text is known (see Translate::translate).
-        if (!FirefoxTranslation::unavailableReason().isEmpty()
-            && !PluginCatalog::obtain({FirefoxTranslation::engineId()}, title,
-                                      tr("Firefox translation needs its engine plugin first."), nullptr))
-            return false;
-    } else if (translator == QLatin1String("local")) {
-        // The local model: the runtime must be there, and the model downloaded or chosen.
-        if (!LocalModel::unavailableReason().isEmpty()
-            && !PluginCatalog::obtain({LocalModel::engineId()}, title,
-                                      tr("Local translation needs its engine plugin first (llama.cpp)."), nullptr))
-            return false;
-        if (const std::optional<LocalModel::Preset> missing = LocalModel::missingPreset(localModel)) {
-            if (!PluginCatalog::obtain({missing->file.plugin}, title,
-                                    tr("Local translation needs its model first: %1. It is stored on this computer "
-                                       "and used offline from then on.")
-                                        .arg(missing->name),
-                                    nullptr))
-                return false;
-        } else if (!QFileInfo::exists(LocalModel::modelPath(localModel))) {
-            const auto answer = QMessageBox::question(
-                nullptr, title, tr("The chosen GGUF model file does not exist. Open Settings > Translation to choose one?"));
-            if (answer == QMessageBox::Yes)
-                showSettings();
-            return false;
-        }
-    } else if (!Translate::isConfigured(translator)) {
+    if (!Translate::isConfigured(translator)) {
         const auto answer = QMessageBox::question(
             nullptr, title,
             translator == QLatin1String("openai")

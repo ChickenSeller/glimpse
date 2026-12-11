@@ -11,9 +11,15 @@ class QObject;
 // the settings like the OCR engine.
 namespace Translate {
 
-// "google-free" (no key), "index" (Bilibili, no key), "firefox" (Bergamot, offline), "local" (llama.cpp,
-// offline), "deepl", "google", "microsoft", "claude", "openai" (any OpenAI-compatible API).
+// The engine plugins that translate, by their ids ("translate-firefox",
+// "translate-llama", any other installed), and the online services:
+// "google-free" (no key), "index" (Bilibili, no key), "deepl", "google",
+// "microsoft", "claude", "openai" (any OpenAI-compatible API).
 QStringList engineIds();
+// Whether `engine` is an engine plugin's (see PluginTranslator).
+bool isPlugin(const QString &engine);
+// The id an engine stored by an earlier version ("local") has now.
+QString storedEngineId(const QString &id);
 QString engineName(const QString &id);
 // One or two sentences on quality, cost and what the key is, for the settings page.
 QString engineDescription(const QString &id);
@@ -28,8 +34,9 @@ bool takesKey(const QString &engine);
 bool isConfigured(const QString &engine);
 
 // The language-model engines take a prompt the user can change: "claude",
-// "openai" and "local" (for general models; see LocalModel::hasOwnPrompt).
-// {language} in it stands for the target language.
+// "openai", and an engine plugin with the setting "prompt" (for its general
+// models; see PluginTranslator::takesPrompt). {language} in it stands for
+// the target language.
 bool takesPrompt(const QString &engine);
 QString defaultPrompt(const QString &engine);
 // The prompt the settings give the engine: the user's or the default.
@@ -48,11 +55,12 @@ QString defaultTarget();
 // Translates `texts` (one entry per paragraph; the source language is detected)
 // into `target` with `engine`, using the key stored in the settings. `done` is
 // called on `context`'s thread with one translation per text, or with an error
-// message. Nothing is called if `context` is destroyed first. `localModel`
-// picks the local engine's model (see LocalModel; empty: the settings' one);
-// `prompt` replaces the settings' prompt of an engine that takes one.
+// message. Nothing is called if `context` is destroyed first. `model` picks
+// an engine plugin's model (see PluginTranslator::choices; empty: the
+// settings' one); `prompt` replaces the settings' prompt of an engine that
+// takes one.
 using Callback = std::function<void(const QStringList &translations, const QString &error)>;
 void translate(const QString &engine, const QStringList &texts, const QString &target, QObject *context,
-               Callback done, const QString &localModel = QString(), const QString &prompt = QString());
+               Callback done, const QString &model = QString(), const QString &prompt = QString());
 
 } // namespace Translate

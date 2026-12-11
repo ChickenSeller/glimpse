@@ -6,7 +6,8 @@
 #include <QCoreApplication>
 #include <QDir>
 
-#include "translate/LocalModel.h"
+#include "plugins/EngineSettings.h"
+#include "translate/PluginTranslator.h"
 #include "translate/Translator.h"
 #include <QStandardPaths>
 
@@ -426,9 +427,41 @@ QString recordFolder(const QString &base)
     return QDir(base).filePath(QStringLiteral("Recordings"));
 }
 
+namespace {
+
+// The local model's settings of versions before it was a plugin become the
+// plugin's: its model, its file, its prompt.
+void adoptLocalModelSettings()
+{
+    QSettings settings = SettingsStore::open();
+    if (!settings.contains(QStringLiteral("translate/localModel")) && !settings.contains(QStringLiteral("translate/localModelFile"))
+        && !settings.contains(QStringLiteral("translate/prompts/local")))
+        return;
+    const QString engine = QStringLiteral("translate-llama");
+    const QString model = settings.value(QStringLiteral("translate/localModel")).toString();
+    if (!model.isEmpty())
+        settings.setValue(QStringLiteral("translate/models/") + engine,
+                          engine + QLatin1Char('-') + (model == QLatin1String("custom") ? QStringLiteral("file") : model));
+    Plugins::SettingValues values = Plugins::storedSettings(engine);
+    const QString file = settings.value(QStringLiteral("translate/localModelFile")).toString();
+    if (!file.isEmpty())
+        values.insert(QStringLiteral("model_file"), file);
+    const QString prompt = settings.value(QStringLiteral("translate/prompts/local")).toString();
+    if (!prompt.trimmed().isEmpty())
+        values.insert(QStringLiteral("prompt"), prompt);
+    Plugins::storeSettings(engine, values);
+    settings.remove(QStringLiteral("translate/localModel"));
+    settings.remove(QStringLiteral("translate/localModelFile"));
+    settings.remove(QStringLiteral("translate/prompts/local"));
+}
+
+} // namespace
+
 QString translateEngine()
 {
-    return SettingsStore::open().value(QStringLiteral("translate/engine"), Translate::defaultEngine()).toString();
+    adoptLocalModelSettings();
+    const QString engine = SettingsStore::open().value(QStringLiteral("translate/engine")).toString();
+    return engine.isEmpty() ? Translate::defaultEngine() : Translate::storedEngineId(engine);
 }
 
 void setTranslateEngine(const QString &engine)
@@ -460,24 +493,16 @@ void setTranslateKey(const QString &engine, const QString &key)
         SettingsStore::open().setValue(QStringLiteral("translate/keys/") + engine, key);
 }
 
-QString localModel()
+QString translateModel(const QString &engine)
 {
-    return SettingsStore::open().value(QStringLiteral("translate/localModel"), LocalModel::defaultPreset()).toString();
+    adoptLocalModelSettings();
+    const QString model = SettingsStore::open().value(QStringLiteral("translate/models/") + engine).toString();
+    return model.isEmpty() ? PluginTranslator::defaultChoice(engine) : model;
 }
 
-void setLocalModel(const QString &model)
+void setTranslateModel(const QString &engine, const QString &model)
 {
-    SettingsStore::open().setValue(QStringLiteral("translate/localModel"), model);
-}
-
-QString localModelFile()
-{
-    return SettingsStore::open().value(QStringLiteral("translate/localModelFile")).toString();
-}
-
-void setLocalModelFile(const QString &path)
-{
-    SettingsStore::open().setValue(QStringLiteral("translate/localModelFile"), path);
+    SettingsStore::open().setValue(QStringLiteral("translate/models/") + engine, model);
 }
 
 QString microsoftTranslatorRegion()
@@ -536,7 +561,7 @@ void setCaptureDelay(int seconds)
 QString ocrEngine()
 {
     // A stored engine may be missing from this build; fall back to the default.
-    const QString engine = SettingsStore::open().value(QStringLiteral("ocr/engine")).toString();
+    const QString engine = Ocr::storedEngineId(SettingsStore::open().value(QStringLiteral("ocr/engine")).toString());
     return Ocr::engineIds().contains(engine) ? engine : Ocr::defaultEngine();
 }
 

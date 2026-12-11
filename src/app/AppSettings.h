@@ -125,11 +125,10 @@ QString translateTarget();
 void setTranslateTarget(const QString &target);
 QString translateKey(const QString &engine);
 void setTranslateKey(const QString &engine, const QString &key);
-// Local translation: a LocalModel preset id or "custom" (then the file).
-QString localModel();
-void setLocalModel(const QString &model);
-QString localModelFile();
-void setLocalModelFile(const QString &path);
+// The model chosen for an engine plugin that offers a choice (see
+// PluginTranslator::choices); its default when none is.
+QString translateModel(const QString &engine);
+void setTranslateModel(const QString &engine, const QString &model);
 QString microsoftTranslatorRegion();
 void setMicrosoftTranslatorRegion(const QString &region);
 // The OpenAI-compatible engine: the API's base address ("https://.../v1")

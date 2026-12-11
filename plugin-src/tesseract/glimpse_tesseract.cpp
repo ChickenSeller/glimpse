@@ -2,19 +2,26 @@
 // (plugin-api/glimpse_plugin.h), with the "fast" trained models of
 // tessdata_fast. Each language is a model plugin of its own,
 // ocr-tesseract-<traineddata>, a folder with <traineddata>.traineddata.
-// Uses Glimpse's Qt (images).
+// Uses Glimpse's Qt (images, and Qt Widgets for its settings: a widget of
+// its own, see gp_settings_widget()).
 
 #include "glimpse_plugin.h"
+#include "glimpse_plugin_settings.h"
 #include "glimpse_plugin_text.h"
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
+#include <QFormLayout>
 #include <QImage>
+#include <QLabel>
 #include <QPainter>
 #include <QStringList>
 
 #include <tesseract/baseapi.h>
 #include <tesseract/resultiterator.h>
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -36,7 +43,30 @@ const gp::Text kTexts[] = {
     {"Tesseract could not load its language data (%1).", "Tesseract 无法加载语言数据（%1）。",
      "Tesseract が言語データ（%1）を読み込めませんでした。"},
     {"Tesseract failed to recognize the image.", "Tesseract 识别图像失败。", "Tesseract は画像を認識できませんでした。"},
+    {"How Tesseract finds the text in the image. Automatic suits most screenshots; the others help when it "
+     "misses or mixes up text.",
+     "Tesseract 如何在图像中寻找文字。大多数截图用「自动」即可；文字漏识或顺序错乱时可以试试其他选项。",
+     "Tesseract が画像の中で文字を探す方法です。ほとんどのスクリーンショットは「自動」で十分です。文字の取りこぼしや順序の乱れがあるときはほかの方法を試してください。"},
+    {"Page layout:", "页面布局：", "ページ レイアウト："},
+    {"Automatic", "自动", "自動"},
+    {"One column of text", "单栏文字", "1 段組みの文字"},
+    {"One block of text", "一整块文字", "1 つのまとまった文字"},
+    {"Scattered text (finds the most, in no order)", "零散文字（尽量多找，不分顺序）", "散在する文字（できるだけ多く、順不同）"},
+    {"Keep the spaces between words (tables, code)", "保留单词之间的空格（表格、代码）", "単語間のスペースを保持する（表、コード）"},
     {nullptr, nullptr, nullptr},
+};
+
+// The page layouts offered (Tesseract's page segmentation modes).
+struct Layout {
+    const char *value;
+    const char *text;
+    tesseract::PageSegMode mode;
+};
+const Layout kLayouts[] = {
+    {"auto", "Automatic", tesseract::PSM_AUTO},
+    {"column", "One column of text", tesseract::PSM_SINGLE_COLUMN},
+    {"block", "One block of text", tesseract::PSM_SINGLE_BLOCK},
+    {"sparse", "Scattered text (finds the most, in no order)", tesseract::PSM_SPARSE_TEXT},
 };
 
 // Glimpse's language codes, Tesseract's names for them, and their own names.
@@ -149,8 +179,8 @@ GP_EXPORT int gp_ocr_needs(const char *languages, gp_id_fn need, void *context, 
     return GP_OK;
 }
 
-GP_EXPORT gp_ocr *gp_ocr_open(const char *, const char *models_dir, const char *languages, const char *, int *code,
-                              char *err, int err_size)
+GP_EXPORT gp_ocr *gp_ocr_open(const char *, const char *models_dir, const char *languages, const char *options,
+                              int *code, char *err, int err_size)
 {
     // Tesseract reads <data path><language>.traineddata for each language of
     // "a+b": with the models' folder as the data path, each language is named
@@ -169,7 +199,16 @@ GP_EXPORT gp_ocr *gp_ocr_open(const char *, const char *models_dir, const char *
                      .arg(QString::fromLocal8Bit(language)));
         return nullptr;
     }
-    ocr->api.SetPageSegMode(tesseract::PSM_AUTO);
+    // The settings (gp_settings_widget()).
+    const gp::Settings settings = gp::Settings::parse(options);
+    tesseract::PageSegMode mode = tesseract::PSM_AUTO;
+    for (const Layout &layout : kLayouts) {
+        if (settings.text("layout") == layout.value)
+            mode = layout.mode;
+    }
+    ocr->api.SetPageSegMode(mode);
+    if (settings.check("keep_spaces", false))
+        ocr->api.SetVariable("preserve_interword_spaces", "1");
     *code = GP_OK;
     return ocr.release();
 }
@@ -205,6 +244,46 @@ GP_EXPORT int gp_ocr_recognize(gp_ocr *ocr, const gp_image *image, gp_region_fn 
                it->IsAtBeginningOf(tesseract::RIL_BLOCK) ? GP_BLOCK_START : 0);
     } while (it->Next(level));
     return GP_OK;
+}
+
+// The settings window's content, a widget of the plugin's own (it might as
+// well be described as a form: see gp_settings_form() in the llama plugin).
+GP_EXPORT void *gp_settings_widget(void *parent, const char *values)
+{
+    const gp::Settings settings = gp::Settings::parse(values);
+    auto *widget = new QWidget(static_cast<QWidget *>(parent));
+    auto *form = new QFormLayout(widget);
+    form->setContentsMargins(0, 0, 0, 0);
+    auto *layout = new QComboBox(widget);
+    layout->setObjectName(QStringLiteral("layout"));
+    for (const Layout &l : kLayouts)
+        layout->addItem(QString::fromUtf8(gp::tr(kTexts, l.text)), QString::fromLatin1(l.value));
+    layout->setCurrentIndex(std::max(0, layout->findData(QString::fromStdString(settings.text("layout", "auto")))));
+    form->addRow(QString::fromUtf8(gp::tr(kTexts, "Page layout:")), layout);
+    auto *note = new QLabel(QString::fromUtf8(gp::tr(kTexts, "How Tesseract finds the text in the image. Automatic suits "
+                                                             "most screenshots; the others help when it misses or "
+                                                             "mixes up text.")),
+                            widget);
+    note->setWordWrap(true);
+    note->setEnabled(false);
+    form->addRow(QString(), note);
+    auto *spaces = new QCheckBox(QString::fromUtf8(gp::tr(kTexts, "Keep the spaces between words (tables, code)")), widget);
+    spaces->setObjectName(QStringLiteral("keep_spaces"));
+    spaces->setChecked(settings.check("keep_spaces", false));
+    form->addRow(spaces);
+    widget->setMinimumWidth(420);
+    return widget;
+}
+
+GP_EXPORT void gp_settings_values(void *widget, gp_string_fn values, void *context)
+{
+    const auto *content = static_cast<QWidget *>(widget);
+    gp::Settings settings;
+    if (const auto *layout = content->findChild<QComboBox *>(QStringLiteral("layout")))
+        settings.set("layout", layout->currentData().toString().toStdString());
+    if (const auto *spaces = content->findChild<QCheckBox *>(QStringLiteral("keep_spaces")))
+        settings.set("keep_spaces", spaces->isChecked());
+    values(context, settings.format().c_str());
 }
 
 GP_EXPORT void gp_ocr_close(gp_ocr *ocr)

@@ -46,7 +46,18 @@ A language model run on this computer by llama.cpp: on the graphics card through
 | Index-Translate 9B | 5.8 GB | By Bilibili; wants a graphics card |
 | Qwen3 4B | 2.5 GB | A general model; takes a custom prompt |
 
-The chosen model is downloaded the first time. **Other GGUF model file...** uses a GGUF model you have downloaded yourself.
+The chosen model is downloaded the first time. **Other GGUF model file** uses a GGUF model you have downloaded yourself, chosen in **Advanced...**.
+
+**Advanced...** beside the engine sets:
+
+| Setting | Meaning |
+| --- | --- |
+| Prompt | The prompt of general models such as Qwen3; see below |
+| GGUF file | The model file used when **Other GGUF model file** is chosen |
+| Layers on the GPU | 999 by default (as many as the graphics card takes); 0 uses the CPU only |
+| Context length | 4096 tokens by default; more for very long paragraphs, at the cost of memory |
+
+Translation engine plugins, third-party ones you install included, appear in the list of engines by themselves; each with settings of its own has an **Advanced...** button, whose window the plugin designs.
 
 The model is loaded for translating and stays in memory (or video memory) for 5 minutes, so translating again meanwhile does not load it again.
 
@@ -87,7 +98,7 @@ A custom GGUF file whose name contains `hy-mt`, `hunyuan-mt` or `index-translate
 
 ### The default prompt
 
-Change it in **Default prompt** in **Settings > Translation**; **Default Prompt** puts it back. `{language}` stands for the target language and is replaced by its name. Without `{language}` in the prompt, Glimpse names the target language at its end.
+Change it in **Default prompt** in **Settings > Translation**; **Default Prompt** puts it back. The local model's prompt is in its **Advanced...** window. `{language}` stands for the target language and is replaced by its name. Without `{language}` in the prompt, Glimpse names the target language at its end.
 
 The default prompt is:
 

@@ -12,8 +12,8 @@
 #include "plugins/PluginsPage.h"
 #include "record/ScreenRecorder.h"
 #include "record/SystemAudioCapture.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
+#include "plugins/EngineSettings.h"
+#include "translate/PluginTranslator.h"
 #include "translate/Translator.h"
 #include "update/Updater.h"
 #include "update/UsageStats.h"
@@ -241,8 +241,10 @@ SettingsDialog::SettingsDialog(QWidget *parent)
     for (const QString &engine : translators) {
         ui->translateEngineCombo->addItem(Translate::engineName(engine), engine);
         m_translateKeys.insert(engine, AppSettings::translateKey(engine));
-        if (Translate::takesPrompt(engine))
+        if (Translate::takesPrompt(engine) && !Translate::isPlugin(engine)) // a plugin's is among its settings
             m_translatePrompts.insert(engine, AppSettings::translatePrompt(engine));
+        if (!PluginTranslator::choices(engine).isEmpty())
+            m_translateModels.insert(engine, AppSettings::translateModel(engine));
     }
     ui->translateUrlEdit->setText(AppSettings::openAiUrl());
     ui->translateModelNameEdit->setText(AppSettings::openAiModel());
@@ -265,28 +267,20 @@ SettingsDialog::SettingsDialog(QWidget *parent)
         ui->translateTargetCombo->addItem(Translate::languageName(code), code);
     ui->translateTargetCombo->setCurrentIndex(std::max(0, ui->translateTargetCombo->findData(AppSettings::translateTarget())));
     ui->translateRegionEdit->setText(AppSettings::microsoftTranslatorRegion());
-    const QList<LocalModel::Preset> models = LocalModel::presets();
-    for (const LocalModel::Preset &model : models)
-        ui->translateModelCombo->addItem(model.name, model.id);
-    ui->translateModelCombo->addItem(tr("Other GGUF model file..."), QString::fromLatin1(LocalModel::kCustom));
-    ui->translateModelCombo->setCurrentIndex(std::max(0, ui->translateModelCombo->findData(AppSettings::localModel())));
-    ui->translateModelFileEdit->setText(QDir::toNativeSeparators(AppSettings::localModelFile()));
+    // The model of an engine plugin with models to choose from, kept per
+    // engine until Apply.
     connect(ui->translateModelCombo, &QComboBox::currentIndexChanged, this, [this] {
-        showTranslateEngine();
+        if (m_showingModels)
+            return;
+        m_translateModels.insert(m_translateKeyEngine, ui->translateModelCombo->currentData().toString());
         setModified(true);
     });
-    connect(ui->translateModelFileEdit, &QLineEdit::textEdited, this, [this] {
-        showTranslateEngine(); // a translation model's file takes no prompt
-        setModified(true);
+    // An engine's own settings, in its own window; kept when it closes with OK.
+    connect(ui->translateAdvancedButton, &QPushButton::clicked, this, [this] {
+        Plugins::editSettings(m_translateKeyEngine, this);
     });
-    connect(ui->translateModelFileButton, &QPushButton::clicked, this, [this] {
-        const QString file = QFileDialog::getOpenFileName(this, tr("Choose a GGUF Model"), ui->translateModelFileEdit->text(),
-                                                          tr("GGUF models (*.gguf)"));
-        if (!file.isEmpty()) {
-            ui->translateModelFileEdit->setText(QDir::toNativeSeparators(file));
-            showTranslateEngine();
-            setModified(true);
-        }
+    connect(ui->ocrAdvancedButton, &QPushButton::clicked, this, [this] {
+        Plugins::editSettings(ui->ocrEngineCombo->currentData().toString(), this);
     });
     ui->translateEngineCombo->setCurrentIndex(std::max(0, ui->translateEngineCombo->findData(AppSettings::translateEngine())));
     showTranslateEngine();
@@ -408,8 +402,8 @@ bool SettingsDialog::apply()
     AppSettings::setOpenAiModel(ui->translateModelNameEdit->text().trimmed());
     for (auto it = m_translatePrompts.cbegin(); it != m_translatePrompts.cend(); ++it)
         AppSettings::setTranslatePrompt(it.key(), it.value());
-    AppSettings::setLocalModel(ui->translateModelCombo->currentData().toString());
-    AppSettings::setLocalModelFile(QDir::fromNativeSeparators(ui->translateModelFileEdit->text().trimmed()));
+    for (auto it = m_translateModels.cbegin(); it != m_translateModels.cend(); ++it)
+        AppSettings::setTranslateModel(it.key(), it.value());
     if (Updater::isSupported())
         Updater::setMode(Updater::Mode(ui->updateModeCombo->currentData().toInt()));
     ModelStore::setSourceOrder(ModelStore::SourceOrder(ui->downloadOrderCombo->currentIndex()));
@@ -527,8 +521,9 @@ void SettingsDialog::showTranslateEngine()
     const bool microsoft = m_translateKeyEngine == QLatin1String("microsoft");
     ui->translateRegionLabel->setVisible(microsoft);
     ui->translateRegionEdit->setVisible(microsoft);
-    const bool local = m_translateKeyEngine == QLatin1String("local");
+    const bool plugin = Translate::isPlugin(m_translateKeyEngine);
     const bool keyed = Translate::takesKey(m_translateKeyEngine);
+    ui->translateAdvancedButton->setVisible(Plugins::hasSettings(m_translateKeyEngine));
     ui->translateKeyLabel->setVisible(keyed);
     ui->translateKeyEdit->setVisible(keyed);
     const bool openAi = m_translateKeyEngine == QLatin1String("openai");
@@ -539,41 +534,37 @@ void SettingsDialog::showTranslateEngine()
     ui->translateModelNameLabel->setVisible(openAi);
     ui->translateModelNameEdit->setVisible(openAi);
 
-    // The prompt of a language model; a local model made for translation
-    // keeps its documented one.
-    const bool prompted = Translate::takesPrompt(m_translateKeyEngine);
+    // The prompt of an online language model (an engine plugin's is among
+    // its own settings).
+    const bool prompted = Translate::takesPrompt(m_translateKeyEngine) && !plugin;
     ui->translatePromptLabel->setVisible(prompted);
     ui->translatePromptEdit->setVisible(prompted);
     ui->translatePromptNote->setVisible(prompted);
     ui->translatePromptResetButton->setVisible(prompted);
     if (prompted) {
-        const QString modelFile = ui->translateModelCombo->currentData().toString() == QLatin1String(LocalModel::kCustom)
-                                      ? ui->translateModelFileEdit->text()
-                                      : LocalModel::modelPath(ui->translateModelCombo->currentData().toString());
-        const bool fixed = local && LocalModel::hasOwnPrompt(modelFile);
         const QString stored = m_translatePrompts.value(m_translateKeyEngine);
         m_showingPrompt = true;
         ui->translatePromptEdit->setPlainText(stored.isEmpty() ? Translate::defaultPrompt(m_translateKeyEngine) : stored);
         m_showingPrompt = false;
-        ui->translatePromptEdit->setEnabled(!fixed);
-        ui->translatePromptResetButton->setEnabled(!fixed);
-        QString note = fixed ? tr("Translation models use their built-in prompt.")
-                             : tr("{language} stands for the target language. The translation window starts with "
-                                  "this prompt and can change it for its own translations.");
-        if (!fixed && m_translateKeyEngine == QLatin1String("claude"))
+        QString note = tr("{language} stands for the target language. The translation window starts with "
+                          "this prompt and can change it for its own translations.");
+        if (m_translateKeyEngine == QLatin1String("claude"))
             note += QLatin1Char(' ') + tr("Glimpse adds the reply format (a JSON array of the paragraphs).");
         ui->translatePromptNote->setText(note);
     }
-    const bool firefox = m_translateKeyEngine == QLatin1String("firefox");
-    ui->translateKeyNote->setVisible(!local && !firefox); // about sending text and storing keys
-    ui->translateModelLabel->setVisible(local);
-    ui->translateModelCombo->setVisible(local);
-    const bool custom = local && ui->translateModelCombo->currentData().toString() == QLatin1String(LocalModel::kCustom);
-    ui->translateModelFileLabel->setVisible(custom);
-    ui->translateModelFileEdit->setVisible(custom);
-    ui->translateModelFileButton->setVisible(custom);
-    if (local || firefox) {
-        const QString reason = local ? LocalModel::unavailableReason() : FirefoxTranslation::unavailableReason();
+    ui->translateKeyNote->setVisible(!plugin); // about sending text and storing keys
+    const QList<Plugins::ModelInfo> models = PluginTranslator::choices(m_translateKeyEngine);
+    ui->translateModelLabel->setVisible(!models.isEmpty());
+    ui->translateModelCombo->setVisible(!models.isEmpty());
+    m_showingModels = true;
+    ui->translateModelCombo->clear();
+    for (const Plugins::ModelInfo &model : models)
+        ui->translateModelCombo->addItem(model.name, model.id);
+    ui->translateModelCombo->setCurrentIndex(
+        std::max(0, ui->translateModelCombo->findData(m_translateModels.value(m_translateKeyEngine))));
+    m_showingModels = false;
+    if (plugin) {
+        const QString reason = PluginTranslator::unavailableReason(m_translateKeyEngine);
         if (!reason.isEmpty())
             ui->translateEngineNote->setText(ui->translateEngineNote->text() + QLatin1Char(' ') + reason);
     }
@@ -582,6 +573,7 @@ void SettingsDialog::showTranslateEngine()
 void SettingsDialog::updateOcrEngineNote()
 {
     const QString engine = ui->ocrEngineCombo->currentData().toString();
+    ui->ocrAdvancedButton->setVisible(Plugins::hasSettings(engine));
     const QString reason = Ocr::engineUnavailableReason(engine);
     ui->ocrEngineNote->setText(reason.isEmpty() ? Ocr::engineDescription(engine)
                                                 : Ocr::engineDescription(engine) + QLatin1Char(' ') + reason);

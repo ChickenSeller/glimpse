@@ -233,11 +233,6 @@
         <translation>自分でスクロール(&amp;S)</translation>
     </message>
     <message>
-        <location line="+31"/>
-        <source>Local translation needs its model first: %1. It is stored on this computer and used offline from then on.</source>
-        <translation>ローカル翻訳には先にモデルが必要です：%1。このコンピューターに保存され、以後はオフラインで使えます。</translation>
-    </message>
-    <message>
         <location line="-506"/>
         <source>Close All Pins</source>
         <translation>すべてのピン留めを閉じる</translation>
@@ -417,11 +412,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>翻訳</translation>
     </message>
     <message>
-        <location line="+25"/>
-        <source>The chosen GGUF model file does not exist. Open Settings &gt; Translation to choose one?</source>
-        <translation>選択した GGUF モデル ファイルが存在しません。「設定 &gt; 翻訳」を開いて選び直しますか？</translation>
-    </message>
-    <message>
         <location line="+9"/>
         <source>The OpenAI-compatible API needs its address and model. Open Settings &gt; Translation to enter them?</source>
         <translation>OpenAI 互換 API にはアドレスとモデル名が必要です。「設定 &gt; 翻訳」を開いて入力しますか？</translation>
@@ -436,12 +426,8 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>%1 を使うには、先にプラグインのインストールが必要です。</translation>
     </message>
     <message>
-        <source>Firefox translation needs its engine plugin first.</source>
-        <translation>Firefox 翻訳を使うには、先にエンジンプラグインのインストールが必要です。</translation>
-    </message>
-    <message>
-        <source>Local translation needs its engine plugin first (llama.cpp).</source>
-        <translation>ローカル翻訳を使うには、先にエンジンプラグイン（llama.cpp）のインストールが必要です。</translation>
+        <source>%1 needs its engine plugin first.</source>
+        <translation>%1 を使うには、先にエンジン プラグインが必要です。</translation>
     </message>
 </context>
 <context>
@@ -1080,10 +1066,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>The engine plugin %1 does not recognize text.</source>
         <translation>エンジンプラグイン %1 は文字認識に対応していません。</translation>
     </message>
-    <message>
-        <source>Comes as a plugin, installed when first used.</source>
-        <translation>プラグインとして提供され、初めて使うときにインストールします。</translation>
-    </message>
 </context>
 <context>
     <name>OcrResultDialog</name>
@@ -1192,11 +1174,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>既定に戻す(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/ocr/OcrResultDialog.cpp" line="-186"/>
-        <source>Local: %1</source>
-        <translation>ローカル：%1</translation>
-    </message>
-    <message>
         <location line="+51"/>
         <source>The prompt was changed for this window</source>
         <translation>このウィンドウ用にプロンプトを変更しています</translation>
@@ -1235,6 +1212,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+20"/>
         <source>Keep one line per recognized paragraph in the text, then translate it again to paint the translation over the capture.</source>
         <translation>認識した段落ごとに 1 行のままにして翻訳し直すと、訳文をキャプチャに描き込めます。</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
     </message>
 </context>
 <context>
@@ -1714,6 +1695,11 @@ Esc でキャンセル</translation>
 <context>
     <name>SettingsDialog</name>
     <message>
+        <location line="+10"/>
+        <source>Standard videos keep one color for every 2×2 pixels, which smears thin colored lines such as charts and highlighted code. High keeps every pixel&apos;s color in a video twice the size (about three times the file size). Areas over 2048 pixels wide or high are then saved as H.265, which some players and browsers cannot play.</source>
+        <translation>標準の動画は 2×2 ピクセルごとに 1 色しか保持しないため、グラフやコードのハイライトなど細い色付きの線がにじみます。高では 2 倍の大きさの動画で各ピクセルの色を保持します（ファイルは約 3 倍）。幅または高さが 2048 ピクセルを超える範囲は H.265 で保存され、一部のプレーヤーやブラウザでは再生できません。</translation>
+    </message>
+    <message>
         <location filename="../src/settings/SettingsDialog.ui" line="+140"/>
         <source>Beside the area, where there is room: the stitched image so far, to see a misalignment while it can still be fixed</source>
         <translation>範囲の横（空きがある場合）に、つなげた画像をここまで表示します。ずれを直せるうちに気づけます</translation>
@@ -2130,11 +2116,6 @@ Esc でキャンセル</translation>
         <translation>モデル(&amp;M)：</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>GGUF &amp;file:</source>
-        <translation>GGUF ファイル(&amp;F)：</translation>
-    </message>
-    <message>
         <location line="+24"/>
         <source>e.g. japaneast; empty for a global resource</source>
         <translation>例：japaneast（グローバル リソースの場合は空欄）</translation>
@@ -2215,21 +2196,6 @@ Esc でキャンセル</translation>
         <translation>PipeWire が必要です（libpipewire-0.3 を使ってビルドされた Glimpse）。</translation>
     </message>
     <message>
-        <location line="+93"/>
-        <source>Other GGUF model file...</source>
-        <translation>その他の GGUF モデル ファイル...</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Choose a GGUF Model</source>
-        <translation>GGUF モデルを選択</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>GGUF models (*.gguf)</source>
-        <translation>GGUF モデル (*.gguf)</translation>
-    </message>
-    <message>
         <location line="+109"/>
         <source>Select at least one language for text recognition.</source>
         <translation>文字認識の言語を少なくとも 1 つ選択してください。</translation>
@@ -2243,11 +2209,6 @@ Esc でキャンセル</translation>
         <location line="+34"/>
         <source>Optional; a server on this computer usually needs none</source>
         <translation>省略可。このコンピューター上のサーバーには通常不要です</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Translation models use their built-in prompt.</source>
-        <translation>翻訳専用モデルは組み込みのプロンプトを使用します。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2299,11 +2260,6 @@ Esc でキャンセル</translation>
         <location filename="../src/settings/SettingsDialog.ui" line="-309"/>
         <source>&amp;Color detail:</source>
         <translation>色の精細さ(&amp;C)：</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Standard videos keep one color for every 2×2 pixels, which smears thin colored lines such as charts and highlighted code. High keeps every pixel&apos;s color in a video twice the size (about three times the file size). Areas over 2048 pixels wide or high are then saved as H.265, which some players and browsers cannot play.</source>
-        <translation>標準の動画は 2×2 ピクセルごとに 1 色しか保持しないため、グラフやコードのハイライトなど細い色付きの線がにじみます。高では 2 倍の大きさの動画で各ピクセルの色を保持します（ファイルは約 3 倍）。幅または高さが 2048 ピクセルを超える範囲は H.265 で保存され、一部のプレーヤーやブラウザでは再生できません。</translation>
     </message>
     <message>
         <location filename="../src/settings/SettingsDialog.cpp" line="-224"/>
@@ -2369,6 +2325,14 @@ Esc でキャンセル</translation>
         <source>Plugins</source>
         <translation>プラグイン</translation>
     </message>
+    <message>
+        <source>&amp;Advanced...</source>
+        <translation>詳細(&amp;A)...</translation>
+    </message>
+    <message>
+        <source>The engine&apos;s own settings</source>
+        <translation>エンジン独自の設定</translation>
+    </message>
 </context>
 <context>
     <name>SystemAudioCapture</name>
@@ -2427,11 +2391,6 @@ Esc でキャンセル</translation>
         <translation>Index-Translate の応答を読み取れませんでした。</translation>
     </message>
     <message>
-        <location line="+257"/>
-        <source>Firefox translation needs these language files first (about 50 MB per direction). They are kept on this computer and used offline from then on.</source>
-        <translation>Firefox 翻訳には先にこれらの言語ファイルが必要です（1 方向あたり約 50 MB）。このコンピューターに保存され、以後はオフラインで使えます。</translation>
-    </message>
-    <message>
         <location line="-577"/>
         <source>The API key was rejected (HTTP %1). Check it in Settings &gt; Translation.</source>
         <translation>API キーが拒否されました（HTTP %1）。「設定 &gt; 翻訳」で確認してください。</translation>
@@ -2478,16 +2437,6 @@ Esc でキャンセル</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Firefox translation (offline, light)</source>
-        <translation>Firefox 翻訳（オフライン、軽量）</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Local model (llama.cpp, offline)</source>
-        <translation>ローカル モデル（llama.cpp、オフライン）</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Google Cloud Translation</source>
         <translation>Google Cloud 翻訳</translation>
     </message>
@@ -2505,16 +2454,6 @@ Esc でキャンセル</translation>
         <location line="+7"/>
         <source>The free service behind Google Translate in Chrome: no key, good quality, many languages. It is unofficial, so Google may limit or change it; if it stops working, switch to another service.</source>
         <translation>Chrome の Google 翻訳が使っている無料サービスです。キー不要で品質が良く、対応言語も豊富です。非公式のため、Google が制限・変更する可能性があります。使えなくなった場合は別の翻訳サービスに切り替えてください。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The engine behind Firefox&apos;s offline translations: small models (35-70 MB per language direction, downloaded on first use) that run fast on any computer. Translates between English and other languages; others, such as Chinese and Japanese, go through English.</source>
-        <translation>Firefox のオフライン翻訳で使われているエンジンです。モデルが小さく（翻訳方向ごとに 35～70 MB、初回使用時にダウンロード）、どのコンピューターでも高速です。英語とほかの言語の間で翻訳し、それ以外の組み合わせ（中国語と日本語など）は英語を経由します。</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Runs a language model on this computer: nothing leaves it and no key is needed. The model is downloaded on first use; a graphics card makes it much faster.</source>
-        <translation>このコンピューターで言語モデルを実行します。文字が外部に送られることはなく、キーも不要です。モデルは初回使用時にダウンロードされ、グラフィックス カードがあると大幅に速くなります。</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2542,11 +2481,6 @@ Esc でキャンセル</translation>
         <translation>OpenAI のチャット API で提供される任意の大規模言語モデル: DeepSeek、Qwen、SiliconFlow などのオンラインサービス（各サービスのキーが必要）や、このコンピューター上の Ollama、LM Studio など（通常キー不要）。段落ごとに 1 回リクエストします。</translation>
     </message>
     <message>
-        <location line="+155"/>
-        <source>The Firefox language files were not downloaded.</source>
-        <translation>Firefox の言語ファイルはダウンロードされませんでした。</translation>
-    </message>
-    <message>
         <location line="+54"/>
         <source>Set the address and model of the OpenAI-compatible API in Settings &gt; Translation.</source>
         <translation>「設定 &gt; 翻訳」で OpenAI 互換 API のアドレスとモデル名を入力してください。</translation>
@@ -2560,6 +2494,14 @@ Esc でキャンセル</translation>
         <location line="+12"/>
         <source>Unknown translation engine: %1</source>
         <translation>不明な翻訳サービス：%1</translation>
+    </message>
+    <message>
+        <source>%1 needs these files first. They are kept on this computer and used offline from then on.</source>
+        <translation>%1 を使うには、先に次のファイルが必要です。ファイルはこのコンピューターに保存され、以後はオフラインで使います。</translation>
+    </message>
+    <message>
+        <source>The files %1 needs were not downloaded.</source>
+        <translation>%1 に必要なファイルはダウンロードされませんでした。</translation>
     </message>
 </context>
 <context>
@@ -3157,6 +3099,10 @@ Install the package for your system from the download page.</source>
         <source>plugin.json names no library among its files.</source>
         <translation>plugin.json で指定されたライブラリがファイル一覧にありません。</translation>
     </message>
+    <message>
+        <source>Comes as a plugin, installed when first used.</source>
+        <translation>プラグインとして提供され、初めて使うときにインストールします。</translation>
+    </message>
 </context>
 <context>
     <name>PluginsPage</name>
@@ -3379,6 +3325,17 @@ They can be downloaded or installed again later.</source>
     <message>
         <source>Needs the %1 plugin.</source>
         <translation>%1 プラグインが必要です。</translation>
+    </message>
+</context>
+<context>
+    <name>EngineSettings</name>
+    <message>
+        <source>Browse...</source>
+        <translation>参照...</translation>
+    </message>
+    <message>
+        <source>%1: Advanced Settings</source>
+        <translation>%1：詳細設定</translation>
     </message>
 </context>
 </TS>

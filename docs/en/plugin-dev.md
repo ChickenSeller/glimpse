@@ -26,6 +26,8 @@ Everything about an engine comes from its engine plugin:
 
 Glimpse knows an engine by its id only. It downloads, checks, installs and updates plugins, and provides the interface.
 
+An engine plugin declares its category in `gp_info.capabilities`: text recognition (`GP_OCR`), translation (`GP_TRANSLATE`), or both. Installed, it appears by itself, under its own name, in Glimpse's list of engines of that kind, with nothing changed in Glimpse. An engine with settings of its own gets an **Advanced...** button beside the list, whose window the plugin designs (see [Settings](#settings)).
+
 Each plugin lives in a folder of its own in the plugin folder:
 
 ```
@@ -80,7 +82,7 @@ The entry exports the functions of `glimpse_plugin.h` with C linkage. Every engi
 | `gp_set_language(const char *)` | The texts it returns from now on are in this language (`en`, `zh_CN`, `ja`...), or English without a translation |
 | `gp_list_models(gp_model_fn, void *)` | Lists the models it can use, one call each; an engine without models makes no call |
 
-Then the functions of each capability it has. A capability set in `gp_info.capabilities` without its functions makes Glimpse leave the plugin unused.
+Then the functions of each capability it has. A capability set in `gp_info.capabilities` without its functions makes Glimpse leave the plugin unused. An engine with settings of its own exports the [settings](#settings) functions too.
 
 ### gp_info
 
@@ -134,7 +136,7 @@ typedef struct gp_translation {
     const char *const *texts; int count;  // the paragraphs
     const char *target;       // the target language: "zh-Hans", "zh-Hant", "en", "ja", "ko", ...
     const char *target_name;  // its name in itself: "简体中文"
-    const char *model;        // a model id of the plugin, a model file, or empty: the plugin's choice
+    const char *model;        // a model id of the plugin, or empty: the plugin's choice
     const char *prompt;       // instructions for models that take them; may be empty
 } gp_translation;
 
@@ -149,7 +151,7 @@ void gp_translator_close(gp_translator *tr);
 - `gp_translate_needs()` reports the models a translation takes. When no model can do it (a language pair it lacks), it returns `GP_ERROR_UNSUPPORTED` with an explanation.
 - `gp_translate()` calls `result(context, index, translation)` once for each text.
 - A translator may keep what it loaded from one call to the next. Glimpse closes it with `gp_translator_close()` after a while unused.
-- `options` are `key=value` lines from the feature using the engine, such as `gpu_layers=999` and `context=4096` for local models.
+- `options` are the engine's settings (see [Settings](#settings)), such as `gpu_layers=999` and `context=4096` for local models. When they change, Glimpse closes the translator and opens it anew with them.
 
 ### Models
 
@@ -160,10 +162,82 @@ void gp_translator_close(gp_translator *tr);
 | `id` | The model plugin's id, starting with its engine's id and `-` |
 | `version` | The model's version. Newer than the one installed, Glimpse offers an update |
 | `name`, `description` | Shown in Glimpse, in the current language |
-| `flags` | `GP_MODEL_DEFAULT`: the one to offer first; `GP_MODEL_OWN_PROMPT`: a translation model that takes no `prompt` |
+| `flags` | `GP_MODEL_DEFAULT`: the one to offer first; `GP_MODEL_OWN_PROMPT`: a translation model that takes no `prompt`; `GP_MODEL_CHOICE`: a translation model the user chooses (see below) |
 | `files` | Each file's path, download address, SHA-256 (may be empty) and size (-1 when unknown) |
 
 Glimpse downloads the files from their address or its mirror, checks those with a checksum, puts them in `models_dir/<model id>/` and writes the model plugin's `plugin.json`. Model plugins can be installed from zips too.
+
+A translation engine's models flagged `GP_MODEL_CHOICE` are the user's to choose: Glimpse shows a **Model** list in the translation settings and an entry for each in the text recognition and translation window, and puts the id chosen in `gp_translation.model`. A choice without files needs no download, such as the local model's "Other GGUF model file", whose file is chosen in its settings.
+
+### Settings
+
+An engine with settings of its own (a prompt, the GPU's share...) exports these, and Glimpse shows an **Advanced...** button beside it:
+
+| Function | What it does |
+| --- | --- |
+| `gp_settings_form()` | Describes the settings window's content in JSON; Glimpse draws it |
+| `gp_settings_widget(parent, values)` and `gp_settings_values(widget, fn, context)` | The plugin makes the content itself, with Qt Widgets |
+
+A plugin may offer either or both; with both, Glimpse uses the plugin's own.
+
+Glimpse keeps the values, per engine, and passes them as the `options` of `gp_ocr_open()` and `gp_translator_open()`: lines of `key=value`, a value's backslashes and line breaks written as `\\` and `\n`. `plugin-api/glimpse_plugin_settings.h` has `gp::Settings` to read and write them, with the C++ standard library only.
+
+**Described in JSON**: the JSON `gp_settings_form()` returns is in the current interface language, valid until the next `gp_set_language()`. Glimpse draws the window with a **Restore Defaults** button, and keeps only the values that differ from the defaults, so that a default the plugin changes later reaches those who never changed it.
+
+| `type` | Control | Other fields |
+| --- | --- | --- |
+| `label` | A paragraph of text | `text` |
+| `group` | A titled group | `title`, `items` |
+| `text` | A line of text | `placeholder`, `password` |
+| `multiline` | Lines of text | `rows` |
+| `number` | A number | `min`, `max`, `step`, `decimals`, `suffix` |
+| `check` | A check box (`true`/`false`) | |
+| `choice` | A drop-down list | `choices`: `[{"value": ..., "text": ...}]` |
+| `file`, `folder` | A path with a Browse button | `filter` (file types, such as `GGUF (*.gguf)`) |
+
+Every control but `label` and `group` has a `key`, `label` and `default`, and may have `help`, a line shown under it. A `label` is shown as it is, its punctuation the plugin's (`"Model:"`). A translation engine's setting `prompt` is its prompt: the text recognition and translation window shows it and can change it for its own translations, which then come with it in `gp_translation.prompt`.
+
+```cpp
+extern "C" GP_EXPORT const char *gp_settings_form(void)
+{
+    // Rebuilt in the current language; valid until the next gp_set_language().
+    static std::string form;
+    form = std::string(R"({"items": [
+        {"type": "multiline", "key": "prompt", "label": ")") + gp::tr(kTexts, "Prompt:") + R"(",
+         "default": "Translate the text into {language}.", "rows": 5},
+        {"type": "group", "title": ")" + gp::tr(kTexts, "Running") + R"(", "items": [
+            {"type": "number", "key": "threads", "label": ")" + gp::tr(kTexts, "Threads:") + R"(",
+             "default": 4, "min": 1, "max": 64}]}]})";
+    return form.c_str();
+}
+
+// gp_translator_open(): the values the user set, over the form's defaults.
+const gp::Settings settings = gp::Settings::parse(options);
+const int threads = int(settings.number("threads", 4));
+```
+
+**The plugin's own window**: a plugin built with Qt Widgets (and Glimpse's compiler) may export `gp_settings_widget()`, which creates a widget under `parent` (a `QWidget *`) showing the settings `values`. Glimpse puts it in a window with OK and Cancel, calls `gp_settings_values()` for its values when OK is clicked, and deletes it.
+
+```cpp
+extern "C" GP_EXPORT void *gp_settings_widget(void *parent, const char *values)
+{
+    const gp::Settings settings = gp::Settings::parse(values);
+    auto *widget = new QWidget(static_cast<QWidget *>(parent));
+    auto *form = new QFormLayout(widget);
+    auto *fast = new QCheckBox(QString::fromUtf8(gp::tr(kTexts, "Fast mode")), widget);
+    fast->setObjectName(QStringLiteral("fast"));
+    fast->setChecked(settings.check("fast", false));
+    form->addRow(fast);
+    return widget;
+}
+
+extern "C" GP_EXPORT void gp_settings_values(void *widget, gp_string_fn values, void *context)
+{
+    gp::Settings settings;
+    settings.set("fast", static_cast<QWidget *>(widget)->findChild<QCheckBox *>(QStringLiteral("fast"))->isChecked());
+    values(context, settings.format().c_str());
+}
+```
 
 ### Results and errors
 
@@ -218,10 +292,10 @@ Each row is the English text, its Simplified Chinese and its Japanese; the Engli
 
 ## Libraries
 
-- **Glimpse's own libraries can be used directly**: Qt 6 (Core and Gui) and the C and C++ runtime of its compiler (MinGW on Windows, GCC on Linux). They are loaded already when the plugin is, and its references to them resolve to those copies; a plugin does not, and should not, bring them.
+- **Glimpse's own libraries can be used directly**: Qt 6 (Core, Gui and Widgets) and the C and C++ runtime of its compiler (MinGW on Windows, GCC on Linux). They are loaded already when the plugin is, and its references to them resolve to those copies; a plugin does not, and should not, bring them.
   - A plugin using Qt must be built with Glimpse's compiler and set `gp_info.qt` to the Qt it was built with.
   - It must not create a `QCoreApplication` or install translators.
-  - It may only use the Qt modules Glimpse ships (Core, Gui).
+  - It may only use the Qt modules Glimpse ships (Core and Gui, and Widgets for a settings window).
 - **Everything else lies in the plugin's own folder**:
   - Windows: the entry is loaded from the plugin's folder. An entry loading further libraries of its folder loads them by their full paths, the ones others depend on first: Windows does not look for a library's dependencies in its folder.
   - Linux: the libraries find each other through `RUNPATH=$ORIGIN`.
@@ -236,8 +310,8 @@ The existing plugins are built in the source tree and make good examples:
 | Folder | Plugin | Notes |
 | --- | --- | --- |
 | `plugin-src/paddle/` | `ocr-paddle` | Qt; loads ONNX Runtime from its folder at run time; gives `GP_OCR_SEGMENTS` |
-| `plugin-src/tesseract/` | `ocr-tesseract` | Qt; Tesseract linked statically; a model per language |
-| `plugin-src/llama/` | `translate-llama` | Qt; loads llama.cpp at run time; models that take prompts |
+| `plugin-src/tesseract/` | `ocr-tesseract` | Qt; Tesseract linked statically; a model per language; makes its settings window with Qt Widgets |
+| `plugin-src/llama/` | `translate-llama` | Qt; loads llama.cpp at run time; models the user chooses, which take prompts; settings described in JSON |
 | `bergamot/` | `translate-firefox` | No Qt, built with MSVC; uses `glimpse_plugin_text.h` |
 
 `cmake/Plugins.cmake` has two functions:
@@ -358,14 +432,8 @@ While developing, the folder can also go straight into the plugin folder (or `pl
 - **The interface version** (`GP_API_VERSION`): Glimpse raises it when the interface changes incompatibly; plugins of an older one are marked as needing an update.
 - Published zips are named `glimpse-plugin-<id>-<version>-api<interface version>-<platform>.zip`. Glimpse's own engine plugins are built along with Glimpse's releases and uploaded to the package registry; the homepage's `plugins.json` lists the newest of each.
 
-## Adding an engine to Glimpse
+## Where an engine appears in Glimpse
 
-Glimpse uses only engines whose ids it knows: today `ocr-paddle`, `ocr-tesseract`, `translate-firefox` and `translate-llama`.
+Glimpse lists every engine plugin in the plugin folder (and in a build's `plugins/`), in the list of text recognition or translation engines its category puts it in, with the name and description it gives; nothing in Glimpse changes for it.
 
-A plugin's interface and implementation can be written entirely on their own, but for a new engine to appear in Glimpse, its id must be added to Glimpse:
-
-- the id and product name in `Plugins::engineIds()` and `Plugins::engineProductName()` (`src/plugins/Engine.cpp`);
-- for text recognition, in `Ocr::engineIds()` and `Ocr::enginePlugin()` (`src/ocr/OcrEngine.cpp`); `PluginOcrEngine` does the recognition for any engine;
-- for translation, in the list of translation engines, calling it through `PluginTranslator` as `FirefoxTranslation` does.
-
-This is registration only; nothing about the engine itself goes into Glimpse.
+Glimpse's own four engines (`ocr-paddle`, `ocr-tesseract`, `translate-firefox`, `translate-llama`) are listed before they are installed too, and offered for download when first used. That list is in `src/plugins/Engine.cpp`.
