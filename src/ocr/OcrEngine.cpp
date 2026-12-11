@@ -8,15 +8,11 @@
 
 #include <algorithm>
 
-#ifdef GLIMPSE_HAVE_TESSERACT
 #include "TesseractEngine.h"
-#endif
 #ifdef GLIMPSE_HAVE_WINDOWS_OCR
 #include "WindowsOcrEngine.h"
 #endif
-#ifdef GLIMPSE_HAVE_PADDLE
 #include "PaddleOcrEngine.h"
-#endif
 
 namespace {
 
@@ -77,15 +73,11 @@ QStringList defaultLanguages()
 QStringList engineIds()
 {
     QStringList ids;
-#ifdef GLIMPSE_HAVE_PADDLE
     ids << kPaddle; // most accurate, one model for all our languages
-#endif
 #ifdef GLIMPSE_HAVE_WINDOWS_OCR
     ids << kWindows;
 #endif
-#ifdef GLIMPSE_HAVE_TESSERACT
     ids << kTesseract;
-#endif
     return ids;
 }
 
@@ -142,14 +134,10 @@ QString defaultEngine()
 
 QString enginePlugin(const QString &engine)
 {
-#ifdef GLIMPSE_HAVE_PADDLE
     if (engine == kPaddle)
         return PaddleOcrEngine::engineId();
-#endif
-#ifdef GLIMPSE_HAVE_TESSERACT
     if (engine == kTesseract)
         return TesseractEngine::engineId();
-#endif
     Q_UNUSED(engine)
     return {};
 }
@@ -157,14 +145,10 @@ QString enginePlugin(const QString &engine)
 QStringList missingPlugins(const QString &engine, const QStringList &languages)
 {
     QStringList ids;
-#ifdef GLIMPSE_HAVE_PADDLE
     if (engine == kPaddle && !PaddleOcrEngine::unavailableReason().isEmpty())
         ids << PaddleOcrEngine::engineId();
-#endif
-#ifdef GLIMPSE_HAVE_TESSERACT
     if (engine == kTesseract && !TesseractEngine::unavailableReason().isEmpty())
         ids << TesseractEngine::engineId();
-#endif
     const QList<ModelFile> models = missingModels(engine, languages);
     for (const ModelFile &file : models) {
         if (!file.plugin.isEmpty() && !ids.contains(file.plugin))
@@ -176,24 +160,16 @@ QStringList missingPlugins(const QString &engine, const QStringList &languages)
 QList<Plugins::Manifest> modelPlugins()
 {
     QList<Plugins::Manifest> list;
-#ifdef GLIMPSE_HAVE_PADDLE
     list << PaddleOcrEngine::modelPlugin();
-#endif
-#ifdef GLIMPSE_HAVE_TESSERACT
     list << TesseractEngine::modelPlugins();
-#endif
     return list;
 }
 
 QList<ModelFile> allModels()
 {
     QList<ModelFile> all;
-#ifdef GLIMPSE_HAVE_TESSERACT
     all << TesseractEngine::requiredModels(supportedLanguages());
-#endif
-#ifdef GLIMPSE_HAVE_PADDLE
     all << PaddleOcrEngine::requiredModels();
-#endif
     return all;
 }
 
@@ -202,14 +178,10 @@ QList<ModelFile> missingModels(const QString &engine, const QStringList &languag
     QList<ModelFile> required;
     Q_UNUSED(engine)
     Q_UNUSED(languages)
-#ifdef GLIMPSE_HAVE_TESSERACT
     if (engine == kTesseract)
         required = TesseractEngine::requiredModels(languages);
-#endif
-#ifdef GLIMPSE_HAVE_PADDLE
     if (engine == kPaddle)
         required = PaddleOcrEngine::requiredModels(); // one model covers all languages
-#endif
     QList<ModelFile> missing;
     for (const ModelFile &file : std::as_const(required)) {
         if (!QFileInfo::exists(file.path))
@@ -224,14 +196,10 @@ std::unique_ptr<OcrEngine> createEngine(const QString &engine, const QStringList
     if (engine == kWindows)
         return WindowsOcrEngine::create(languages, error);
 #endif
-#ifdef GLIMPSE_HAVE_PADDLE
     if (engine == kPaddle)
         return PaddleOcrEngine::create(error);
-#endif
-#ifdef GLIMPSE_HAVE_TESSERACT
     if (engine == kTesseract)
         return TesseractEngine::create(languages, error);
-#endif
     Q_UNUSED(languages)
     if (error)
         *error = QCoreApplication::translate("Ocr", "The text recognition engine \"%1\" is not available in this build.")

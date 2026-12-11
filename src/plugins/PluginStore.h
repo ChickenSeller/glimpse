@@ -11,19 +11,19 @@
 // Plugins: the recognition and translation engines other than Windows OCR,
 // and their models, each installed on its own, with a version of its own.
 //
-// A plugin lives in <data folder>/plugins/<id>/ (the program's folder on
-// Windows, see SettingsStore::dataFolder()), with its files and a
-// plugin.json that tells what it is:
+// A plugin lives in <data folder>/plugins/<id>/ (beside config.ini, see
+// SettingsStore::dataFolder()), with its files and a plugin.json that tells
+// only what is needed without loading anything:
 //
 //   {"id": "translate-firefox-ja-en", "version": "2.0.0", "kind": "model",
-//    "engine": "translate-firefox", "platform": "", "api": 0,
-//    "name": "Firefox translation: Japanese → English",
+//    "engine": "translate-firefox",
 //    "files": [{"path": "model.jaen.intgemm.alphas.bin", "sha256": "…", "size": 1234}]}
+//   {"id": "ocr-paddle", "version": "2.0.0", "kind": "engine", "library": "glimpse-paddle.dll",
+//    "files": [...]}
 //
-// "engine" is, for a model, the engine plugin that runs it; "platform" and
-// "api" matter for engines (native libraries): the system they were built
-// for ("windows-x64") and the version of the interface Glimpse calls them
-// through, which must be the one this Glimpse expects.
+// "engine" is, for a model, the engine plugin that runs it; "library" is an
+// engine's entry, which says the rest itself (plugin-api/glimpse_plugin.h,
+// plugins/Engine.h). A model's name is Glimpse's (PluginCatalog).
 //
 // A plugin zip holds the same: plugin.json and the files, at its top or in
 // one folder. Installing one unpacks it beside the others; when the plugin
@@ -46,10 +46,9 @@ struct Manifest {
     QString id;
     QString version;
     Kind kind = Kind::Model;
-    QString engine;
-    QString platform; // empty: any
-    int api = 0;
-    QString name;
+    QString engine;  // models: their engine plugin
+    QString library; // engines: their entry library
+    QString name;    // not stored: from the catalogue (models) or the engine itself
     QList<File> files;
 
     // Null, with `error` set, when `json` is no plugin.json.
@@ -59,9 +58,6 @@ struct Manifest {
 
 // The system plugins built for here are for: "windows-x64", "linux-x64".
 QString platform();
-// The interface version an engine plugin must have for this Glimpse; 0 for
-// ids that are no engine.
-int engineApi(const QString &engine);
 
 // Compares versions ("1.10.0" > "1.9.2"); a suffix ("2.1a1") is ignored.
 int compareVersions(const QString &a, const QString &b);
@@ -74,8 +70,8 @@ QString directory(const QString &id);
 // The installed plugin `id`, as its plugin.json says.
 std::optional<Manifest> installed(const QString &id);
 QList<Manifest> installedAll();
-// Why the installed `id` cannot be used here (built for another system, or
-// for another interface); empty if it can, or if it is not installed.
+// Why the installed `manifest` cannot be used here (for an engine: what
+// plugins/Engine.h finds); empty if it can.
 QString unusableReason(const Manifest &manifest);
 
 // Writes the plugin.json of `manifest`, whose files are in its folder (a
@@ -94,12 +90,6 @@ void recordModels(const QStringList &ids);
 // Removes plugin `id`. When its files are in use, it goes at the next start.
 // Empty on success, else the error.
 QString remove(const QString &id);
-
-// The path of `file` of engine `engine`: in its plugin folder when the
-// plugin is installed and usable, else next to the executable (where Linux
-// packages and builds keep the libraries they bring along). Empty when it is
-// in neither.
-QString enginePath(const QString &engine, const QString &file);
 
 // Finishes what waited for a restart: plugins installed or removed while in
 // use. Call once at start, before any engine is loaded.

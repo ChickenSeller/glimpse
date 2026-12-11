@@ -321,7 +321,8 @@ void PluginsPage::exportChecked()
         const std::optional<Plugins::Manifest> m = Plugins::installed(id);
         const QString zip = QDir(dir).filePath(QStringLiteral("glimpse-plugin-%1-%2%3.zip")
                                                    .arg(id, m->version,
-                                                        m->platform.isEmpty() ? QString() : QLatin1Char('-') + m->platform));
+                                                        m->kind == Plugins::Kind::Engine ? QLatin1Char('-') + Plugins::platform()
+                                                                                         : QString()));
         progress.setLabelText(tr("Exporting %1 (%2 of %3)...").arg(PluginCatalog::name(id)).arg(i + 1).arg(ids.size()));
         progress.setRange(0, 1000);
         progress.setValue(0);

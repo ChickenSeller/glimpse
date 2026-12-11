@@ -157,10 +157,19 @@ qt_add_library(glimpse_ocr STATIC
     src/ocr/Paragraphs.h
     src/ocr/Typesetter.cpp
     src/ocr/Typesetter.h
+    src/ocr/PaddleOcrEngine.cpp
+    src/ocr/PaddleOcrEngine.h
+    src/ocr/PluginOcrEngine.cpp
+    src/ocr/PluginOcrEngine.h
+    src/ocr/TesseractEngine.cpp
+    src/ocr/TesseractEngine.h
+    src/plugins/Engine.cpp
+    src/plugins/Engine.h
     src/plugins/PluginStore.cpp
     src/plugins/PluginStore.h
+    plugin-api/glimpse_plugin.h
 )
-target_include_directories(glimpse_ocr PUBLIC src)
+target_include_directories(glimpse_ocr PUBLIC src plugin-api)
 target_link_libraries(glimpse_ocr PUBLIC Qt6::Widgets Qt6::Concurrent Qt6::Network)
 target_link_libraries(glimpse_ocr PRIVATE glimpse_miniz)
 # Downloads are also tried from this mirror (see ModelStore.h); users can
@@ -175,30 +184,26 @@ if(WIN32)
     target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_WINDOWS_OCR)
 endif()
 
-# Tesseract is in a library of its own (the engine plugin), loaded at run
-# time through its C interface: tesseract/glimpse_tesseract.h.
-if(GLIMPSE_TESSERACT_TARGET)
-    target_sources(glimpse_ocr PRIVATE src/ocr/TesseractEngine.cpp src/ocr/TesseractEngine.h)
-    target_include_directories(glimpse_ocr PRIVATE tesseract)
-    target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_TESSERACT)
-
-    add_library(glimpse-tesseract SHARED tesseract/glimpse_tesseract.cpp tesseract/glimpse_tesseract.h)
-    target_link_libraries(glimpse-tesseract PRIVATE ${GLIMPSE_TESSERACT_TARGET})
-    target_compile_definitions(glimpse-tesseract PRIVATE GLIMPSE_TESSERACT_BUILD)
-    set_target_properties(glimpse-tesseract PROPERTIES CXX_VISIBILITY_PRESET hidden)
-    if(WIN32)
-        set_target_properties(glimpse-tesseract PROPERTIES PREFIX "")
-    else()
-        # libglimpse-tesseract.so beside the executable, finding its
-        # Tesseract the system's way.
-        set_target_properties(glimpse-tesseract PROPERTIES PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
-    endif()
+# --- engine plugins -------------------------------------------------------------
+# Each engine is a library of plugin-src/ implementing plugin-api/glimpse_plugin.h,
+# laid out as a plugin below (cmake/Plugins.cmake); Glimpse loads them at run
+# time and ships none of them.
+if(GLIMPSE_ORT_INCLUDE_DIR AND GLIMPSE_ORT_RUNTIME_FILES)
+    glimpse_plugin_library(glimpse-paddle plugin-src/paddle/glimpse_paddle.cpp)
+    target_include_directories(glimpse-paddle PRIVATE ${GLIMPSE_ORT_INCLUDE_DIR})
+    target_compile_definitions(glimpse-paddle PRIVATE GLIMPSE_ORT_VERSION="${GLIMPSE_ORT_VERSION}")
+    target_link_libraries(glimpse-paddle PRIVATE Qt6::Gui)
 endif()
-
-if(GLIMPSE_ORT_INCLUDE_DIR)
-    target_sources(glimpse_ocr PRIVATE src/ocr/PaddleOcrEngine.cpp src/ocr/PaddleOcrEngine.h)
-    target_include_directories(glimpse_ocr PRIVATE ${GLIMPSE_ORT_INCLUDE_DIR})
-    target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_PADDLE)
+if(GLIMPSE_TESSERACT_TARGET)
+    glimpse_plugin_library(glimpse-tesseract plugin-src/tesseract/glimpse_tesseract.cpp)
+    target_compile_definitions(glimpse-tesseract PRIVATE GLIMPSE_TESSERACT_VERSION="${GLIMPSE_TESSERACT_VERSION}")
+    target_link_libraries(glimpse-tesseract PRIVATE ${GLIMPSE_TESSERACT_TARGET} Qt6::Gui)
+endif()
+if(GLIMPSE_LLAMA_INCLUDE_DIRS AND GLIMPSE_LLAMA_RUNTIME_FILES)
+    glimpse_plugin_library(glimpse-llama plugin-src/llama/glimpse_llama.cpp)
+    target_include_directories(glimpse-llama PRIVATE ${GLIMPSE_LLAMA_INCLUDE_DIRS})
+    target_compile_definitions(glimpse-llama PRIVATE GLIMPSE_LLAMA_BUILD="${GLIMPSE_LLAMA_BUILD}")
+    target_link_libraries(glimpse-llama PRIVATE Qt6::Core)
 endif()
 
 # --- application --------------------------------------------------------------
@@ -439,52 +444,26 @@ set_target_properties(glimpse PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-# The Firefox engine's C interface (the library itself is loaded at run time).
-target_include_directories(glimpse_app PUBLIC bergamot)
-if(GLIMPSE_BERGAMOT_LIBRARY)
-    add_dependencies(glimpse glimpse_bergamot)
-    if(WIN32)
-        glimpse_engine_plugin(translate-firefox NAME "Firefox translation engine (Bergamot)"
-                              FILES "${GLIMPSE_BERGAMOT_LIBRARY}" DEPENDS glimpse_bergamot)
-    else()
-        add_custom_command(TARGET glimpse POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GLIMPSE_BERGAMOT_LIBRARY}" "$<TARGET_FILE_DIR:glimpse>"
-            VERBATIM)
-    endif()
+# The engine plugins, laid out in plugins/ of the build (and packed by the
+# target plugin-zips): each engine's entry and what it needs.
+if(TARGET glimpse-paddle)
+    glimpse_engine_plugin(ocr-paddle LIBRARY glimpse-paddle FILES ${GLIMPSE_ORT_RUNTIME_FILES})
 endif()
-
 if(TARGET glimpse-tesseract)
-    add_dependencies(glimpse glimpse-tesseract)
-    if(WIN32)
-        glimpse_engine_plugin(ocr-tesseract NAME "Tesseract engine"
-                              FILES "$<TARGET_FILE:glimpse-tesseract>" DEPENDS glimpse-tesseract)
-    endif()
+    glimpse_engine_plugin(ocr-tesseract LIBRARY glimpse-tesseract)
 endif()
-
-# llama.cpp is loaded at run time from next to the executable; the build only
-# needs its headers.
-if(GLIMPSE_LLAMA_INCLUDE_DIRS)
-    target_include_directories(glimpse_app PUBLIC ${GLIMPSE_LLAMA_INCLUDE_DIRS})
-    target_compile_definitions(glimpse_app PUBLIC GLIMPSE_HAVE_LLAMA)
+if(TARGET glimpse-llama)
+    glimpse_engine_plugin(translate-llama LIBRARY glimpse-llama FILES ${GLIMPSE_LLAMA_RUNTIME_FILES})
 endif()
-# On Windows the engines' libraries are plugins; elsewhere they live next to
-# the executable, where Glimpse looks for them when no plugin is installed.
-if(WIN32)
-    if(GLIMPSE_LLAMA_RUNTIME_FILES)
-        glimpse_engine_plugin(translate-llama NAME "Local translation engine (llama.cpp)"
-                              FILES ${GLIMPSE_LLAMA_RUNTIME_FILES})
-    endif()
-    if(GLIMPSE_ORT_RUNTIME_FILES)
-        glimpse_engine_plugin(ocr-paddle NAME "PaddleOCR engine (ONNX Runtime)" FILES ${GLIMPSE_ORT_RUNTIME_FILES})
-    endif()
-    glimpse_plugin_zips()
-else()
-    foreach(_lib IN LISTS GLIMPSE_LLAMA_RUNTIME_FILES GLIMPSE_ORT_RUNTIME_FILES)
-        add_custom_command(TARGET glimpse POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_lib}" "$<TARGET_FILE_DIR:glimpse>"
-            VERBATIM)
-    endforeach()
+if(GLIMPSE_BERGAMOT_LIBRARY)
+    glimpse_engine_plugin(translate-firefox LIBRARY "${GLIMPSE_BERGAMOT_LIBRARY}" DEPENDS glimpse_bergamot)
 endif()
+glimpse_plugin_zips()
+# Built along with Glimpse, so that a build has its engines.
+get_property(_plugins GLOBAL PROPERTY GLIMPSE_ENGINE_PLUGINS)
+foreach(_plugin IN LISTS _plugins)
+    add_dependencies(glimpse plugin-${_plugin})
+endforeach()
 
 # The in-tree kImageAnnotator/kColorPicker DLLs and the editor's translations
 # (loaded from translations/ next to the executable by Language::apply).
@@ -537,18 +516,14 @@ endif()
 
 # glimpse-translate-test: local (llama.cpp) translation of sample text with
 # the model the settings select (it must be downloaded already).
-if(GLIMPSE_LLAMA_INCLUDE_DIRS)
-    qt_add_executable(glimpse-translate-test
-        tests/TranslateTest.cpp
-        src/app/AppSettings.cpp
-        src/translate/FirefoxTranslation.cpp
-        src/translate/LocalModel.cpp
-        src/translate/Translator.cpp
-    )
-    target_include_directories(glimpse-translate-test PRIVATE src bergamot ${GLIMPSE_LLAMA_INCLUDE_DIRS})
-    target_compile_definitions(glimpse-translate-test PRIVATE GLIMPSE_HAVE_LLAMA)
-    target_link_libraries(glimpse-translate-test PRIVATE glimpse_ocr Qt6::Widgets Qt6::Network Qt6::Concurrent)
-endif()
+qt_add_executable(glimpse-translate-test
+    tests/TranslateTest.cpp
+    src/app/AppSettings.cpp
+    src/translate/FirefoxTranslation.cpp
+    src/translate/LocalModel.cpp
+    src/translate/Translator.cpp
+)
+target_link_libraries(glimpse-translate-test PRIVATE glimpse_ocr Qt6::Widgets Qt6::Network Qt6::Concurrent)
 
 # glimpse-record-test: records a few seconds of the screen to an MP4 and reads
 # it back.
@@ -597,22 +572,10 @@ install(TARGETS glimpse
     BUNDLE DESTINATION . COMPONENT glimpse
     RUNTIME DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse
 )
-# The engines: plugins on Windows (the target plugin-zips), shipped along
-# elsewhere.
-if(NOT WIN32)
-    install(FILES ${GLIMPSE_ORT_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-    install(FILES ${GLIMPSE_LLAMA_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-    if(TARGET glimpse-tesseract)
-        set_target_properties(glimpse-tesseract PROPERTIES INSTALL_RPATH "$ORIGIN")
-        install(TARGETS glimpse-tesseract LIBRARY DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-    endif()
-endif()
+# The engines are not installed: they are plugins (the target plugin-zips).
 # Glimpse's license and those of everything it ships (see THIRD_PARTY_NOTICES.md).
 install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
 install(DIRECTORY licenses/ DESTINATION ${GLIMPSE_INSTALL_BINDIR}/licenses COMPONENT glimpse)
-if(GLIMPSE_BERGAMOT_LIBRARY AND NOT WIN32)
-    install(FILES ${GLIMPSE_BERGAMOT_LIBRARY} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-endif()
 set(_glimpse_extra_libs "")
 foreach(_lib IN LISTS GLIMPSE_ANNOTATOR_RUNTIME)
     if(WIN32)

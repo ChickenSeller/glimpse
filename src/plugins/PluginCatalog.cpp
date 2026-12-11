@@ -1,6 +1,7 @@
 #include "PluginCatalog.h"
 
 #include "app/SettingsStore.h"
+#include "glimpse_plugin.h"
 #include "ocr/ModelStore.h"
 #include "translate/FirefoxTranslation.h"
 #include "translate/LocalModel.h"
@@ -46,17 +47,13 @@ QString translationGroup()
     return tr("Translation");
 }
 
-PluginCatalog::Entry engine(const QString &id, const QString &name, const QString &group, const QStringList &files)
+PluginCatalog::Entry engine(const QString &id, const QString &name, const QString &group)
 {
     PluginCatalog::Entry e;
     e.manifest.id = id;
     e.manifest.kind = Plugins::Kind::Engine;
     e.manifest.engine = id;
-    e.manifest.platform = Plugins::platform();
-    e.manifest.api = Plugins::engineApi(id);
     e.manifest.name = name;
-    for (const QString &file : files)
-        e.manifest.files << Plugins::File{file};
     e.group = group;
     return e;
 }
@@ -174,28 +171,17 @@ namespace PluginCatalog {
 
 QList<Entry> all()
 {
+    // Each engine, then its models. The engines are those built for this
+    // system (Firefox's needs Visual Studio: Windows only so far).
     QList<Entry> list;
-    const QList<ModelFile> ocrFiles = Ocr::allModels();
-    const QList<Plugins::Manifest> ocrModels = Ocr::modelPlugins();
+    list << engine(Ocr::enginePlugin(QStringLiteral("paddle")), tr("PaddleOCR engine (ONNX Runtime)"), ocrGroup());
+    list << engine(Ocr::enginePlugin(QStringLiteral("tesseract")), tr("Tesseract engine"), ocrGroup());
+    list << models(Ocr::modelPlugins(), Ocr::allModels(), ocrGroup());
 #ifdef Q_OS_WIN
-    // Engines are plugins on Windows; Linux packages bring them along.
-    if (!Ocr::enginePlugin(QStringLiteral("paddle")).isEmpty())
-        list << engine(Ocr::enginePlugin(QStringLiteral("paddle")), tr("PaddleOCR engine (ONNX Runtime)"), ocrGroup(),
-                       {QStringLiteral("onnxruntime.dll")});
-    if (!Ocr::enginePlugin(QStringLiteral("tesseract")).isEmpty())
-        list << engine(Ocr::enginePlugin(QStringLiteral("tesseract")), tr("Tesseract engine"), ocrGroup(),
-                       {QStringLiteral("glimpse-tesseract.dll")});
-#endif
-    list << models(ocrModels, ocrFiles, ocrGroup());
-#ifdef Q_OS_WIN
-    list << engine(FirefoxTranslation::engineId(), tr("Firefox translation engine (Bergamot)"), translationGroup(),
-                   {QStringLiteral("glimpse-bergamot.dll")});
-#endif
+    list << engine(FirefoxTranslation::engineId(), tr("Firefox translation engine (Bergamot)"), translationGroup());
     list << models(FirefoxTranslation::modelPlugins(), firefoxFiles(), translationGroup());
-#if defined(Q_OS_WIN) && defined(GLIMPSE_HAVE_LLAMA)
-    list << engine(LocalModel::engineId(), tr("Local translation engine (llama.cpp)"), translationGroup(),
-                   {QStringLiteral("ggml-base.dll"), QStringLiteral("ggml.dll"), QStringLiteral("llama.dll")});
 #endif
+    list << engine(LocalModel::engineId(), tr("Local translation engine (llama.cpp)"), translationGroup());
     list << models(LocalModel::modelPlugins(), localModelFiles(), translationGroup());
     return list;
 }
@@ -317,7 +303,7 @@ std::optional<QList<Release>> parseIndex(const QByteArray &json, const QUrl &url
         // Only what this Glimpse can use: its system, its engines' interfaces.
         if (r.id.isEmpty() || !r.url.isValid() || (!r.platform.isEmpty() && r.platform != Plugins::platform()))
             continue;
-        if (Plugins::engineApi(r.id) != 0 && r.api != Plugins::engineApi(r.id))
+        if (r.api != GP_API_VERSION)
             continue;
         // The newest of several.
         auto it = std::find_if(list.begin(), list.end(), [&r](const Release &o) { return o.id == r.id; });

@@ -15,6 +15,7 @@ set(GLIMPSE_LLAMA_INCLUDE_DIRS "")
 set(GLIMPSE_LLAMA_RUNTIME_FILES "")
 
 set(_llama_build b11387)
+set(GLIMPSE_LLAMA_BUILD ${_llama_build})
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(_llama_url https://github.com/ggml-org/llama.cpp/releases/download/${_llama_build}/llama-${_llama_build}-bin-win-vulkan-x64.zip)
     set(_llama_hash bed482e577f6b86e2b6a2d15d67cc2dbdd34498ad445168044292be4b7919540)

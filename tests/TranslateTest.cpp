@@ -5,6 +5,7 @@
 //   glimpse-translate-test [target language name, default 简体中文]
 //   glimpse-translate-test --engine google-free [target code, default zh-Hans]
 
+#include "app/SettingsStore.h"
 #include "translate/LocalModel.h"
 #include "translate/Translator.h"
 
@@ -19,6 +20,7 @@ int main(int argc, char *argv[])
     // Same settings and data location as the application.
     QCoreApplication::setOrganizationName(QStringLiteral("Glimpse"));
     QCoreApplication::setApplicationName(QStringLiteral("Glimpse"));
+    SettingsStore::useProgramFolder(); // config.ini and plugins beside the executable, as the application
 
     const QString language = app.arguments().value(1, QStringLiteral("简体中文"));
     const QStringList texts = {

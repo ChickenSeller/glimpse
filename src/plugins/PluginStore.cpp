@@ -1,5 +1,6 @@
 #include "PluginStore.h"
 
+#include "Engine.h"
 #include "app/SettingsStore.h"
 
 #include <QCoreApplication>
@@ -202,9 +203,7 @@ std::optional<Manifest> Manifest::fromJson(const QByteArray &json, QString *erro
     const QString kind = object.value(QStringLiteral("kind")).toString();
     m.kind = kind == kEngine ? Kind::Engine : Kind::Model;
     m.engine = object.value(QStringLiteral("engine")).toString();
-    m.platform = object.value(QStringLiteral("platform")).toString();
-    m.api = object.value(QStringLiteral("api")).toInt();
-    m.name = object.value(QStringLiteral("name")).toString();
+    m.library = object.value(QStringLiteral("library")).toString();
     const QJsonArray files = object.value(QStringLiteral("files")).toArray();
     for (const QJsonValue &value : files) {
         const QJsonObject f = value.toObject();
@@ -223,6 +222,9 @@ std::optional<Manifest> Manifest::fromJson(const QByteArray &json, QString *erro
         problem = tr("plugin.json has no valid kind.");
     else if (m.files.isEmpty())
         problem = tr("plugin.json lists no files.");
+    else if (m.kind == Kind::Engine
+             && std::none_of(m.files.cbegin(), m.files.cend(), [&m](const File &f) { return f.path == m.library; }))
+        problem = tr("plugin.json names no library among its files.");
     for (const File &f : std::as_const(m.files)) {
         if (problem.isEmpty() && (!isSafePath(f.path) || f.path == kManifest))
             problem = tr("plugin.json lists an invalid file name: %1").arg(f.path);
@@ -246,16 +248,16 @@ QByteArray Manifest::toJson() const
             o.insert(QStringLiteral("size"), double(f.size));
         list << o;
     }
-    const QJsonObject object{
+    QJsonObject object{
         {QStringLiteral("id"), id},
         {QStringLiteral("version"), version},
         {QStringLiteral("kind"), kind == Kind::Engine ? kEngine : kModel},
-        {QStringLiteral("engine"), engine},
-        {QStringLiteral("platform"), platform},
-        {QStringLiteral("api"), api},
-        {QStringLiteral("name"), name},
-        {QStringLiteral("files"), list},
     };
+    if (kind == Kind::Engine)
+        object.insert(QStringLiteral("library"), library);
+    else
+        object.insert(QStringLiteral("engine"), engine);
+    object.insert(QStringLiteral("files"), list);
     return QJsonDocument(object).toJson(QJsonDocument::Indented);
 }
 
@@ -270,21 +272,6 @@ QString platform()
 #else
     return QStringLiteral("other");
 #endif
-}
-
-int engineApi(const QString &engine)
-{
-    // Raised when Glimpse calls an engine through a changed interface, so
-    // that an older plugin is not loaded but offered for updating.
-    if (engine == QLatin1String("ocr-paddle"))
-        return 1; // ONNX Runtime's C API, version 23 or newer
-    if (engine == QLatin1String("ocr-tesseract"))
-        return 1; // glimpse-tesseract's gt_* functions
-    if (engine == QLatin1String("translate-llama"))
-        return 1; // llama.cpp's C API as of b7000
-    if (engine == QLatin1String("translate-firefox"))
-        return 1; // glimpse-bergamot's gb_* functions
-    return 0;
 }
 
 int compareVersions(const QString &a, const QString &b)
@@ -328,17 +315,7 @@ QList<Manifest> installedAll()
 
 QString unusableReason(const Manifest &m)
 {
-    if (!m.platform.isEmpty() && m.platform != platform())
-        return tr("Made for another system (%1).").arg(m.platform);
-    if (m.kind == Kind::Engine) {
-        const int api = engineApi(m.id);
-        if (api == 0)
-            return tr("Not an engine this Glimpse knows.");
-        if (m.api != api)
-            return m.api < api ? tr("Too old for this Glimpse: it needs an update.")
-                               : tr("Made for a newer Glimpse: update Glimpse first.");
-    }
-    return {};
+    return m.kind == Kind::Engine ? engineUnusableReason(m.id) : QString();
 }
 
 bool markInstalled(const Manifest &manifest, QString *error)
@@ -416,23 +393,6 @@ QString remove(const QString &id)
     return {};
 }
 
-QString enginePath(const QString &engine, const QString &file)
-{
-    if (const std::optional<Manifest> m = installed(engine); m && unusableReason(*m).isEmpty()) {
-        const QString path = QDir(directory(engine)).filePath(file);
-        if (QFileInfo::exists(path))
-            return path;
-    }
-    const QDir app(QCoreApplication::applicationDirPath());
-    // A build's plugins (also for its tools, which keep no config.ini), then
-    // libraries a package brings along.
-    for (const QString &path : {app.filePath(QStringLiteral("plugins/%1/%2").arg(engine, file)), app.filePath(file)}) {
-        if (QFileInfo::exists(path))
-            return path;
-    }
-    return {};
-}
-
 void applyPending()
 {
     const QDir root(folder());
@@ -493,7 +453,6 @@ std::optional<Package> readPackage(const QString &path)
         return package;
     }
     package.manifest = *m;
-    package.error = unusableReason(*m);
 
     // Every file the manifest lists must be there.
     for (const File &f : std::as_const(m->files)) {

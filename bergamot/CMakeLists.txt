@@ -57,8 +57,12 @@ set(USE_FBGEMM OFF CACHE BOOL "" FORCE)
 set(BUILD_ARCH "x86-64-v2" CACHE STRING "" FORCE)
 add_subdirectory("${BERGAMOT_SOURCE_DIR}" bergamot EXCLUDE_FROM_ALL)
 
-add_library(glimpse-bergamot SHARED glimpse_bergamot.cpp glimpse_bergamot.h)
+# An engine plugin of Glimpse (plugin-api/glimpse_plugin.h).
+set(GLIMPSE_PLUGIN_PLATFORM "windows-x64" CACHE STRING "The system the plugin is for")
+set(GLIMPSE_BERGAMOT_COMMIT "" CACHE STRING "The mozilla/translations commit built")
+add_library(glimpse-bergamot SHARED glimpse_bergamot.cpp "${CMAKE_CURRENT_SOURCE_DIR}/../plugin-api/glimpse_plugin.h")
 target_compile_features(glimpse-bergamot PRIVATE cxx_std_17)
-target_compile_definitions(glimpse-bergamot PRIVATE GLIMPSE_BERGAMOT_BUILD)
-target_include_directories(glimpse-bergamot PRIVATE "${BERGAMOT_SOURCE_DIR}/src")
+target_compile_definitions(glimpse-bergamot PRIVATE
+    GLIMPSE_PLUGIN_PLATFORM="${GLIMPSE_PLUGIN_PLATFORM}" GLIMPSE_BERGAMOT_COMMIT="${GLIMPSE_BERGAMOT_COMMIT}")
+target_include_directories(glimpse-bergamot PRIVATE "${BERGAMOT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/../plugin-api")
 target_link_libraries(glimpse-bergamot PRIVATE bergamot-translator-source)

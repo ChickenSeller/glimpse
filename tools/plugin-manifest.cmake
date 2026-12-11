@@ -1,10 +1,11 @@
-# Writes the plugin.json of an engine plugin folder: every file in it, with
-# its size and SHA-256 (see src/plugins/PluginStore.h).
+# Writes the plugin.json of an engine plugin folder: what it is, its entry,
+# and every file in it with its size and SHA-256 (see src/plugins/PluginStore.h;
+# the rest the entry says itself, plugin-api/glimpse_plugin.h).
 #
-#   cmake -DDIR=<folder> -DID=<id> -DVERSION=<x.y.z> -DAPI=<n> -DNAME=<name>
-#         -DPLATFORM=<windows-x64> -P plugin-manifest.cmake
+#   cmake -DDIR=<folder> -DID=<id> -DVERSION=<x.y.z> -DLIBRARY=<entry file name>
+#         -P plugin-manifest.cmake
 
-foreach(var DIR ID VERSION API NAME PLATFORM)
+foreach(var DIR ID VERSION LIBRARY)
     if(NOT DEFINED ${var})
         message(FATAL_ERROR "plugin-manifest.cmake: ${var} is not set")
     endif()
@@ -25,10 +26,7 @@ file(CONFIGURE OUTPUT "${DIR}/plugin.json" CONTENT [=[{
   "id": "@ID@",
   "version": "@VERSION@",
   "kind": "engine",
-  "engine": "@ID@",
-  "platform": "@PLATFORM@",
-  "api": @API@,
-  "name": "@NAME@",
+  "library": "@LIBRARY@",
   "files": [
 @entries@  ]
 }

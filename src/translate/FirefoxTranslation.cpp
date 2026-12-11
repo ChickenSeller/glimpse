@@ -1,8 +1,7 @@
 #include "FirefoxTranslation.h"
 
-#include "glimpse_bergamot.h"
-
 #include "app/SettingsStore.h"
+#include "plugins/Engine.h"
 #include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
@@ -12,7 +11,6 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QSet>
-#include <QLibrary>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -142,14 +140,7 @@ QString folderOf(const Direction &d)
     return Plugins::directory(pluginOf(d));
 }
 
-QString libraryPath()
-{
-#ifdef _WIN32
-    return Plugins::enginePath(kEnginePlugin, QStringLiteral("glimpse-bergamot.dll"));
-#else
-    return Plugins::enginePath(kEnginePlugin, QStringLiteral("libglimpse-bergamot.so"));
-#endif
-}
+
 
 // Where a part of `d` comes from and goes to.
 ModelFile modelFile(const Direction &d, const ModelPart &p)
@@ -158,15 +149,6 @@ ModelFile modelFile(const Direction &d, const ModelPart &p)
                      QUrl(QStringLiteral("https://firefox-settings-attachments.cdn.mozilla.net/")
                           + QString::fromLatin1(p.location)),
                      QDir(folderOf(d)).filePath(QString::fromLatin1(p.file)), QByteArray(p.sha256), pluginOf(d)};
-}
-
-QString partPath(const Direction &d, const char *kind)
-{
-    for (const ModelPart &p : d.parts) {
-        if (qstrcmp(p.kind, kind) == 0)
-            return QDir(folderOf(d)).filePath(QString::fromLatin1(p.file));
-    }
-    return {};
 }
 
 // English is the hub: X -> en, en -> Y, or X -> en -> Y.
@@ -195,40 +177,9 @@ QString languageLabel(const QString &code)
     return code;
 }
 
-// The engine's C interface, resolved from glimpse-bergamot next to the executable.
-struct Api {
-    QLibrary library;
-    decltype(&gb_model_load) modelLoad = nullptr;
-    decltype(&gb_model_free) modelFree = nullptr;
-    decltype(&gb_translate) translate = nullptr;
-    decltype(&gb_string_free) stringFree = nullptr;
-
-    bool load(QString *error)
-    {
-        if (modelLoad)
-            return true;
-        library.setFileName(libraryPath());
-        if (!library.load()) {
-            *error = QCoreApplication::translate("FirefoxTranslation", "The Firefox translation engine could not be loaded: %1")
-                         .arg(library.errorString());
-            return false;
-        }
-        modelLoad = reinterpret_cast<decltype(modelLoad)>(library.resolve("gb_model_load"));
-        modelFree = reinterpret_cast<decltype(modelFree)>(library.resolve("gb_model_free"));
-        translate = reinterpret_cast<decltype(translate)>(library.resolve("gb_translate"));
-        stringFree = reinterpret_cast<decltype(stringFree)>(library.resolve("gb_string_free"));
-        if (!modelLoad || !modelFree || !translate || !stringFree) {
-            modelLoad = nullptr;
-            *error = QCoreApplication::translate("FirefoxTranslation", "The Firefox translation engine is incomplete.");
-            return false;
-        }
-        return true;
-    }
-};
-
 std::mutex g_mutex; // one translation at a time; guards everything below
-Api g_api;
-QHash<QString, gb_model *> g_models; // "from-to" -> loaded model
+Plugins::Engine *g_engine = nullptr;
+QHash<QString, gp_translator *> g_translators; // "from-to" or "from-en|en-to" -> its translator
 
 // Checks the files of a direction against their pinned SHA-256 once per run;
 // a damaged file is deleted so that the next attempt downloads it again.
@@ -255,34 +206,41 @@ bool verifyFiles(const Direction &d, QString *error)
     return true;
 }
 
-gb_model *modelFor(const QString &from, const QString &to, QString *error)
+// The translator along `steps`: one direction, or two through English.
+gp_translator *translatorFor(const QList<QPair<QString, QString>> &steps, QString *error)
 {
-    const QString key = from + QLatin1Char('-') + to;
-    if (gb_model *loaded = g_models.value(key))
-        return loaded;
-    const Direction *d = findDirection(from, to);
-    if (!d) {
-        *error = QCoreApplication::translate("FirefoxTranslation", "Firefox has no model for %1 to %2.")
-                     .arg(languageLabel(from), languageLabel(to));
-        return nullptr;
+    QStringList keys;
+    std::vector<QByteArray> dirs;
+    for (const auto &[from, to] : steps) {
+        const Direction *d = findDirection(from, to);
+        if (!d) {
+            *error = QCoreApplication::translate("FirefoxTranslation", "Firefox has no model for %1 to %2.")
+                         .arg(languageLabel(from), languageLabel(to));
+            return nullptr;
+        }
+        if (!verifyFiles(*d, error))
+            return nullptr;
+        keys << from + QLatin1Char('-') + to;
+        dirs.push_back(folderOf(*d).toUtf8());
     }
-    if (!verifyFiles(*d, error))
-        return nullptr;
-    const QByteArray model = QFile::encodeName(partPath(*d, "model"));
-    const QByteArray lex = QFile::encodeName(partPath(*d, "lex"));
-    const QString shared = partPath(*d, "vocab");
-    const QByteArray srcVocab = QFile::encodeName(shared.isEmpty() ? partPath(*d, "srcvocab") : shared);
-    const QByteArray trgVocab = QFile::encodeName(shared.isEmpty() ? partPath(*d, "trgvocab") : shared);
+    const QString key = keys.join(QLatin1Char('|'));
+    if (gp_translator *loaded = g_translators.value(key))
+        return loaded;
+    std::vector<const char *> paths;
+    for (const QByteArray &dir : dirs)
+        paths.push_back(dir.constData());
+    const QByteArray pluginDir = g_engine->directory().toUtf8();
+    int code = GP_OK;
     char message[1024] = {};
-    gb_model *m = g_api.modelLoad(model.constData(), srcVocab.constData(), trgVocab.constData(), lex.constData(),
-                                  message, int(sizeof(message)));
-    if (!m) {
+    gp_translator *translator = g_engine->translatorOpen(pluginDir.constData(), paths.data(), int(paths.size()), "",
+                                                         &code, message, int(sizeof message));
+    if (!translator) {
         *error = QCoreApplication::translate("FirefoxTranslation", "A Firefox translation model could not be loaded: %1")
                      .arg(QString::fromUtf8(message));
         return nullptr;
     }
-    g_models.insert(key, m);
-    return m;
+    g_translators.insert(key, translator);
+    return translator;
 }
 
 // Sentences from scripts without spaces (Japanese, Chinese) come out joined
@@ -299,9 +257,9 @@ namespace FirefoxTranslation {
 
 QString unavailableReason()
 {
-    return !libraryPath().isEmpty() ? QString()
-                                    : QCoreApplication::translate("FirefoxTranslation",
-                                                                  "Needs the Firefox translation engine plugin.");
+    if (Plugins::engineLibrary(kEnginePlugin).isEmpty())
+        return QCoreApplication::translate("FirefoxTranslation", "Needs the Firefox translation engine plugin.");
+    return Plugins::engineUnusableReason(kEnginePlugin);
 }
 
 QString detectLanguage(const QString &text)
@@ -404,8 +362,16 @@ QList<ModelFile> missingModels(const QStringList &texts, const QString &target, 
 QStringList translate(const QStringList &texts, const QString &target, QString *error)
 {
     std::lock_guard lock(g_mutex);
-    if (!g_api.load(error))
-        return {};
+    if (!g_engine) {
+        Plugins::Engine *engine = Plugins::Engine::get(kEnginePlugin, error);
+        if (engine && !engine->can(GP_TRANSLATE)) {
+            *error = QCoreApplication::translate("FirefoxTranslation", "The installed engine plugin does not translate.");
+            engine = nullptr;
+        }
+        if (!engine)
+            return {};
+        g_engine = engine;
+    }
     QStringList results(texts.size());
     // Paragraphs of one source language go to the engine together.
     QHash<QString, QList<qsizetype>> bySource;
@@ -418,9 +384,8 @@ QStringList translate(const QStringList &texts, const QString &target, QString *
                 results[i] = texts[i];
             continue;
         }
-        gb_model *first = modelFor(steps[0].first, steps[0].second, error);
-        gb_model *second = steps.size() > 1 ? modelFor(steps[1].first, steps[1].second, error) : nullptr;
-        if (!first || (steps.size() > 1 && !second))
+        gp_translator *translator = translatorFor(steps, error);
+        if (!translator)
             return {};
 
         std::vector<QByteArray> utf8;
@@ -429,17 +394,18 @@ QStringList translate(const QStringList &texts, const QString &target, QString *
             utf8.push_back(texts[i].toUtf8());
             in.push_back(utf8.back().constData());
         }
-        std::vector<char *> out(in.size(), nullptr);
+        QStringList out(qsizetype(in.size()));
+        const auto take = [](void *context, int index, const char *text) {
+            (*static_cast<QStringList *>(context))[index] = QString::fromUtf8(text);
+        };
         char message[1024] = {};
-        if (g_api.translate(first, second, in.data(), int(in.size()), out.data(), message, int(sizeof(message))) != 0) {
+        if (g_engine->translate(translator, in.data(), int(in.size()), take, &out, message, int(sizeof(message))) != GP_OK) {
             *error = QCoreApplication::translate("FirefoxTranslation", "Firefox translation failed: %1")
                          .arg(QString::fromUtf8(message));
             return {};
         }
-        for (size_t k = 0; k < out.size(); ++k) {
-            results[it.value()[qsizetype(k)]] = fixSentenceSpacing(QString::fromUtf8(out[k]));
-            g_api.stringFree(out[k]);
-        }
+        for (qsizetype k = 0; k < out.size(); ++k)
+            results[it.value()[k]] = fixSentenceSpacing(out[k]);
     }
     return results;
 }
@@ -449,9 +415,9 @@ void release()
     std::unique_lock lock(g_mutex, std::try_to_lock);
     if (!lock.owns_lock())
         return;
-    for (gb_model *m : std::as_const(g_models))
-        g_api.modelFree(m);
-    g_models.clear();
+    for (gp_translator *translator : std::as_const(g_translators))
+        g_engine->translatorClose(translator);
+    g_translators.clear();
 }
 
 } // namespace FirefoxTranslation

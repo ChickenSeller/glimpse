@@ -1,9 +1,9 @@
 # ONNX Runtime (MIT) for the PaddleOCR engine.
 #
-# Glimpse loads the library at run time through its C API, so the build only
-# needs onnxruntime_c_api.h. An installed copy is used when found (Linux
-# packages); otherwise Microsoft's official NuGet package is downloaded and
-# its shared library is copied next to the executable. (The prebuilt zips
+# The PaddleOCR plugin (plugin-src/paddle/) loads the library at run time
+# through its C API, so the build only needs onnxruntime_c_api.h.
+# Microsoft's official NuGet package is downloaded; its shared library goes
+# into the plugin. (The prebuilt zips
 # on github.com/microsoft/onnxruntime are gone since 2026-11-18; the NuGet
 # package holds the same libraries and headers for every platform.)
 #
@@ -15,14 +15,10 @@ include(FetchContent)
 set(GLIMPSE_ORT_INCLUDE_DIR "")
 set(GLIMPSE_ORT_RUNTIME_FILES "")
 
-find_path(GLIMPSE_ORT_SYSTEM_INCLUDE onnxruntime_c_api.h PATH_SUFFIXES onnxruntime onnxruntime/core/session)
-if(GLIMPSE_ORT_SYSTEM_INCLUDE)
-    message(STATUS "Glimpse: using installed ONNX Runtime headers in ${GLIMPSE_ORT_SYSTEM_INCLUDE}")
-    set(GLIMPSE_ORT_INCLUDE_DIR "${GLIMPSE_ORT_SYSTEM_INCLUDE}")
-    return()
-endif()
-
+# Always Microsoft's package, never a system copy: the PaddleOCR plugin
+# carries its ONNX Runtime along.
 set(_ort_version 1.30.0)
+set(GLIMPSE_ORT_VERSION ${_ort_version})
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(_ort_runtime win-x64)
     set(_ort_libs onnxruntime.dll onnxruntime_providers_shared.dll)
