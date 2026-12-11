@@ -44,6 +44,9 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build build/release --target package
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # The engines, as plugins of their own (cmake/Plugins.cmake).
+          cmake --build build/release --target plugin-zips
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       # The forum build, in the same folder: only Glimpse itself is built
       # again. Its zip is encrypted with the password 52pojie, as the forum
@@ -86,9 +89,21 @@ jobs:
           $archive = [IO.Compression.ZipFile]::OpenRead($zip.FullName)
           $names = $archive.Entries | ForEach-Object { Split-Path $_.FullName -Leaf }
           $archive.Dispose()
-          $missing = 'glimpse.exe', 'Qt6Core.dll', 'glimpse-bergamot.dll', 'onnxruntime.dll', 'llama.dll', 'LICENSE' |
-            Where-Object { $names -notcontains $_ }
+          $missing = 'glimpse.exe', 'Qt6Core.dll', 'LICENSE' | Where-Object { $names -notcontains $_ }
           if ($missing) { throw "Missing from $($zip.Name): $($missing -join ', ')" }
+          # The engines are plugins, not in the package.
+          $extra = 'glimpse-bergamot.dll', 'onnxruntime.dll', 'llama.dll', 'glimpse-tesseract.dll' | Where-Object { $names -contains $_ }
+          if ($extra) { throw "Engines in $($zip.Name), which are plugins: $($extra -join ', ')" }
+          # Every engine plugin, each holding its plugin.json and libraries.
+          foreach ($id in 'ocr-paddle', 'ocr-tesseract', 'translate-llama', 'translate-firefox') {
+            $plugin = Get-Item "build/release/plugin-zips/glimpse-plugin-$id-*-windows-x64.zip" -ErrorAction SilentlyContinue
+            if (-not $plugin) { throw "No plugin zip for $id" }
+            $archive = [IO.Compression.ZipFile]::OpenRead($plugin.FullName)
+            $files = $archive.Entries | ForEach-Object { $_.FullName }
+            $archive.Dispose()
+            if ($files -notcontains 'plugin.json' -or -not ($files -like '*.dll')) { throw "$($plugin.Name) is incomplete" }
+            "{0}: {1:N1} MB" -f $plugin.Name, ($plugin.Length / 1MB)
+          }
           # (The top folder is named after the package, so it differs.)
           $missing = $names | Where-Object { $_ -and $_ -notlike 'Glimpse-*' -and $forumNames -notcontains $_ } | Select-Object -Unique
           if ($missing) { throw "Missing from $($forum.Name): $($missing -join ', ')" }
@@ -100,6 +115,7 @@ jobs:
           path: |
             build/release/Glimpse-*-windows-x64.zip
             build/release/Glimpse-*-windows-x64-52pojie.zip
+            build/release/plugin-zips/glimpse-plugin-*.zip
 
   linux:
     # The oldest system the packages are for: Qt's Linux build needs glibc

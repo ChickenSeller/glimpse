@@ -8,7 +8,9 @@
 # copies the files into <build>/plugins/<id>/ with its plugin.json after
 # Glimpse is built, so that a build runs its engines as an installed Glimpse
 # does; the target plugin-zips packs each into
-# <build>/plugin-zips/glimpse-plugin-<id>-<version>-windows-x64.zip.
+# <build>/plugin-zips/glimpse-plugin-<id>-<version>-api<api>-windows-x64.zip
+# (the name is all the package registry keeps: deploy/nginx/ reads the
+# plugin's version and interface version from it).
 #
 # A plugin's version is raised whenever what it holds changes, and its api
 # (src/plugins/PluginStore.cpp, Plugins::engineApi()) whenever Glimpse calls
@@ -59,7 +61,7 @@ function(glimpse_plugin_zips)
     set(depends "")
     foreach(id IN LISTS ids)
         list(APPEND commands COMMAND ${CMAKE_COMMAND} -DDIR=${GLIMPSE_PLUGIN_BUILD_DIR}/${id}
-             "-DZIP=${GLIMPSE_PLUGIN_ZIP_DIR}/glimpse-plugin-${id}-${GLIMPSE_PLUGIN_VERSION_${id}}-windows-x64.zip"
+             "-DZIP=${GLIMPSE_PLUGIN_ZIP_DIR}/glimpse-plugin-${id}-${GLIMPSE_PLUGIN_VERSION_${id}}-api${GLIMPSE_PLUGIN_API_${id}}-windows-x64.zip"
              -P "${PROJECT_SOURCE_DIR}/tools/pack-plugin.cmake")
         list(APPEND depends plugin-${id})
     endforeach()

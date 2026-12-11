@@ -112,6 +112,30 @@ release-from-github:
       $packages
       EOF
 
+      # Engine plugins: each a package of its own (glimpse-plugin-<id>),
+      # uploaded only when its version is new; plugins.json (deploy/nginx/)
+      # lists the newest of each.
+      github "releases/tags/${CI_COMMIT_TAG}" \
+        | jq -r '.assets[] | select(.state == "uploaded") | select(.name | test("^glimpse-plugin-.+-[0-9]+\\.[0-9]+\\.[0-9]+-api[0-9]+-windows-x64\\.zip$")) | "\(.name)|\(.url)"' \
+        > plugins.txt || true
+      while IFS='|' read -r name url; do
+        [ -n "$name" ] || continue
+        id=$(echo "$name" | sed -E 's/^glimpse-plugin-(.+)-[0-9]+\.[0-9]+\.[0-9]+-api[0-9]+-windows-x64\.zip$/\1/')
+        pversion=$(echo "$name" | sed -E 's/^glimpse-plugin-.+-([0-9]+\.[0-9]+\.[0-9]+)-api[0-9]+-windows-x64\.zip$/\1/')
+        existing=$(curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages?package_type=generic&package_name=glimpse-plugin-${id}&package_version=${pversion}" \
+          | jq --arg name "glimpse-plugin-${id}" '[.[] | select(.name == $name)] | length')
+        if [ "${existing:-0}" != "0" ]; then
+          echo "Plugin ${id} ${pversion}: already published"
+          continue
+        fi
+        curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" -H "Accept: application/octet-stream" -o "$name" "$url"
+        curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$name" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/glimpse-plugin-${id}/${pversion}/${name}"
+        echo
+        echo "Plugin ${id} ${pversion}: published"
+      done < plugins.txt
+
       jq -n --arg tag "$CI_COMMIT_TAG" --arg version "$version" --argjson links "$links" \
             --arg notes "${CI_COMMIT_TAG_MESSAGE:-Glimpse $version}" \
         '{tag_name: $tag, name: ("Glimpse " + $version), description: $notes, assets: {links: $links}}' > release.json

@@ -19,6 +19,8 @@ if(Tesseract_FOUND AND TARGET Tesseract::libtesseract)
 endif()
 
 message(STATUS "Glimpse: building Tesseract from source")
+# Linked into glimpse-tesseract, a shared library (the engine plugin).
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # --- Leptonica --------------------------------------------------------------
 foreach(codec ZLIB PNG GIF JPEG TIFF WEBP OPENJPEG)
