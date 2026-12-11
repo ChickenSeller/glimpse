@@ -437,6 +437,18 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>%1 needs an API key. Open Settings &gt; Translation to enter one?</source>
         <translation>%1 には API キーが必要です。「設定 &gt; 翻訳」を開いて入力しますか？</translation>
     </message>
+    <message>
+        <source>%1 needs its plugins first.</source>
+        <translation>%1 を使うには、先にプラグインのインストールが必要です。</translation>
+    </message>
+    <message>
+        <source>Firefox translation needs its engine plugin first.</source>
+        <translation>Firefox 翻訳を使うには、先にエンジンプラグインのインストールが必要です。</translation>
+    </message>
+    <message>
+        <source>Local translation needs its engine plugin first (llama.cpp).</source>
+        <translation>ローカル翻訳を使うには、先にエンジンプラグイン（llama.cpp）のインストールが必要です。</translation>
+    </message>
 </context>
 <context>
     <name>CaptureToolbar</name>
@@ -835,6 +847,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>Firefox translation failed: %1</source>
         <translation>Firefox 翻訳に失敗しました：%1</translation>
     </message>
+    <message>
+        <source>Needs the Firefox translation engine plugin.</source>
+        <translation>Firefox 翻訳エンジンプラグインが必要です。</translation>
+    </message>
+    <message>
+        <source>Firefox translation: %1 → %2</source>
+        <translation>Firefox 翻訳：%1 → %2</translation>
+    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -959,6 +979,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+41"/>
         <source>The llama.cpp libraries are missing next to Glimpse.</source>
         <translation>Glimpse のフォルダーに llama.cpp のライブラリがありません。</translation>
+    </message>
+    <message>
+        <source>Local translation model: %1</source>
+        <translation>ローカル翻訳モデル：%1</translation>
+    </message>
+    <message>
+        <source>Needs the local translation engine plugin (llama.cpp).</source>
+        <translation>ローカル翻訳エンジンプラグイン（llama.cpp）が必要です。</translation>
     </message>
 </context>
 <context>
@@ -1220,6 +1248,30 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+9"/>
         <source>Windows OCR failed to recognize the image.</source>
         <translation>Windows OCR で画像を認識できませんでした。</translation>
+    </message>
+    <message>
+        <source>Needs the PaddleOCR engine plugin.</source>
+        <translation>PaddleOCR エンジンプラグインが必要です。</translation>
+    </message>
+    <message>
+        <source>PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French</source>
+        <translation>PaddleOCR モデル（PP-OCRv6 small）：中国語、日本語、英語、フランス語</translation>
+    </message>
+    <message>
+        <source>The Tesseract engine could not be loaded: %1</source>
+        <translation>Tesseract エンジンを読み込めませんでした：%1</translation>
+    </message>
+    <message>
+        <source>This Tesseract engine plugin does not fit this Glimpse.</source>
+        <translation>この Tesseract エンジンプラグインは、この Glimpse に対応していません。</translation>
+    </message>
+    <message>
+        <source>Needs the Tesseract engine plugin.</source>
+        <translation>Tesseract エンジンプラグインが必要です。</translation>
+    </message>
+    <message>
+        <source>Tesseract language: %1</source>
+        <translation>Tesseract 言語：%1</translation>
     </message>
 </context>
 <context>
@@ -2502,6 +2554,10 @@ Esc でキャンセル</translation>
         <source>Outside the picture, the video gets a band on that side for the keys, so they cover nothing; the video is that much larger.</source>
         <translation>画面外にすると、動画のその側にキー表示用の帯を加えるため、画面を隠しません。その分、動画は大きくなります。</translation>
     </message>
+    <message>
+        <source>Plugins</source>
+        <translation>プラグイン</translation>
+    </message>
 </context>
 <context>
     <name>SystemAudioCapture</name>
@@ -2797,6 +2853,26 @@ Install the package for your system from the download page.</source>
         <source>Could not start the update.</source>
         <translation>更新を開始できませんでした。</translation>
     </message>
+    <message>
+        <source>Its plugins are up to date.</source>
+        <translation>プラグインもすべて最新です。</translation>
+    </message>
+    <message>
+        <source>Its plugins could not be checked:
+%1</source>
+        <translation>プラグインを確認できませんでした：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin updates</source>
+        <translation>プラグインの更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n plugin(s) can be updated in Settings &gt; Plugins.</source>
+        <translation>
+            <numerusform>%n 個のプラグインを「設定 &gt; プラグイン」で更新できます。</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>WhiteboardCanvas</name>
@@ -3029,6 +3105,438 @@ Install the package for your system from the download page.</source>
         <location line="+1"/>
         <source>&amp;Whiteboard</source>
         <translation>ホワイトボード(&amp;W)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginCatalog</name>
+    <message>
+        <source>Text recognition</source>
+        <translation>文字認識</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>翻訳</translation>
+    </message>
+    <message>
+        <source>PaddleOCR engine (ONNX Runtime)</source>
+        <translation>PaddleOCR エンジン（ONNX Runtime）</translation>
+    </message>
+    <message>
+        <source>Tesseract engine</source>
+        <translation>Tesseract エンジン</translation>
+    </message>
+    <message>
+        <source>Firefox translation engine (Bergamot)</source>
+        <translation>Firefox 翻訳エンジン（Bergamot）</translation>
+    </message>
+    <message>
+        <source>Local translation engine (llama.cpp)</source>
+        <translation>ローカル翻訳エンジン（llama.cpp）</translation>
+    </message>
+    <message>
+        <source>Looking for plugins online...</source>
+        <translation>オンラインでプラグインを確認しています...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>キャンセルしました。</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>The plugin list is not readable.</source>
+        <translation>プラグインの一覧を読み取れません。</translation>
+    </message>
+    <message>
+        <source>The download is damaged (checksum mismatch).</source>
+        <translation>ダウンロードしたファイルが壊れています（チェックサムが一致しません）。</translation>
+    </message>
+    <message>
+        <source>Installing Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>Installing %1 (%2 of %3)...</source>
+        <translation>%1 をインストールしています（%2 / %3）...</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be installed:
+%1</source>
+        <translation>インストールできなかったプラグインがあります：
+%1</translation>
+    </message>
+    <message>
+        <source>%1: not available online for this system.</source>
+        <translation>%1：このシステム用のものはオンラインにありません。</translation>
+    </message>
+    <message>
+        <source>Downloading %1 %2 (%3)...</source>
+        <translation>%1 %2 をダウンロードしています（%3）...</translation>
+    </message>
+    <message>
+        <source>Downloading Plugins</source>
+        <translation>プラグインのダウンロード</translation>
+    </message>
+    <message>
+        <source>%1: the download is not this plugin.</source>
+        <translation>%1：ダウンロードしたファイルはこのプラグインではありません。</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be downloaded:
+%1</source>
+        <translation>ダウンロードできなかったプラグインがあります：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin Updates</source>
+        <translation>プラグインの更新</translation>
+    </message>
+    <message>
+        <source>Newer versions of these plugins are available:</source>
+        <translation>次のプラグインに新しいバージョンがあります：</translation>
+    </message>
+    <message>
+        <source>%1: %2 → %3</source>
+        <translation>%1：%2 → %3</translation>
+    </message>
+    <message>
+        <source>&amp;Update</source>
+        <translation>更新(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Later</source>
+        <translation>後で(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Some plugins were in use. They are replaced the next time Glimpse starts.</source>
+        <translation>使用中のプラグインがありました。次回 Glimpse の起動時に置き換えられます。</translation>
+    </message>
+    <message>
+        <source>Plugins to install:</source>
+        <translation>インストールするプラグイン：</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>ダウンロード(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Install from &amp;Files...</source>
+        <translation>ファイルからインストール(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>オンラインでプラグインを確認できませんでした：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse プラグイン (*.zip)</translation>
+    </message>
+    <message>
+        <source>The chosen files hold none of the plugins needed.</source>
+        <translation>選んだファイルには、必要なプラグインが含まれていません。</translation>
+    </message>
+</context>
+<context>
+    <name>Plugins</name>
+    <message>
+        <source>plugin.json cannot be read: %1</source>
+        <translation>plugin.json を読み取れません：%1</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid id.</source>
+        <translation>plugin.json に有効な id がありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid version.</source>
+        <translation>plugin.json に有効なバージョンがありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid kind.</source>
+        <translation>plugin.json に有効な種類がありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists no files.</source>
+        <translation>plugin.json にファイルが記載されていません。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists an invalid file name: %1</source>
+        <translation>plugin.json に無効なファイル名があります：%1</translation>
+    </message>
+    <message>
+        <source>Made for another system (%1).</source>
+        <translation>別のシステム用です（%1）。</translation>
+    </message>
+    <message>
+        <source>Not an engine this Glimpse knows.</source>
+        <translation>この Glimpse が対応しているエンジンではありません。</translation>
+    </message>
+    <message>
+        <source>Too old for this Glimpse: it needs an update.</source>
+        <translation>この Glimpse には古すぎます。更新が必要です。</translation>
+    </message>
+    <message>
+        <source>Made for a newer Glimpse: update Glimpse first.</source>
+        <translation>新しい Glimpse 用です。先に Glimpse を更新してください。</translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation>%1 を削除できませんでした：%2</translation>
+    </message>
+    <message>
+        <source>The file %1 is missing.</source>
+        <translation>ファイル %1 がありません。</translation>
+    </message>
+    <message>
+        <source>Cannot open %1.</source>
+        <translation>%1 を開けません。</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>%1 に書き込めません：%2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be unpacked: %2</source>
+        <translation>%1 を展開できません：%2</translation>
+    </message>
+    <message>
+        <source>%1 is damaged (checksum mismatch).</source>
+        <translation>%1 が壊れています（チェックサムが一致しません）。</translation>
+    </message>
+    <message>
+        <source>Could not put %1 in place.</source>
+        <translation>%1 を配置できませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 is not installed.</source>
+        <translation>%1 はインストールされていません。</translation>
+    </message>
+    <message>
+        <source>Cannot write the zip.</source>
+        <translation>zip ファイルに書き込めません。</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>%1 を読み取れません：%2</translation>
+    </message>
+    <message>
+        <source>Cannot pack %1: %2</source>
+        <translation>%1 をまとめられません：%2</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>キャンセルしました。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginsPage</name>
+    <message>
+        <source>Not installed</source>
+        <translation>未インストール</translation>
+    </message>
+    <message>
+        <source>%1 (unusable: %2)</source>
+        <translation>%1（使用不可：%2）</translation>
+    </message>
+    <message>
+        <source>%1 (update available)</source>
+        <translation>%1（更新あり）</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>ダウンロード(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Remove</source>
+        <translation>削除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>E&amp;xport...</source>
+        <translation>エクスポート(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Text recognition and translation other than Windows OCR come as plugins: the engines, and each model or language. Each has its own version. Check plugins to download, update, remove or export them; install plugin zips (exported on another computer, or downloaded) from files or a folder.</source>
+        <translation>Windows OCR 以外の文字認識と翻訳はプラグインとして提供されます。エンジンも、各モデルや言語もそれぞれプラグインで、個別のバージョンがあります。チェックしたプラグインをダウンロード、更新、削除、エクスポートできます。プラグインの zip（別のコンピューターでエクスポートしたもの、またはダウンロードしたもの）は、ファイルまたはフォルダーからインストールできます。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Newest</source>
+        <translation>最新</translation>
+    </message>
+    <message>
+        <source>&amp;Install from Files</source>
+        <translation>ファイルからインストール(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Plugin &amp;Zips...</source>
+        <translation>プラグインの zip(&amp;Z)...</translation>
+    </message>
+    <message>
+        <source>A &amp;Folder of Plugin Zips...</source>
+        <translation>プラグインの zip があるフォルダー(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Check for &amp;Updates</source>
+        <translation>更新を確認(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Plugins are kept in %1.</source>
+        <translation>プラグインの保存先：%1</translation>
+    </message>
+    <message>
+        <source>(check online)</source>
+        <translation>（オンラインで確認）</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>不明</translation>
+    </message>
+    <message>
+        <source>&amp;Download / Update</source>
+        <translation>ダウンロード／更新(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>オンラインでプラグインを確認できませんでした：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins from a Folder</source>
+        <translation>フォルダーからプラグインをインストール</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse プラグイン (*.zip)</translation>
+    </message>
+    <message>
+        <source>Looking for plugins...</source>
+        <translation>プラグインを探しています...</translation>
+    </message>
+    <message>
+        <source>No Glimpse plugins were found there.</source>
+        <translation>Glimpse プラグインは見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>The installed plugins are up to date.</source>
+        <translation>インストール済みのプラグインはすべて最新です。</translation>
+    </message>
+    <message>
+        <source>Updates are available for:
+%1
+
+They are checked: press Download / Update.</source>
+        <translation>次のプラグインに更新があります：
+%1
+
+チェックを入れました。「ダウンロード／更新」を押してください。</translation>
+    </message>
+    <message>
+        <source>Remove Plugins</source>
+        <translation>プラグインの削除</translation>
+    </message>
+    <message>
+        <source>Remove these plugins and their files from this computer?
+%1
+
+They can be downloaded or installed again later.</source>
+        <translation>これらのプラグインとそのファイルをこのコンピューターから削除しますか？
+%1
+
+後でもう一度ダウンロードまたはインストールできます。</translation>
+    </message>
+    <message>
+        <source>Export Plugins to</source>
+        <translation>プラグインのエクスポート先</translation>
+    </message>
+    <message>
+        <source>Export Plugins</source>
+        <translation>プラグインのエクスポート</translation>
+    </message>
+    <message>
+        <source>Exporting %1 (%2 of %3)...</source>
+        <translation>%1 をエクスポートしています（%2 / %3）...</translation>
+    </message>
+    <message>
+        <source>Exported to %1. On another computer, install them with Install from Files.</source>
+        <translation>%1 にエクスポートしました。別のコンピューターでは「ファイルからインストール」でインストールできます。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginImportDialog</name>
+    <message>
+        <source>Install Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>These plugins were found. Check the ones to install.</source>
+        <translation>次のプラグインが見つかりました。インストールするものにチェックを入れてください。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>バージョン</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>備考</translation>
+    </message>
+    <message>
+        <source>Not a plugin this Glimpse uses.</source>
+        <translation>この Glimpse で使うプラグインではありません。</translation>
+    </message>
+    <message>
+        <source>Newer</source>
+        <translation>新しい</translation>
+    </message>
+    <message>
+        <source>Already installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Older than the installed one</source>
+        <translation>インストール済みのものより古い</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新規</translation>
+    </message>
+    <message>
+        <source>&amp;Install</source>
+        <translation>インストール(&amp;I)</translation>
     </message>
 </context>
 </TS>

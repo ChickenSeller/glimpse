@@ -437,6 +437,18 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>%1 needs an API key. Open Settings &gt; Translation to enter one?</source>
         <translation>%1 需要 API 密钥。要打开“设置 &gt; 翻译”填写吗？</translation>
     </message>
+    <message>
+        <source>%1 needs its plugins first.</source>
+        <translation>%1 需要先安装它的插件。</translation>
+    </message>
+    <message>
+        <source>Firefox translation needs its engine plugin first.</source>
+        <translation>Firefox 翻译需要先安装它的引擎插件。</translation>
+    </message>
+    <message>
+        <source>Local translation needs its engine plugin first (llama.cpp).</source>
+        <translation>本地翻译需要先安装它的引擎插件（llama.cpp）。</translation>
+    </message>
 </context>
 <context>
     <name>CaptureToolbar</name>
@@ -835,6 +847,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <source>Firefox translation failed: %1</source>
         <translation>Firefox 翻译失败：%1</translation>
     </message>
+    <message>
+        <source>Needs the Firefox translation engine plugin.</source>
+        <translation>需要 Firefox 翻译引擎插件。</translation>
+    </message>
+    <message>
+        <source>Firefox translation: %1 → %2</source>
+        <translation>Firefox 翻译：%1 → %2</translation>
+    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -959,6 +979,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+41"/>
         <source>The llama.cpp libraries are missing next to Glimpse.</source>
         <translation>Glimpse 程序目录中缺少 llama.cpp 库文件。</translation>
+    </message>
+    <message>
+        <source>Local translation model: %1</source>
+        <translation>本地翻译模型：%1</translation>
+    </message>
+    <message>
+        <source>Needs the local translation engine plugin (llama.cpp).</source>
+        <translation>需要本地翻译引擎插件（llama.cpp）。</translation>
     </message>
 </context>
 <context>
@@ -1220,6 +1248,30 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+9"/>
         <source>Windows OCR failed to recognize the image.</source>
         <translation>Windows OCR 识别图像失败。</translation>
+    </message>
+    <message>
+        <source>Needs the PaddleOCR engine plugin.</source>
+        <translation>需要 PaddleOCR 引擎插件。</translation>
+    </message>
+    <message>
+        <source>PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French</source>
+        <translation>PaddleOCR 模型（PP-OCRv6 small）：中文、日文、英文、法文</translation>
+    </message>
+    <message>
+        <source>The Tesseract engine could not be loaded: %1</source>
+        <translation>无法加载 Tesseract 引擎：%1</translation>
+    </message>
+    <message>
+        <source>This Tesseract engine plugin does not fit this Glimpse.</source>
+        <translation>这个 Tesseract 引擎插件与当前的 Glimpse 不匹配。</translation>
+    </message>
+    <message>
+        <source>Needs the Tesseract engine plugin.</source>
+        <translation>需要 Tesseract 引擎插件。</translation>
+    </message>
+    <message>
+        <source>Tesseract language: %1</source>
+        <translation>Tesseract 语言：%1</translation>
     </message>
 </context>
 <context>
@@ -2502,6 +2554,10 @@ Esc 取消</translation>
         <source>Outside the picture, the video gets a band on that side for the keys, so they cover nothing; the video is that much larger.</source>
         <translation>放在画面外时，视频会在那一侧加一条边带来显示按键，不遮挡画面；视频尺寸也相应变大。</translation>
     </message>
+    <message>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
 </context>
 <context>
     <name>SystemAudioCapture</name>
@@ -2797,6 +2853,26 @@ Install the package for your system from the download page.</source>
         <source>Could not start the update.</source>
         <translation>无法开始更新。</translation>
     </message>
+    <message>
+        <source>Its plugins are up to date.</source>
+        <translation>插件也都是最新版本。</translation>
+    </message>
+    <message>
+        <source>Its plugins could not be checked:
+%1</source>
+        <translation>无法检查插件：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin updates</source>
+        <translation>插件更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n plugin(s) can be updated in Settings &gt; Plugins.</source>
+        <translation>
+            <numerusform>有 %n 个插件可以在「设置 &gt; 插件」中更新。</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>WhiteboardCanvas</name>
@@ -3029,6 +3105,438 @@ Install the package for your system from the download page.</source>
         <location line="+1"/>
         <source>&amp;Whiteboard</source>
         <translation>白板(&amp;W)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginCatalog</name>
+    <message>
+        <source>Text recognition</source>
+        <translation>文字识别</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>翻译</translation>
+    </message>
+    <message>
+        <source>PaddleOCR engine (ONNX Runtime)</source>
+        <translation>PaddleOCR 引擎（ONNX Runtime）</translation>
+    </message>
+    <message>
+        <source>Tesseract engine</source>
+        <translation>Tesseract 引擎</translation>
+    </message>
+    <message>
+        <source>Firefox translation engine (Bergamot)</source>
+        <translation>Firefox 翻译引擎（Bergamot）</translation>
+    </message>
+    <message>
+        <source>Local translation engine (llama.cpp)</source>
+        <translation>本地翻译引擎（llama.cpp）</translation>
+    </message>
+    <message>
+        <source>Looking for plugins online...</source>
+        <translation>正在在线查找插件...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>已取消。</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>The plugin list is not readable.</source>
+        <translation>无法读取插件列表。</translation>
+    </message>
+    <message>
+        <source>The download is damaged (checksum mismatch).</source>
+        <translation>下载的文件已损坏（校验和不符）。</translation>
+    </message>
+    <message>
+        <source>Installing Plugins</source>
+        <translation>正在安装插件</translation>
+    </message>
+    <message>
+        <source>Installing %1 (%2 of %3)...</source>
+        <translation>正在安装 %1（第 %2 个，共 %3 个）...</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be installed:
+%1</source>
+        <translation>部分插件未能安装：
+%1</translation>
+    </message>
+    <message>
+        <source>%1: not available online for this system.</source>
+        <translation>%1：没有适用于本系统的在线版本。</translation>
+    </message>
+    <message>
+        <source>Downloading %1 %2 (%3)...</source>
+        <translation>正在下载 %1 %2（%3）...</translation>
+    </message>
+    <message>
+        <source>Downloading Plugins</source>
+        <translation>正在下载插件</translation>
+    </message>
+    <message>
+        <source>%1: the download is not this plugin.</source>
+        <translation>%1：下载到的文件不是这个插件。</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be downloaded:
+%1</source>
+        <translation>部分插件未能下载：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin Updates</source>
+        <translation>插件更新</translation>
+    </message>
+    <message>
+        <source>Newer versions of these plugins are available:</source>
+        <translation>这些插件有新版本：</translation>
+    </message>
+    <message>
+        <source>%1: %2 → %3</source>
+        <translation>%1：%2 → %3</translation>
+    </message>
+    <message>
+        <source>&amp;Update</source>
+        <translation>更新(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Later</source>
+        <translation>以后再说(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Some plugins were in use. They are replaced the next time Glimpse starts.</source>
+        <translation>部分插件正在使用中，将在下次启动 Glimpse 时替换。</translation>
+    </message>
+    <message>
+        <source>Plugins to install:</source>
+        <translation>需要安装的插件：</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>下载(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Install from &amp;Files...</source>
+        <translation>从文件安装(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>无法在线查找插件：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>安装插件</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse 插件 (*.zip)</translation>
+    </message>
+    <message>
+        <source>The chosen files hold none of the plugins needed.</source>
+        <translation>所选文件中没有需要的插件。</translation>
+    </message>
+</context>
+<context>
+    <name>Plugins</name>
+    <message>
+        <source>plugin.json cannot be read: %1</source>
+        <translation>无法读取 plugin.json：%1</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid id.</source>
+        <translation>plugin.json 中没有有效的 id。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid version.</source>
+        <translation>plugin.json 中没有有效的版本号。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid kind.</source>
+        <translation>plugin.json 中没有有效的类型。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists no files.</source>
+        <translation>plugin.json 中没有列出文件。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists an invalid file name: %1</source>
+        <translation>plugin.json 中有无效的文件名：%1</translation>
+    </message>
+    <message>
+        <source>Made for another system (%1).</source>
+        <translation>适用于其他系统（%1）。</translation>
+    </message>
+    <message>
+        <source>Not an engine this Glimpse knows.</source>
+        <translation>不是当前 Glimpse 认识的引擎。</translation>
+    </message>
+    <message>
+        <source>Too old for this Glimpse: it needs an update.</source>
+        <translation>对当前的 Glimpse 来说太旧，需要更新。</translation>
+    </message>
+    <message>
+        <source>Made for a newer Glimpse: update Glimpse first.</source>
+        <translation>适用于更新版本的 Glimpse，请先更新 Glimpse。</translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation>无法删除 %1：%2</translation>
+    </message>
+    <message>
+        <source>The file %1 is missing.</source>
+        <translation>缺少文件 %1。</translation>
+    </message>
+    <message>
+        <source>Cannot open %1.</source>
+        <translation>无法打开 %1。</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>无法写入 %1：%2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be unpacked: %2</source>
+        <translation>无法解压 %1：%2</translation>
+    </message>
+    <message>
+        <source>%1 is damaged (checksum mismatch).</source>
+        <translation>%1 已损坏（校验和不符）。</translation>
+    </message>
+    <message>
+        <source>Could not put %1 in place.</source>
+        <translation>无法将 %1 放到位。</translation>
+    </message>
+    <message>
+        <source>%1 is not installed.</source>
+        <translation>%1 未安装。</translation>
+    </message>
+    <message>
+        <source>Cannot write the zip.</source>
+        <translation>无法写入 zip 文件。</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>无法读取 %1：%2</translation>
+    </message>
+    <message>
+        <source>Cannot pack %1: %2</source>
+        <translation>无法打包 %1：%2</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>已取消。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginsPage</name>
+    <message>
+        <source>Not installed</source>
+        <translation>未安装</translation>
+    </message>
+    <message>
+        <source>%1 (unusable: %2)</source>
+        <translation>%1（不可用：%2）</translation>
+    </message>
+    <message>
+        <source>%1 (update available)</source>
+        <translation>%1（有更新）</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>下载(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Remove</source>
+        <translation>删除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>E&amp;xport...</source>
+        <translation>导出(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Text recognition and translation other than Windows OCR come as plugins: the engines, and each model or language. Each has its own version. Check plugins to download, update, remove or export them; install plugin zips (exported on another computer, or downloaded) from files or a folder.</source>
+        <translation>除 Windows OCR 外，文字识别和翻译都以插件形式提供：引擎是插件，每个模型或语言也各是一个插件，各有自己的版本号。勾选插件后可以下载、更新、删除或导出；插件 zip（在其他电脑上导出的，或下载的）可以从文件或文件夹安装。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Newest</source>
+        <translation>最新</translation>
+    </message>
+    <message>
+        <source>&amp;Install from Files</source>
+        <translation>从文件安装(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Plugin &amp;Zips...</source>
+        <translation>插件 zip 文件(&amp;Z)...</translation>
+    </message>
+    <message>
+        <source>A &amp;Folder of Plugin Zips...</source>
+        <translation>包含插件 zip 的文件夹(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Check for &amp;Updates</source>
+        <translation>检查更新(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Plugins are kept in %1.</source>
+        <translation>插件保存在 %1。</translation>
+    </message>
+    <message>
+        <source>(check online)</source>
+        <translation>（需在线检查）</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>&amp;Download / Update</source>
+        <translation>下载/更新(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>无法在线查找插件：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins from a Folder</source>
+        <translation>从文件夹安装插件</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>安装插件</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse 插件 (*.zip)</translation>
+    </message>
+    <message>
+        <source>Looking for plugins...</source>
+        <translation>正在查找插件...</translation>
+    </message>
+    <message>
+        <source>No Glimpse plugins were found there.</source>
+        <translation>那里没有找到 Glimpse 插件。</translation>
+    </message>
+    <message>
+        <source>The installed plugins are up to date.</source>
+        <translation>已安装的插件都是最新版本。</translation>
+    </message>
+    <message>
+        <source>Updates are available for:
+%1
+
+They are checked: press Download / Update.</source>
+        <translation>以下插件有更新：
+%1
+
+已为你勾选，请点击「下载/更新」。</translation>
+    </message>
+    <message>
+        <source>Remove Plugins</source>
+        <translation>删除插件</translation>
+    </message>
+    <message>
+        <source>Remove these plugins and their files from this computer?
+%1
+
+They can be downloaded or installed again later.</source>
+        <translation>要从这台电脑上删除这些插件及其文件吗？
+%1
+
+以后可以重新下载或安装。</translation>
+    </message>
+    <message>
+        <source>Export Plugins to</source>
+        <translation>导出插件到</translation>
+    </message>
+    <message>
+        <source>Export Plugins</source>
+        <translation>导出插件</translation>
+    </message>
+    <message>
+        <source>Exporting %1 (%2 of %3)...</source>
+        <translation>正在导出 %1（第 %2 个，共 %3 个）...</translation>
+    </message>
+    <message>
+        <source>Exported to %1. On another computer, install them with Install from Files.</source>
+        <translation>已导出到 %1。在其他电脑上可以用「从文件安装」来安装。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginImportDialog</name>
+    <message>
+        <source>Install Plugins</source>
+        <translation>安装插件</translation>
+    </message>
+    <message>
+        <source>These plugins were found. Check the ones to install.</source>
+        <translation>找到了以下插件，请勾选要安装的。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>说明</translation>
+    </message>
+    <message>
+        <source>Not a plugin this Glimpse uses.</source>
+        <translation>不是当前 Glimpse 使用的插件。</translation>
+    </message>
+    <message>
+        <source>Newer</source>
+        <translation>较新</translation>
+    </message>
+    <message>
+        <source>Already installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Older than the installed one</source>
+        <translation>比已安装的旧</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新</translation>
+    </message>
+    <message>
+        <source>&amp;Install</source>
+        <translation>安装(&amp;I)</translation>
     </message>
 </context>
 </TS>
