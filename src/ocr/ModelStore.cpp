@@ -1,6 +1,7 @@
 #include "ModelStore.h"
 
 #include "app/SettingsStore.h"
+#include "plugins/PluginStore.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -307,7 +308,15 @@ bool obtain(const QList<ModelFile> &files, const QString &title, const QString &
     if (files.isEmpty())
         return true;
     ObtainDialog dialog(files, title, message, parent);
-    return dialog.exec() == QDialog::Accepted;
+    const bool done = dialog.exec() == QDialog::Accepted;
+    // The models' plugins, complete now, count as installed.
+    QStringList plugins;
+    for (const ModelFile &file : files) {
+        if (!file.plugin.isEmpty() && !plugins.contains(file.plugin))
+            plugins << file.plugin;
+    }
+    Plugins::recordModels(plugins);
+    return done;
 }
 
 QString install(const QString &source, const ModelFile &file, QWidget *parent)

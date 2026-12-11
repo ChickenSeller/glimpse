@@ -1,6 +1,7 @@
 #include "PaddleOcrEngine.h"
 
 #include "ModelStore.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -19,7 +20,10 @@
 
 namespace {
 
-const QString kModelDir = QStringLiteral("paddle");
+// The engine plugin (ONNX Runtime) and the model plugin.
+const QString kEnginePlugin = QStringLiteral("ocr-paddle");
+const QString kModelPlugin = QStringLiteral("ocr-paddle-ppocrv6-small");
+const QString kModelVersion = QStringLiteral("1.0.0");
 const QString kDetFile = QStringLiteral("PP-OCRv6_small_det.onnx");
 const QString kRecFile = QStringLiteral("PP-OCRv6_small_rec.onnx");
 const QString kDictFile = QStringLiteral("PP-OCRv6_small_rec.yml");
@@ -33,7 +37,7 @@ constexpr int kRecHeight = 48;
 
 QString modelPath(const QString &file)
 {
-    return QDir(ModelStore::directory(kModelDir)).filePath(file);
+    return QDir(Plugins::directory(kModelPlugin)).filePath(file);
 }
 
 // --- ONNX Runtime -------------------------------------------------------------
@@ -102,15 +106,17 @@ public:
 private:
     bool load(QString *error)
     {
-        // Prefer the copy shipped next to Glimpse: Windows has an older
-        // onnxruntime.dll in System32 for Windows ML.
-        const QString appDir = QCoreApplication::applicationDirPath();
+        // The plugin's copy (or the one shipped next to Glimpse), never
+        // System32's: Windows has an older onnxruntime.dll there for Windows ML.
+        const QString path = PaddleOcrEngine::libraryPath();
 #ifdef _WIN32
-        m_library.setFileName(QDir(appDir).filePath(QStringLiteral("onnxruntime.dll")));
+        if (path.isEmpty()) {
+            *error = PaddleOcrEngine::unavailableReason();
+            return false;
+        }
+        m_library.setFileName(path);
 #else
-        m_library.setFileName(QDir(appDir).filePath(QStringLiteral("libonnxruntime")));
-        if (!m_library.load())
-            m_library.setFileName(QStringLiteral("onnxruntime"));
+        m_library.setFileName(path.isEmpty() ? QStringLiteral("onnxruntime") : path);
 #endif
         if (!m_library.isLoaded() && !m_library.load()) {
             *error = QCoreApplication::translate("Ocr", "ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.").arg(m_library.errorString());
@@ -286,17 +292,53 @@ struct PaddleOcrEngine::Private {
 
 PaddleOcrEngine::~PaddleOcrEngine() = default;
 
+QString PaddleOcrEngine::engineId()
+{
+    return kEnginePlugin;
+}
+
+QString PaddleOcrEngine::libraryPath()
+{
+#ifdef _WIN32
+    return Plugins::enginePath(kEnginePlugin, QStringLiteral("onnxruntime.dll"));
+#else
+    return Plugins::enginePath(kEnginePlugin, QStringLiteral("libonnxruntime.so"));
+#endif
+}
+
+QString PaddleOcrEngine::unavailableReason()
+{
+#ifdef _WIN32
+    if (libraryPath().isEmpty())
+        return QCoreApplication::translate("Ocr", "Needs the PaddleOCR engine plugin.");
+#endif
+    return {};
+}
+
 QList<ModelFile> PaddleOcrEngine::requiredModels()
 {
     const QString base = QStringLiteral("https://huggingface.co/PaddlePaddle/%1/resolve/main/%2");
     return {
         {kDetFile, QUrl(base.arg(QStringLiteral("PP-OCRv6_small_det_onnx"), QStringLiteral("inference.onnx"))),
-         modelPath(kDetFile)},
+         modelPath(kDetFile), {}, kModelPlugin},
         {kRecFile, QUrl(base.arg(QStringLiteral("PP-OCRv6_small_rec_onnx"), QStringLiteral("inference.onnx"))),
-         modelPath(kRecFile)},
+         modelPath(kRecFile), {}, kModelPlugin},
         {kDictFile, QUrl(base.arg(QStringLiteral("PP-OCRv6_small_rec_onnx"), QStringLiteral("inference.yml"))),
-         modelPath(kDictFile)},
+         modelPath(kDictFile), {}, kModelPlugin},
     };
+}
+
+Plugins::Manifest PaddleOcrEngine::modelPlugin()
+{
+    Plugins::Manifest m;
+    m.id = kModelPlugin;
+    m.version = kModelVersion;
+    m.kind = Plugins::Kind::Model;
+    m.engine = kEnginePlugin;
+    m.name = QCoreApplication::translate("Ocr", "PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French");
+    for (const QString &file : {kDetFile, kRecFile, kDictFile})
+        m.files << Plugins::File{file};
+    return m;
 }
 
 std::unique_ptr<OcrEngine> PaddleOcrEngine::create(QString *error)

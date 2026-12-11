@@ -82,6 +82,15 @@ QString unusableReason(const Manifest &manifest);
 // model just downloaded there).
 bool markInstalled(const Manifest &manifest, QString *error);
 
+// Model plugins: the manifests of those this Glimpse knows, given at start
+// by the application (see PluginCatalog.h), so that models downloaded or
+// chosen through ModelStore are recorded as installed.
+void setModelCatalog(std::function<QList<Manifest>()> catalog);
+std::optional<Manifest> knownModel(const QString &id);
+// Writes plugin.json for the models among `ids` whose files are all in
+// place, and drops it for those missing a file.
+void recordModels(const QStringList &ids);
+
 // Removes plugin `id`. When its files are in use, it goes at the next start.
 // Empty on success, else the error.
 QString remove(const QString &id);

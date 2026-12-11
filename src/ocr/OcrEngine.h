@@ -28,6 +28,7 @@ struct ModelFile {
     QUrl url;
     QString path; // where it must end up on disk
     QByteArray sha256 = {}; // hex; when known, a download must match it
+    QString plugin = {};    // the model plugin it belongs to (see plugins/PluginStore.h)
 };
 
 // One OCR backend. Instances are created and used on a worker thread.
@@ -56,15 +57,32 @@ QString engineUnavailableReason(const QString &id);
 QString engineName(const QString &id);
 // One or two sentences on strengths and requirements, for the settings page.
 QString engineDescription(const QString &id);
+// The first engine that needs nothing installed for the default languages.
 QString defaultEngine();
 
 // Models the engine needs for `languages` that are not downloaded yet.
 QList<ModelFile> missingModels(const QString &engine, const QStringList &languages);
+// The engine plugin `engine` runs from; empty for one built in (Windows OCR).
+QString enginePlugin(const QString &engine);
+// The plugins `engine` needs for `languages` that are not installed: its
+// engine plugin, then the models'.
+QStringList missingPlugins(const QString &engine, const QStringList &languages);
 // Every model any engine of this build may download (for mirroring them).
 QList<ModelFile> allModels();
 
 // Null with `error` set when the engine cannot run (e.g. missing models).
 std::unique_ptr<OcrEngine> createEngine(const QString &engine, const QStringList &languages, QString *error);
+
+} // namespace Ocr
+
+namespace Plugins {
+struct Manifest;
+}
+
+namespace Ocr {
+
+// The model plugins of the engines of this build.
+QList<Plugins::Manifest> modelPlugins();
 
 // Removes the spaces engines put between CJK characters ("中 文" -> "中文").
 QString tidyCjkSpacing(const QString &text);

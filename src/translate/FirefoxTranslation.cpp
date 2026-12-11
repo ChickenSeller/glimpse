@@ -3,6 +3,7 @@
 #include "glimpse_bergamot.h"
 
 #include "app/SettingsStore.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -128,9 +129,26 @@ const Direction *findDirection(const QString &from, const QString &to)
     return nullptr;
 }
 
+const QString kEnginePlugin = QStringLiteral("translate-firefox");
+
+// Each direction is a plugin of its own: translate-firefox-ja-en, ...
+QString pluginOf(const Direction &d)
+{
+    return QStringLiteral("%1-%2-%3").arg(kEnginePlugin, QLatin1String(d.from), QLatin1String(d.to)).toLower();
+}
+
 QString folderOf(const Direction &d)
 {
-    return QDir(SettingsStore::dataFolder()).filePath(QStringLiteral("models/firefox/%1-%2").arg(QLatin1String(d.from), QLatin1String(d.to)));
+    return Plugins::directory(pluginOf(d));
+}
+
+QString libraryPath()
+{
+#ifdef _WIN32
+    return Plugins::enginePath(kEnginePlugin, QStringLiteral("glimpse-bergamot.dll"));
+#else
+    return Plugins::enginePath(kEnginePlugin, QStringLiteral("libglimpse-bergamot.so"));
+#endif
 }
 
 // Where a part of `d` comes from and goes to.
@@ -139,7 +157,7 @@ ModelFile modelFile(const Direction &d, const ModelPart &p)
     return ModelFile{QStringLiteral("%1 (%2 → %3)").arg(QString::fromLatin1(p.file), QLatin1String(d.from), QLatin1String(d.to)),
                      QUrl(QStringLiteral("https://firefox-settings-attachments.cdn.mozilla.net/")
                           + QString::fromLatin1(p.location)),
-                     QDir(folderOf(d)).filePath(QString::fromLatin1(p.file)), QByteArray(p.sha256)};
+                     QDir(folderOf(d)).filePath(QString::fromLatin1(p.file)), QByteArray(p.sha256), pluginOf(d)};
 }
 
 QString partPath(const Direction &d, const char *kind)
@@ -170,8 +188,10 @@ QString languageLabel(const QString &code)
         return QStringLiteral("日本語");
     if (code == QLatin1String("ko"))
         return QStringLiteral("한국어");
+    if (code == QLatin1String("zh-Hant"))
+        return QStringLiteral("繁體中文");
     if (code.startsWith(QLatin1String("zh")))
-        return QStringLiteral("中文");
+        return QStringLiteral("简体中文");
     return code;
 }
 
@@ -187,7 +207,7 @@ struct Api {
     {
         if (modelLoad)
             return true;
-        library.setFileName(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("glimpse-bergamot")));
+        library.setFileName(libraryPath());
         if (!library.load()) {
             *error = QCoreApplication::translate("FirefoxTranslation", "The Firefox translation engine could not be loaded: %1")
                          .arg(library.errorString());
@@ -279,10 +299,9 @@ namespace FirefoxTranslation {
 
 QString unavailableReason()
 {
-    const QString dll = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("glimpse-bergamot.dll"));
-    return QFileInfo::exists(dll) ? QString()
-                                  : QCoreApplication::translate("FirefoxTranslation",
-                                                                "This build does not include the Firefox translation engine.");
+    return !libraryPath().isEmpty() ? QString()
+                                    : QCoreApplication::translate("FirefoxTranslation",
+                                                                  "Needs the Firefox translation engine plugin.");
 }
 
 QString detectLanguage(const QString &text)
@@ -317,6 +336,41 @@ QList<ModelFile> allModels()
             all << modelFile(d, p);
     }
     return all;
+}
+
+QString engineId()
+{
+    return kEnginePlugin;
+}
+
+QList<Plugins::Manifest> modelPlugins()
+{
+    QList<Plugins::Manifest> list;
+    for (const Direction &d : directions()) {
+        Plugins::Manifest m;
+        m.id = pluginOf(d);
+        m.version = QString::fromLatin1(d.version);
+        m.kind = Plugins::Kind::Model;
+        m.engine = kEnginePlugin;
+        m.name = QCoreApplication::translate("FirefoxTranslation", "Firefox translation: %1 → %2")
+                     .arg(languageLabel(QString::fromLatin1(d.from)), languageLabel(QString::fromLatin1(d.to)));
+        for (const ModelPart &p : d.parts)
+            m.files << Plugins::File{QString::fromLatin1(p.file), QByteArray(p.sha256)};
+        list << m;
+    }
+    return list;
+}
+
+QList<ModelFile> modelFiles(const QString &plugin)
+{
+    QList<ModelFile> files;
+    for (const Direction &d : directions()) {
+        if (pluginOf(d) != plugin)
+            continue;
+        for (const ModelPart &p : d.parts)
+            files << modelFile(d, p);
+    }
+    return files;
 }
 
 QList<ModelFile> missingModels(const QStringList &texts, const QString &target, QString *unsupported)

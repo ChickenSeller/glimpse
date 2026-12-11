@@ -1,6 +1,7 @@
 #pragma once
 
 #include "OcrEngine.h"
+#include "plugins/PluginStore.h"
 
 // PaddleOCR (PP-OCRv6 small, official ONNX export) run through ONNX Runtime.
 // Two stages: a DB text detector finds line boxes, a CTC recognizer reads each
@@ -15,7 +16,13 @@ class PaddleOcrEngine : public OcrEngine
 public:
     ~PaddleOcrEngine() override;
 
+    // The engine plugin, with ONNX Runtime.
+    static QString engineId();
+    static QString libraryPath(); // empty when the plugin is missing
+    static QString unavailableReason();
+    // The models, one plugin of their own.
     static QList<ModelFile> requiredModels();
+    static Plugins::Manifest modelPlugin();
     static std::unique_ptr<OcrEngine> create(QString *error);
 
     OcrResult recognize(const QImage &image) override;

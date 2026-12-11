@@ -2,6 +2,7 @@
 
 #include "app/AppSettings.h"
 #include "app/SettingsStore.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -23,9 +24,26 @@
 
 namespace {
 
-QString modelsDirectory()
+const QString kEnginePlugin = QStringLiteral("translate-llama");
+const QString kModelVersion = QStringLiteral("1.0.0");
+
+// Each preset model is a plugin of its own: translate-llama-hy-mt2-1.8b, ...
+QString pluginOf(const char *preset)
 {
-    return QDir(SettingsStore::dataFolder()).filePath(QStringLiteral("models"));
+    return kEnginePlugin + QLatin1Char('-') + QString::fromLatin1(preset);
+}
+
+// The folder of the llama.cpp libraries: the engine plugin's, or (Linux
+// packages, builds) the executable's. Empty when they are missing.
+QString libraryFolder()
+{
+#ifdef Q_OS_WIN
+    const QString llama = Plugins::enginePath(kEnginePlugin, QStringLiteral("llama.dll"));
+    return llama.isEmpty() ? QString() : QFileInfo(llama).absolutePath();
+#else
+    const QString dir = QCoreApplication::applicationDirPath();
+    return QDir(dir).entryList({QStringLiteral("libllama.so*")}).isEmpty() ? QString() : dir;
+#endif
 }
 
 } // namespace
@@ -34,12 +52,12 @@ namespace LocalModel {
 
 QList<Preset> presets()
 {
-    const QString dir = modelsDirectory();
-    const auto preset = [&dir](const char *id, const QString &name, const char *file, const char *url,
-                               const char *sha256 = "") {
+    const auto preset = [](const char *id, const QString &name, const char *file, const char *url,
+                           const char *sha256 = "") {
         return Preset{QString::fromLatin1(id), name,
                       ModelFile{QString::fromLatin1(file), QUrl(QString::fromLatin1(url)),
-                                QDir(dir).filePath(QString::fromLatin1(file)), QByteArray(sha256)}};
+                                QDir(Plugins::directory(pluginOf(id))).filePath(QString::fromLatin1(file)),
+                                QByteArray(sha256), pluginOf(id)}};
     };
     // Tencent's Hy-MT2 models are made for translation (33 languages, Apache 2.0).
     return {
@@ -64,6 +82,28 @@ QList<Preset> presets()
                "https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q4_K_M.gguf",
                "9cc6758b0007f4cbf42ea3400768cbff91ae74ef8d640e467158348426d33713"),
     };
+}
+
+QString engineId()
+{
+    return kEnginePlugin;
+}
+
+QList<Plugins::Manifest> modelPlugins()
+{
+    QList<Plugins::Manifest> list;
+    const QList<Preset> all = presets();
+    for (const Preset &p : all) {
+        Plugins::Manifest m;
+        m.id = p.file.plugin;
+        m.version = kModelVersion;
+        m.kind = Plugins::Kind::Model;
+        m.engine = kEnginePlugin;
+        m.name = QCoreApplication::translate("LocalModel", "Local translation model: %1").arg(p.name);
+        m.files << Plugins::File{p.file.name, p.file.sha256};
+        list << m;
+    }
+    return list;
 }
 
 QString defaultPreset()
@@ -173,10 +213,19 @@ struct Api {
     {
         if (modelLoad)
             return true;
-        const QString dir = QCoreApplication::applicationDirPath();
-        llama.setFileName(QDir(dir).filePath(QStringLiteral("llama")));
+        const QString dir = libraryFolder();
+        if (dir.isEmpty()) {
+            *error = unavailableReason();
+            return false;
+        }
+        // ggml-base and ggml first: llama needs them, and Windows looks for
+        // a library's own libraries next to the executable, not next to it;
+        // loaded already, they are taken from memory.
+        QLibrary base(QDir(dir).filePath(QStringLiteral("ggml-base")));
+        base.load();
         ggml.setFileName(QDir(dir).filePath(QStringLiteral("ggml")));
-        if (!llama.load() || !ggml.load()) {
+        llama.setFileName(QDir(dir).filePath(QStringLiteral("llama")));
+        if (!ggml.load() || !llama.load()) {
             *error = QCoreApplication::translate("LocalModel", "llama.cpp could not be loaded: %1").arg(llama.isLoaded() ? ggml.errorString() : llama.errorString());
             return false;
         }
@@ -221,7 +270,12 @@ struct Api {
             if (level == GGML_LOG_LEVEL_ERROR)
                 qWarning("llama.cpp: %s", text);
         }, nullptr);
-        backendLoadAll(); // GPU (Vulkan) and the best CPU backend, from next to the executable
+        // GPU (Vulkan) and the best CPU backend, from the libraries' folder.
+        using LoadFromPath = void (*)(const char *);
+        if (const auto loadFromPath = reinterpret_cast<LoadFromPath>(ggml.resolve("ggml_backend_load_all_from_path")))
+            loadFromPath(QFile::encodeName(dir).constData());
+        else
+            backendLoadAll();
         backendInit();
         return true;
     }
@@ -419,13 +473,8 @@ QString translateOne(const QString &text, const QString &language, const QString
 
 QString unavailableReason()
 {
-    const QString dir = QCoreApplication::applicationDirPath();
-#ifdef Q_OS_WIN
-    const bool present = QFileInfo::exists(QDir(dir).filePath(QStringLiteral("llama.dll")));
-#else
-    const bool present = !QDir(dir).entryList({QStringLiteral("libllama.so*")}).isEmpty();
-#endif
-    return present ? QString() : QCoreApplication::translate("LocalModel", "The llama.cpp libraries are missing next to Glimpse.");
+    return !libraryFolder().isEmpty() ? QString()
+                                      : QCoreApplication::translate("LocalModel", "Needs the local translation engine plugin (llama.cpp).");
 }
 
 QStringList translate(const QStringList &texts, const QString &language, QString *error, const QString &model,

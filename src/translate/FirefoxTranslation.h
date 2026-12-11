@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ocr/OcrEngine.h" // ModelFile
+#include "plugins/PluginStore.h"
 
 #include <QList>
 #include <QString>
@@ -15,8 +16,13 @@
 // (kana: Japanese, Hangul: Korean, Han: Chinese, otherwise English).
 namespace FirefoxTranslation {
 
-// Why the engine cannot run in this build; empty if it can.
+// Why the engine cannot run here (its plugin is missing); empty if it can.
 QString unavailableReason();
+// The engine plugin (glimpse-bergamot).
+QString engineId();
+// A plugin per direction, and its files.
+QList<Plugins::Manifest> modelPlugins();
+QList<ModelFile> modelFiles(const QString &plugin);
 
 // "ja", "ko", "zh-Hans" or "en".
 QString detectLanguage(const QString &text);

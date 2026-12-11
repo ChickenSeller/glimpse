@@ -1,6 +1,7 @@
 #include "TesseractEngine.h"
 
 #include "ModelStore.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -27,9 +28,27 @@ QString traineddataName(const QString &language)
     return QStringLiteral("eng");
 }
 
+const QString kEnginePlugin = QStringLiteral("ocr-tesseract");
+// tessdata_fast's release.
+const QString kModelVersion = QStringLiteral("4.1.0");
+
+// Each language is a plugin of its own: ocr-tesseract-chi_sim, ...
+QString modelPlugin(const QString &traineddata)
+{
+    return kEnginePlugin + QLatin1Char('-') + traineddata;
+}
+
+// Tesseract reads <data path><language>.traineddata, for each language of
+// "a+b": with the plugins' folder as the data path, a language is named by
+// its plugin's folder, "ocr-tesseract-chi_sim/chi_sim".
 QString dataDir()
 {
-    return ModelStore::directory(QStringLiteral("tesseract"));
+    return Plugins::folder();
+}
+
+QString languagePath(const QString &traineddata)
+{
+    return modelPlugin(traineddata) + QLatin1Char('/') + traineddata;
 }
 
 // Screen text is small and often light-on-dark. Tesseract does best on dark
@@ -74,22 +93,42 @@ QList<ModelFile> TesseractEngine::requiredModels(const QStringList &languages)
 {
     QList<ModelFile> files;
     for (const QString &language : languages) {
-        const QString name = traineddataName(language) + QStringLiteral(".traineddata");
+        const QString traineddata = traineddataName(language);
+        const QString name = traineddata + QStringLiteral(".traineddata");
         files << ModelFile{name,
                            QUrl(QStringLiteral("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/")
                                 + name),
-                           QDir(dataDir()).filePath(name)};
+                           QDir(Plugins::directory(modelPlugin(traineddata))).filePath(name), {},
+                           modelPlugin(traineddata)};
     }
     return files;
+}
+
+QList<Plugins::Manifest> TesseractEngine::modelPlugins()
+{
+    QList<Plugins::Manifest> list;
+    const QStringList languages = Ocr::supportedLanguages();
+    for (const QString &language : languages) {
+        const QString traineddata = traineddataName(language);
+        Plugins::Manifest m;
+        m.id = modelPlugin(traineddata);
+        m.version = kModelVersion;
+        m.kind = Plugins::Kind::Model;
+        m.engine = kEnginePlugin;
+        m.name = QCoreApplication::translate("Ocr", "Tesseract language: %1").arg(Ocr::languageName(language));
+        m.files << Plugins::File{traineddata + QStringLiteral(".traineddata")};
+        list << m;
+    }
+    return list;
 }
 
 std::unique_ptr<OcrEngine> TesseractEngine::create(const QStringList &languages, QString *error)
 {
     QStringList models;
     for (const QString &language : languages)
-        models << traineddataName(language);
+        models << languagePath(traineddataName(language));
     if (models.isEmpty())
-        models << QStringLiteral("eng");
+        models << languagePath(QStringLiteral("eng"));
 
     std::unique_ptr<TesseractEngine> engine(new TesseractEngine);
     const QByteArray path = QDir::toNativeSeparators(dataDir()).toLocal8Bit();

@@ -354,6 +354,45 @@ bool markInstalled(const Manifest &manifest, QString *error)
     return true;
 }
 
+namespace {
+std::function<QList<Manifest>()> s_modelCatalog;
+} // namespace
+
+void setModelCatalog(std::function<QList<Manifest>()> catalog)
+{
+    s_modelCatalog = std::move(catalog);
+}
+
+std::optional<Manifest> knownModel(const QString &id)
+{
+    if (!s_modelCatalog)
+        return std::nullopt;
+    const QList<Manifest> all = s_modelCatalog();
+    for (const Manifest &m : all) {
+        if (m.id == id)
+            return m;
+    }
+    return std::nullopt;
+}
+
+void recordModels(const QStringList &ids)
+{
+    for (const QString &id : ids) {
+        const std::optional<Manifest> m = knownModel(id);
+        if (!m)
+            continue;
+        const QDir dir(directory(id));
+        bool complete = true;
+        for (const File &f : m->files)
+            complete = complete && QFileInfo::exists(dir.filePath(f.path));
+        const std::optional<Manifest> present = installed(id);
+        if (complete && (!present || present->version != m->version))
+            markInstalled(*m, nullptr);
+        else if (!complete && present)
+            QFile::remove(dir.filePath(kManifest));
+    }
+}
+
 QString remove(const QString &id)
 {
     const QString dir = directory(id);

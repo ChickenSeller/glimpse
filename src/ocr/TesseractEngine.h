@@ -1,6 +1,7 @@
 #pragma once
 
 #include "OcrEngine.h"
+#include "plugins/PluginStore.h"
 
 #include <memory>
 
@@ -16,6 +17,8 @@ public:
     ~TesseractEngine() override;
 
     static QList<ModelFile> requiredModels(const QStringList &languages);
+    // A plugin per language.
+    static QList<Plugins::Manifest> modelPlugins();
     static std::unique_ptr<OcrEngine> create(const QStringList &languages, QString *error);
 
     OcrResult recognize(const QImage &image) override;

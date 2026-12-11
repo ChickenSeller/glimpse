@@ -1,6 +1,7 @@
 #include "OcrEngine.h"
 
 #include "app/Language.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QFileInfo>
@@ -132,7 +133,48 @@ QString engineDescription(const QString &id)
 QString defaultEngine()
 {
     const QStringList ids = engineIds();
+    for (const QString &id : ids) {
+        if (missingPlugins(id, defaultLanguages()).isEmpty())
+            return id;
+    }
     return ids.isEmpty() ? QString() : ids.first();
+}
+
+QString enginePlugin(const QString &engine)
+{
+#ifdef GLIMPSE_HAVE_PADDLE
+    if (engine == kPaddle)
+        return PaddleOcrEngine::engineId();
+#endif
+    Q_UNUSED(engine)
+    return {};
+}
+
+QStringList missingPlugins(const QString &engine, const QStringList &languages)
+{
+    QStringList ids;
+#ifdef GLIMPSE_HAVE_PADDLE
+    if (engine == kPaddle && !PaddleOcrEngine::unavailableReason().isEmpty())
+        ids << PaddleOcrEngine::engineId();
+#endif
+    const QList<ModelFile> models = missingModels(engine, languages);
+    for (const ModelFile &file : models) {
+        if (!file.plugin.isEmpty() && !ids.contains(file.plugin))
+            ids << file.plugin;
+    }
+    return ids;
+}
+
+QList<Plugins::Manifest> modelPlugins()
+{
+    QList<Plugins::Manifest> list;
+#ifdef GLIMPSE_HAVE_PADDLE
+    list << PaddleOcrEngine::modelPlugin();
+#endif
+#ifdef GLIMPSE_HAVE_TESSERACT
+    list << TesseractEngine::modelPlugins();
+#endif
+    return list;
 }
 
 QList<ModelFile> allModels()

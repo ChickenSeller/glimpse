@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ocr/OcrEngine.h" // ModelFile
+#include "plugins/PluginStore.h"
 
 #include <QList>
 #include <QString>
@@ -20,6 +21,9 @@ struct Preset {
 };
 
 QList<Preset> presets();
+// The engine plugin (llama.cpp), and a plugin per preset model.
+QString engineId();
+QList<Plugins::Manifest> modelPlugins();
 QString defaultPreset();
 // "custom" selects the file from AppSettings::localModelFile().
 inline constexpr char kCustom[] = "custom";
