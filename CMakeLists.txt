@@ -63,6 +63,20 @@ if(kdsingleapplication_SOURCE_DIR)
     set_property(DIRECTORY ${kdsingleapplication_SOURCE_DIR} PROPERTY EXCLUDE_FROM_ALL TRUE)
 endif()
 
+# Zip archives (plugins): miniz (MIT), the amalgamated release.
+FetchContent_Declare(miniz
+    URL https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip
+    URL_HASH SHA256=ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
+    SOURCE_SUBDIR none # no CMake project in it: built below
+)
+FetchContent_MakeAvailable(miniz)
+enable_language(C)
+add_library(glimpse_miniz STATIC ${miniz_SOURCE_DIR}/miniz.c)
+target_include_directories(glimpse_miniz PUBLIC ${miniz_SOURCE_DIR})
+# Files of any size (zip64); no stdio: Glimpse reads and writes through Qt.
+target_compile_definitions(glimpse_miniz PUBLIC MINIZ_NO_STDIO)
+set_target_properties(glimpse_miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 # Shown in the About window.
 set(GLIMPSE_GITHUB_URL "https://github.com/ChickenSeller/glimpse" CACHE STRING "Glimpse's source repository")
 set(GLIMPSE_HOMEPAGE_URL "https://pages.yanlei.org/kaguya/glimpse/" CACHE STRING "Glimpse's homepage")
@@ -139,9 +153,12 @@ qt_add_library(glimpse_ocr STATIC
     src/ocr/Paragraphs.h
     src/ocr/Typesetter.cpp
     src/ocr/Typesetter.h
+    src/plugins/PluginStore.cpp
+    src/plugins/PluginStore.h
 )
 target_include_directories(glimpse_ocr PUBLIC src)
 target_link_libraries(glimpse_ocr PUBLIC Qt6::Widgets Qt6::Concurrent Qt6::Network)
+target_link_libraries(glimpse_ocr PRIVATE glimpse_miniz)
 # Downloads are also tried from this mirror (see ModelStore.h); users can
 # change it in Settings > General.
 set(GLIMPSE_DOWNLOAD_MIRROR "https://pages.yanlei.org/glimpse-mirror" CACHE STRING "Mirror of Glimpse's downloads")
