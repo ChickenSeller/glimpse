@@ -230,6 +230,8 @@ jobs:
               echo "$entry lacks libraries"; exit 1
             fi
           done
+          ls -la /opt/glimpse/bin/plugins/ocr-tesseract
+          head -c 400 /opt/glimpse/bin/plugins/ocr-tesseract/plugin.json
           xvfb-run -a glimpse --list-downloads "$PWD/downloads.txt" || echo "glimpse --list-downloads: exit code $?"
           test -s downloads.txt || { echo "The installed Glimpse finds no engine"; exit 1; }
           wc -l downloads.txt

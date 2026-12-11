@@ -8,6 +8,7 @@
 #include "ocr/OcrEngine.h"
 #include "plugins/Engine.h"
 #include "plugins/PluginCatalog.h"
+#include "plugins/PluginStore.h"
 
 #include <QApplication>
 #include <QFile>
@@ -31,10 +32,25 @@ int listDownloads(const QString &path)
     QList<ModelFile> files;
     // Which engines were found, and why one is of no use, on the standard
     // error (for the release checks).
+    std::fprintf(stderr, "Glimpse in %s\n", qPrintable(QCoreApplication::applicationDirPath()));
     const QStringList engines = Plugins::engineIds();
     for (const QString &id : engines) {
         const QString library = Plugins::engineLibrary(id);
-        const QString problem = library.isEmpty() ? QStringLiteral("not installed") : Plugins::engineUnusableReason(id);
+        QString problem;
+        if (library.isEmpty()) {
+            // Why the one beside the executable is not taken, if there is one.
+            problem = QStringLiteral("not installed");
+            QFile manifest(QCoreApplication::applicationDirPath() + QStringLiteral("/plugins/") + id
+                           + QStringLiteral("/plugin.json"));
+            if (manifest.open(QIODevice::ReadOnly)) {
+                QString error;
+                const std::optional<Plugins::Manifest> m = Plugins::Manifest::fromJson(manifest.readAll(), &error);
+                problem += m ? QStringLiteral(" (its plugin.json reads as %1, library %2)").arg(m->id, m->library)
+                             : QStringLiteral(" (its plugin.json: %1)").arg(error);
+            }
+        } else {
+            problem = Plugins::engineUnusableReason(id);
+        }
         std::fprintf(stderr, "%s: %s\n", qPrintable(id),
                      qPrintable(problem.isEmpty() ? library : library + QStringLiteral(": ") + problem));
     }
