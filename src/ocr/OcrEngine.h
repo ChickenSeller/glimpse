@@ -28,6 +28,7 @@ struct ModelFile {
     QUrl url;
     QString path; // where it must end up on disk
     QByteArray sha256 = {}; // hex; when known, a download must match it
+    QString plugin = {};    // the model plugin it belongs to (see plugins/PluginStore.h)
 };
 
 // One OCR backend. Instances are created and used on a worker thread.
@@ -47,7 +48,9 @@ QStringList supportedLanguages();
 QString languageName(const QString &code);
 QStringList defaultLanguages();
 
-// Engines compiled into this build, best first ("paddle", "windows", "tesseract").
+// The engines here, best first: the engine plugins that recognize text
+// (installed, or Glimpse's own to install: "ocr-paddle", "ocr-tesseract"),
+// and Windows' own ("windows").
 QStringList engineIds();
 // Every engine Glimpse knows, available here or not (for showing them disabled).
 QStringList allEngineIds();
@@ -56,10 +59,18 @@ QString engineUnavailableReason(const QString &id);
 QString engineName(const QString &id);
 // One or two sentences on strengths and requirements, for the settings page.
 QString engineDescription(const QString &id);
+// The first engine that needs nothing installed for the default languages.
 QString defaultEngine();
 
 // Models the engine needs for `languages` that are not downloaded yet.
 QList<ModelFile> missingModels(const QString &engine, const QStringList &languages);
+// The engine plugin `engine` runs from; empty for one built in (Windows OCR).
+QString enginePlugin(const QString &engine);
+// The id an engine stored by an earlier version ("paddle") has now.
+QString storedEngineId(const QString &id);
+// The plugins `engine` needs for `languages` that are not installed: its
+// engine plugin, then the models'.
+QStringList missingPlugins(const QString &engine, const QStringList &languages);
 // Every model any engine of this build may download (for mirroring them).
 QList<ModelFile> allModels();
 

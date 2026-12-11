@@ -63,11 +63,26 @@ if(kdsingleapplication_SOURCE_DIR)
     set_property(DIRECTORY ${kdsingleapplication_SOURCE_DIR} PROPERTY EXCLUDE_FROM_ALL TRUE)
 endif()
 
+# Zip archives (plugins): miniz (MIT), the amalgamated release.
+FetchContent_Declare(miniz
+    URL https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip
+    URL_HASH SHA256=ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
+    SOURCE_SUBDIR none # no CMake project in it: built below
+)
+FetchContent_MakeAvailable(miniz)
+enable_language(C)
+add_library(glimpse_miniz STATIC ${miniz_SOURCE_DIR}/miniz.c)
+target_include_directories(glimpse_miniz PUBLIC ${miniz_SOURCE_DIR})
+# Files of any size (zip64); no stdio: Glimpse reads and writes through Qt.
+target_compile_definitions(glimpse_miniz PUBLIC MINIZ_NO_STDIO)
+set_target_properties(glimpse_miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 # Shown in the About window.
 set(GLIMPSE_GITHUB_URL "https://github.com/ChickenSeller/glimpse" CACHE STRING "Glimpse's source repository")
 set(GLIMPSE_HOMEPAGE_URL "https://pages.yanlei.org/kaguya/glimpse/" CACHE STRING "Glimpse's homepage")
 # Where Glimpse looks for updates (written with the homepage, see .gitlab-ci.yml).
 set(GLIMPSE_UPDATE_URL "${GLIMPSE_HOMEPAGE_URL}update.json" CACHE STRING "Glimpse's update information")
+set(GLIMPSE_PLUGINS_URL "${GLIMPSE_HOMEPAGE_URL}plugins.json" CACHE STRING "The latest version of each plugin")
 # Anonymous usage statistics (src/update/UsageStats.h) go to this Matomo site;
 # an empty site ID builds Glimpse without them. Not cached, so a changed value
 # reaches existing build folders too; -D on the command line still overrides.
@@ -88,6 +103,9 @@ if(GLIMPSE_FORUM_BUILD)
     set(GLIMPSE_MATOMO_URL "")
     set(GLIMPSE_MATOMO_SITE_ID "")
 endif()
+
+# Engine plugins: versions, and how they are laid out and packed.
+include(cmake/Plugins.cmake)
 
 # Text recognition engines (Windows OCR needs nothing extra).
 option(GLIMPSE_WITH_TESSERACT "Build the Tesseract OCR engine" ON)
@@ -139,9 +157,21 @@ qt_add_library(glimpse_ocr STATIC
     src/ocr/Paragraphs.h
     src/ocr/Typesetter.cpp
     src/ocr/Typesetter.h
+    src/ocr/PluginOcrEngine.cpp
+    src/ocr/PluginOcrEngine.h
+    src/plugins/Engine.cpp
+    src/plugins/Engine.h
+    src/plugins/EngineSettings.cpp
+    src/plugins/EngineSettings.h
+    src/plugins/PluginStore.cpp
+    src/plugins/PluginStore.h
+    plugin-api/glimpse_plugin.h
+    plugin-api/glimpse_plugin_text.h
+    plugin-api/glimpse_plugin_settings.h
 )
-target_include_directories(glimpse_ocr PUBLIC src)
+target_include_directories(glimpse_ocr PUBLIC src plugin-api)
 target_link_libraries(glimpse_ocr PUBLIC Qt6::Widgets Qt6::Concurrent Qt6::Network)
+target_link_libraries(glimpse_ocr PRIVATE glimpse_miniz)
 # Downloads are also tried from this mirror (see ModelStore.h); users can
 # change it in Settings > General.
 set(GLIMPSE_DOWNLOAD_MIRROR "https://pages.yanlei.org/glimpse-mirror" CACHE STRING "Mirror of Glimpse's downloads")
@@ -154,16 +184,27 @@ if(WIN32)
     target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_WINDOWS_OCR)
 endif()
 
-if(GLIMPSE_TESSERACT_TARGET)
-    target_sources(glimpse_ocr PRIVATE src/ocr/TesseractEngine.cpp src/ocr/TesseractEngine.h)
-    target_link_libraries(glimpse_ocr PRIVATE ${GLIMPSE_TESSERACT_TARGET})
-    target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_TESSERACT)
+# --- engine plugins -------------------------------------------------------------
+# Each engine is a library of plugin-src/ implementing plugin-api/glimpse_plugin.h,
+# laid out as a plugin below (cmake/Plugins.cmake); Glimpse loads them at run
+# time and ships none of them.
+if(GLIMPSE_ORT_INCLUDE_DIR AND GLIMPSE_ORT_RUNTIME_FILES)
+    glimpse_plugin_library(glimpse-paddle plugin-src/paddle/glimpse_paddle.cpp)
+    target_include_directories(glimpse-paddle PRIVATE ${GLIMPSE_ORT_INCLUDE_DIR})
+    target_compile_definitions(glimpse-paddle PRIVATE GLIMPSE_ORT_VERSION="${GLIMPSE_ORT_VERSION}")
+    target_link_libraries(glimpse-paddle PRIVATE Qt6::Gui)
 endif()
-
-if(GLIMPSE_ORT_INCLUDE_DIR)
-    target_sources(glimpse_ocr PRIVATE src/ocr/PaddleOcrEngine.cpp src/ocr/PaddleOcrEngine.h)
-    target_include_directories(glimpse_ocr PRIVATE ${GLIMPSE_ORT_INCLUDE_DIR})
-    target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_PADDLE)
+if(GLIMPSE_TESSERACT_TARGET)
+    glimpse_plugin_library(glimpse-tesseract plugin-src/tesseract/glimpse_tesseract.cpp)
+    target_compile_definitions(glimpse-tesseract PRIVATE GLIMPSE_TESSERACT_VERSION="${GLIMPSE_TESSERACT_VERSION}")
+    # Qt Widgets for its settings, a widget of its own (gp_settings_widget).
+    target_link_libraries(glimpse-tesseract PRIVATE ${GLIMPSE_TESSERACT_TARGET} Qt6::Widgets)
+endif()
+if(GLIMPSE_LLAMA_INCLUDE_DIRS AND GLIMPSE_LLAMA_RUNTIME_FILES)
+    glimpse_plugin_library(glimpse-llama plugin-src/llama/glimpse_llama.cpp)
+    target_include_directories(glimpse-llama PRIVATE ${GLIMPSE_LLAMA_INCLUDE_DIRS})
+    target_compile_definitions(glimpse-llama PRIVATE GLIMPSE_LLAMA_BUILD="${GLIMPSE_LLAMA_BUILD}")
+    target_link_libraries(glimpse-llama PRIVATE Qt6::Core)
 endif()
 
 # --- application --------------------------------------------------------------
@@ -223,6 +264,10 @@ qt_add_library(glimpse_app STATIC
     src/whiteboard/WhiteboardToolbar.h
     src/whiteboard/WhiteboardToolbar.ui
 
+    src/plugins/PluginCatalog.cpp
+    src/plugins/PluginCatalog.h
+    src/plugins/PluginsPage.cpp
+    src/plugins/PluginsPage.h
     src/update/Updater.cpp
     src/update/Updater.h
     src/update/UsageStats.cpp
@@ -277,10 +322,8 @@ qt_add_library(glimpse_app STATIC
     src/settings/SettingsDialog.h
     src/settings/SettingsDialog.ui
 
-    src/translate/FirefoxTranslation.cpp
-    src/translate/FirefoxTranslation.h
-    src/translate/LocalModel.cpp
-    src/translate/LocalModel.h
+    src/translate/PluginTranslator.cpp
+    src/translate/PluginTranslator.h
     src/translate/Translator.cpp
     src/translate/Translator.h
 )
@@ -289,6 +332,7 @@ target_include_directories(glimpse_app PUBLIC src)
 target_compile_definitions(glimpse_app PUBLIC GLIMPSE_VERSION="${PROJECT_VERSION}"
     GLIMPSE_GITHUB_URL="${GLIMPSE_GITHUB_URL}" GLIMPSE_HOMEPAGE_URL="${GLIMPSE_HOMEPAGE_URL}"
     GLIMPSE_UPDATE_URL="${GLIMPSE_UPDATE_URL}"
+    GLIMPSE_PLUGINS_URL="${GLIMPSE_PLUGINS_URL}"
     GLIMPSE_MATOMO_URL="${GLIMPSE_MATOMO_URL}" GLIMPSE_MATOMO_SITE_ID="${GLIMPSE_MATOMO_SITE_ID}")
 if(GLIMPSE_FORUM_BUILD)
     target_compile_definitions(glimpse_app PUBLIC GLIMPSE_FORUM_BUILD)
@@ -399,33 +443,25 @@ set_target_properties(glimpse PROPERTIES
     MACOSX_BUNDLE TRUE
 )
 
-# The Firefox engine's C interface (the library itself is loaded at run time).
-target_include_directories(glimpse_app PUBLIC bergamot)
+# The engine plugins, laid out in plugins/ of the build (and packed by the
+# target plugin-zips): each engine's entry and what it needs.
+if(TARGET glimpse-paddle)
+    glimpse_engine_plugin(ocr-paddle LIBRARY glimpse-paddle FILES ${GLIMPSE_ORT_RUNTIME_FILES})
+endif()
+if(TARGET glimpse-tesseract)
+    glimpse_engine_plugin(ocr-tesseract LIBRARY glimpse-tesseract)
+endif()
+if(TARGET glimpse-llama)
+    glimpse_engine_plugin(translate-llama LIBRARY glimpse-llama FILES ${GLIMPSE_LLAMA_RUNTIME_FILES})
+endif()
 if(GLIMPSE_BERGAMOT_LIBRARY)
-    add_dependencies(glimpse glimpse_bergamot)
-    add_custom_command(TARGET glimpse POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GLIMPSE_BERGAMOT_LIBRARY}" "$<TARGET_FILE_DIR:glimpse>"
-        VERBATIM)
+    glimpse_engine_plugin(translate-firefox LIBRARY "${GLIMPSE_BERGAMOT_LIBRARY}" DEPENDS glimpse_bergamot)
 endif()
-
-# llama.cpp is loaded at run time from next to the executable; the build only
-# needs its headers.
-if(GLIMPSE_LLAMA_INCLUDE_DIRS)
-    target_include_directories(glimpse_app PUBLIC ${GLIMPSE_LLAMA_INCLUDE_DIRS})
-    target_compile_definitions(glimpse_app PUBLIC GLIMPSE_HAVE_LLAMA)
-endif()
-foreach(_lib IN LISTS GLIMPSE_LLAMA_RUNTIME_FILES)
-    add_custom_command(TARGET glimpse POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_lib}" "$<TARGET_FILE_DIR:glimpse>"
-        VERBATIM)
-endforeach()
-
-# The downloaded ONNX Runtime library lives next to the executable, where
-# PaddleOcrEngine looks for it first.
-foreach(_lib IN LISTS GLIMPSE_ORT_RUNTIME_FILES)
-    add_custom_command(TARGET glimpse POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_lib}" "$<TARGET_FILE_DIR:glimpse>"
-        VERBATIM)
+glimpse_plugin_zips()
+# Built along with Glimpse, so that a build has its engines.
+get_property(_plugins GLOBAL PROPERTY GLIMPSE_ENGINE_PLUGINS)
+foreach(_plugin IN LISTS _plugins)
+    add_dependencies(glimpse plugin-${_plugin})
 endforeach()
 
 # The in-tree kImageAnnotator/kColorPicker DLLs and the editor's translations
@@ -451,6 +487,10 @@ endif()
 qt_add_executable(glimpse-ocr-test tests/OcrSmokeTest.cpp)
 target_link_libraries(glimpse-ocr-test PRIVATE glimpse_ocr)
 
+# glimpse-plugin-test: a plugin's round trip through a zip (see the file).
+qt_add_executable(glimpse-plugin-test tests/PluginTest.cpp)
+target_link_libraries(glimpse-plugin-test PRIVATE glimpse_ocr)
+
 # glimpse-stitch-test: checks scroll-capture stitching on synthetic pages.
 qt_add_executable(glimpse-stitch-test tests/ScrollStitcherTest.cpp src/capture/ScrollStitcher.cpp)
 target_include_directories(glimpse-stitch-test PRIVATE src)
@@ -475,18 +515,13 @@ endif()
 
 # glimpse-translate-test: local (llama.cpp) translation of sample text with
 # the model the settings select (it must be downloaded already).
-if(GLIMPSE_LLAMA_INCLUDE_DIRS)
-    qt_add_executable(glimpse-translate-test
-        tests/TranslateTest.cpp
-        src/app/AppSettings.cpp
-        src/translate/FirefoxTranslation.cpp
-        src/translate/LocalModel.cpp
-        src/translate/Translator.cpp
-    )
-    target_include_directories(glimpse-translate-test PRIVATE src bergamot ${GLIMPSE_LLAMA_INCLUDE_DIRS})
-    target_compile_definitions(glimpse-translate-test PRIVATE GLIMPSE_HAVE_LLAMA)
-    target_link_libraries(glimpse-translate-test PRIVATE glimpse_ocr Qt6::Widgets Qt6::Network Qt6::Concurrent)
-endif()
+qt_add_executable(glimpse-translate-test
+    tests/TranslateTest.cpp
+    src/app/AppSettings.cpp
+    src/translate/PluginTranslator.cpp
+    src/translate/Translator.cpp
+)
+target_link_libraries(glimpse-translate-test PRIVATE glimpse_ocr Qt6::Widgets Qt6::Network Qt6::Concurrent)
 
 # glimpse-record-test: records a few seconds of the screen to an MP4 and reads
 # it back.
@@ -535,14 +570,10 @@ install(TARGETS glimpse
     BUNDLE DESTINATION . COMPONENT glimpse
     RUNTIME DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse
 )
-install(FILES ${GLIMPSE_ORT_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-install(FILES ${GLIMPSE_LLAMA_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
+# The engines are not installed: they are plugins (the target plugin-zips).
 # Glimpse's license and those of everything it ships (see THIRD_PARTY_NOTICES.md).
 install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
 install(DIRECTORY licenses/ DESTINATION ${GLIMPSE_INSTALL_BINDIR}/licenses COMPONENT glimpse)
-if(GLIMPSE_BERGAMOT_LIBRARY)
-    install(FILES ${GLIMPSE_BERGAMOT_LIBRARY} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-endif()
 set(_glimpse_extra_libs "")
 foreach(_lib IN LISTS GLIMPSE_ANNOTATOR_RUNTIME)
     if(WIN32)
@@ -624,7 +655,17 @@ set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Screenshots, screen recording, text recognition and translation")
 set(CPACK_PACKAGE_HOMEPAGE_URL "${GLIMPSE_HOMEPAGE_URL}")
 set(CPACK_GENERATOR ZIP)
-set(CPACK_COMPONENTS_ALL glimpse)
+# Two packages of each kind: the full one (the target package) with the
+# engine plugins of this build in plugins/<id>/, as Glimpse came before its
+# engines were plugins, and the minimal one (the target package-minimal)
+# with Glimpse alone, which downloads an engine when it is first used.
+get_property(GLIMPSE_PACKAGED_ENGINES GLOBAL PROPERTY GLIMPSE_ENGINE_PLUGINS)
+if(GLIMPSE_PACKAGED_ENGINES)
+    set(CPACK_COMPONENTS_ALL glimpse engines)
+else()
+    set(CPACK_COMPONENTS_ALL glimpse)
+endif()
+set(GLIMPSE_MINIMAL_PACKAGE_ARGS -D CPACK_COMPONENTS_ALL=glimpse)
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
 # Unzips into one folder named after the package, not loose files.
@@ -633,6 +674,7 @@ if(WIN32 AND GLIMPSE_FORUM_BUILD)
     set(CPACK_PACKAGE_FILE_NAME "Glimpse-${PROJECT_VERSION}-windows-x64-52pojie")
 elseif(WIN32)
     set(CPACK_PACKAGE_FILE_NAME "Glimpse-${PROJECT_VERSION}-windows-x64")
+    list(APPEND GLIMPSE_MINIMAL_PACKAGE_ARGS -D "CPACK_PACKAGE_FILE_NAME=Glimpse-${PROJECT_VERSION}-windows-x64-minimal")
 else()
     set(CPACK_PACKAGE_FILE_NAME "Glimpse-${PROJECT_VERSION}-linux-${CMAKE_SYSTEM_PROCESSOR}")
 endif()
@@ -644,9 +686,18 @@ if(GLIMPSE_LINUX_PACKAGE AND NOT WIN32)
     set(CPACK_SET_DESTDIR ON)
     set(CPACK_INSTALL_PREFIX ${GLIMPSE_PACKAGE_PREFIX})
     set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY OFF)
-    # Only the "glimpse" component, in one package.
+    # The components in one package: glimpse (full, with the engines), or
+    # glimpse-minimal; either replaces the other.
     set(CPACK_DEB_COMPONENT_INSTALL ON)
     set(CPACK_RPM_COMPONENT_INSTALL ON)
+    set(CPACK_DEBIAN_PACKAGE_CONFLICTS glimpse-minimal)
+    set(CPACK_DEBIAN_PACKAGE_REPLACES glimpse-minimal)
+    set(CPACK_RPM_PACKAGE_CONFLICTS glimpse-minimal)
+    set(CPACK_RPM_PACKAGE_OBSOLETES glimpse-minimal)
+    list(APPEND GLIMPSE_MINIMAL_PACKAGE_ARGS
+        -D CPACK_DEBIAN_PACKAGE_NAME=glimpse-minimal -D CPACK_RPM_PACKAGE_NAME=glimpse-minimal
+        -D CPACK_DEBIAN_PACKAGE_CONFLICTS=glimpse -D CPACK_DEBIAN_PACKAGE_REPLACES=glimpse
+        -D CPACK_RPM_PACKAGE_CONFLICTS=glimpse -D CPACK_RPM_PACKAGE_OBSOLETES=glimpse)
     # The bundled Qt and engines are found by their runpaths; libssl is
     # loaded at run time; gsettings and dconf set up the GNOME hotkeys.
     set(CPACK_DEBIAN_PACKAGE_NAME glimpse)
@@ -656,6 +707,9 @@ if(GLIMPSE_LINUX_PACKAGE AND NOT WIN32)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS
         ${GLIMPSE_PACKAGE_PREFIX}/lib ${GLIMPSE_PACKAGE_PREFIX}/bin)
+    foreach(_engine IN LISTS GLIMPSE_PACKAGED_ENGINES)
+        list(APPEND CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS ${GLIMPSE_PACKAGE_PREFIX}/bin/plugins/${_engine})
+    endforeach()
     set(CPACK_DEBIAN_PACKAGE_DEPENDS "libssl3 | libssl3t64")
     set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libglib2.0-bin, dconf-cli")
     set(CPACK_RPM_PACKAGE_NAME glimpse)
@@ -678,3 +732,9 @@ if(GLIMPSE_LINUX_PACKAGE AND NOT WIN32)
         /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps)
 endif()
 include(CPack)
+add_custom_target(package-minimal
+    COMMAND ${CMAKE_CPACK_COMMAND} --config "${CMAKE_BINARY_DIR}/CPackConfig.cmake" ${GLIMPSE_MINIMAL_PACKAGE_ARGS}
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+    COMMENT "Packing Glimpse without its engines"
+    VERBATIM)
+add_dependencies(package-minimal glimpse)

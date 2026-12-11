@@ -233,17 +233,6 @@
         <translation>自己滚动(&amp;S)</translation>
     </message>
     <message>
-        <location line="+179"/>
-        <location line="+19"/>
-        <source>%1 needs its recognition models first.</source>
-        <translation>%1 需要先准备识别模型。</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <source>Local translation needs its model first: %1. It is stored on this computer and used offline from then on.</source>
-        <translation>本地翻译需要先准备模型：%1。模型保存在这台电脑上，之后可以离线使用。</translation>
-    </message>
-    <message>
         <location line="-506"/>
         <source>Close All Pins</source>
         <translation>关闭所有贴图</translation>
@@ -423,11 +412,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>翻译</translation>
     </message>
     <message>
-        <location line="+25"/>
-        <source>The chosen GGUF model file does not exist. Open Settings &gt; Translation to choose one?</source>
-        <translation>所选的 GGUF 模型文件不存在。要打开“设置 &gt; 翻译”重新选择吗？</translation>
-    </message>
-    <message>
         <location line="+9"/>
         <source>The OpenAI-compatible API needs its address and model. Open Settings &gt; Translation to enter them?</source>
         <translation>OpenAI 兼容接口需要填写接口地址和模型名。要打开“设置 &gt; 翻译”填写吗？</translation>
@@ -436,6 +420,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+1"/>
         <source>%1 needs an API key. Open Settings &gt; Translation to enter one?</source>
         <translation>%1 需要 API 密钥。要打开“设置 &gt; 翻译”填写吗？</translation>
+    </message>
+    <message>
+        <source>%1 needs its plugins first.</source>
+        <translation>%1 需要先安装它的插件。</translation>
+    </message>
+    <message>
+        <source>%1 needs its engine plugin first.</source>
+        <translation>%1 需要先安装它的引擎插件。</translation>
     </message>
 </context>
 <context>
@@ -799,42 +791,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
 </context>
 <context>
     <name>FirefoxTranslation</name>
-    <message>
-        <location filename="../src/translate/FirefoxTranslation.cpp" line="+192"/>
-        <source>The Firefox translation engine could not be loaded: %1</source>
-        <translation>无法加载 Firefox 翻译引擎：%1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>The Firefox translation engine is incomplete.</source>
-        <translation>Firefox 翻译引擎不完整。</translation>
-    </message>
-    <message>
-        <location line="+26"/>
-        <source>A Firefox translation file was damaged and has been removed; translate again to download it anew.</source>
-        <translation>一个 Firefox 翻译文件已损坏并被删除，请重新翻译以再次下载。</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <location line="+90"/>
-        <source>Firefox has no model for %1 to %2.</source>
-        <translation>Firefox 没有从%1到%2的翻译模型。</translation>
-    </message>
-    <message>
-        <location line="-75"/>
-        <source>A Firefox translation model could not be loaded: %1</source>
-        <translation>无法加载 Firefox 翻译模型：%1</translation>
-    </message>
-    <message>
-        <location line="+24"/>
-        <source>This build does not include the Firefox translation engine.</source>
-        <translation>此版本未包含 Firefox 翻译引擎。</translation>
-    </message>
-    <message>
-        <location line="+97"/>
-        <source>Firefox translation failed: %1</source>
-        <translation>Firefox 翻译失败：%1</translation>
-    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -890,76 +846,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
 </context>
 <context>
     <name>LocalModel</name>
-    <message>
-        <location filename="../src/translate/LocalModel.cpp" line="+58"/>
-        <source>Index-Translate 2B (1.3 GB, light, by Bilibili)</source>
-        <translation>Index-Translate 2B（1.3 GB，轻量，B 站出品）</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Index-Translate 9B (5.8 GB, by Bilibili; wants a graphics card)</source>
-        <translation>Index-Translate 9B（5.8 GB，B 站出品，需要显卡）</translation>
-    </message>
-    <message>
-        <location line="-16"/>
-        <source>Hy-MT2 1.8B (1.1 GB, light: runs on any laptop)</source>
-        <translation>混元翻译 Hy-MT2 1.8B（1.1 GB，轻量：普通笔记本也能跑）</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Qwen3 4B (2.5 GB, general model)</source>
-        <translation>Qwen3 4B（2.5 GB，通用模型）</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Hy-MT2 7B (4.6 GB, best; wants a graphics card)</source>
-        <translation>混元翻译 Hy-MT2 7B（4.6 GB，质量最好，建议有显卡）</translation>
-    </message>
-    <message>
-        <location line="+74"/>
-        <source>This build does not include llama.cpp.</source>
-        <translation>此版本未包含 llama.cpp。</translation>
-    </message>
-    <message>
-        <location line="+54"/>
-        <source>llama.cpp could not be loaded: %1</source>
-        <translation>无法加载 llama.cpp：%1</translation>
-    </message>
-    <message>
-        <location line="+36"/>
-        <source>This llama.cpp library is a different version than Glimpse expects.</source>
-        <translation>llama.cpp 库的版本与 Glimpse 不匹配。</translation>
-    </message>
-    <message>
-        <location line="+45"/>
-        <source>The model file does not exist: %1</source>
-        <translation>模型文件不存在：%1</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>The model could not be loaded (is it a GGUF model llama.cpp supports?): %1</source>
-        <translation>无法加载模型（是否为 llama.cpp 支持的 GGUF 模型？）：%1</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Not enough memory to run the model.</source>
-        <translation>内存不足，无法运行模型。</translation>
-    </message>
-    <message>
-        <location line="+91"/>
-        <source>A paragraph is too long for the local model; split it with blank lines.</source>
-        <translation>有段落太长，本地模型处理不了；请用空行把它分成几段。</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>The local model failed to read the text.</source>
-        <translation>本地模型读取文字失败。</translation>
-    </message>
-    <message>
-        <location line="+41"/>
-        <source>The llama.cpp libraries are missing next to Glimpse.</source>
-        <translation>Glimpse 程序目录中缺少 llama.cpp 库文件。</translation>
-    </message>
 </context>
 <context>
     <name>MicrophoneCapture</name>
@@ -1145,59 +1031,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>Windows OCR</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>The most accurate engine, especially for Chinese and Japanese; one model reads all these languages. Downloads about 31 MB of models on first use.</source>
-        <translation>识别最准确，尤其是中文和日文；一个模型即可识别以上所有语言。首次使用时需下载约 31 MB 的模型。</translation>
-    </message>
-    <message>
         <location line="+4"/>
         <source>Built into Windows, nothing to download. Reads one language at a time: the first selected language whose Windows OCR component is installed.</source>
         <translation>Windows 自带，无需下载。一次只能识别一种语言：使用所选语言中第一个已安装 Windows OCR 组件的语言。</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Classic open-source engine. Downloads 2-4 MB per selected language on first use.</source>
-        <translation>经典的开源引擎。首次使用时，每种所选语言需下载 2-4 MB。</translation>
-    </message>
-    <message>
         <location line="+60"/>
         <source>The text recognition engine &quot;%1&quot; is not available in this build.</source>
         <translation>此版本中没有文字识别引擎“%1”。</translation>
-    </message>
-    <message>
-        <location filename="../src/ocr/TesseractEngine.cpp" line="+99"/>
-        <source>Tesseract could not load its language data (%1).</source>
-        <translation>Tesseract 无法加载语言数据（%1）。</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Tesseract failed to recognize the image.</source>
-        <translation>Tesseract 识别图像失败。</translation>
-    </message>
-    <message>
-        <location filename="../src/ocr/PaddleOcrEngine.cpp" line="+93"/>
-        <source>Could not load the model %1: %2</source>
-        <translation>无法加载模型 %1：%2</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.</source>
-        <translation>无法加载 ONNX Runtime（%1），PaddleOCR 不可用。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The installed ONNX Runtime is too old (needs API version %1).</source>
-        <translation>已安装的 ONNX Runtime 版本过旧（需要 API 版本 %1）。</translation>
-    </message>
-    <message>
-        <location line="+68"/>
-        <source>PaddleOCR failed: %1</source>
-        <translation>PaddleOCR 出错：%1</translation>
-    </message>
-    <message>
-        <location line="+126"/>
-        <source>The PaddleOCR character dictionary is missing or invalid.</source>
-        <translation>PaddleOCR 的字符字典缺失或无效。</translation>
     </message>
     <message>
         <location filename="../src/ocr/WindowsOcrEngine.cpp" line="+218"/>
@@ -1220,6 +1061,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+9"/>
         <source>Windows OCR failed to recognize the image.</source>
         <translation>Windows OCR 识别图像失败。</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 does not recognize text.</source>
+        <translation>引擎插件 %1 不能识别文字。</translation>
     </message>
 </context>
 <context>
@@ -1329,11 +1174,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>恢复默认(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/ocr/OcrResultDialog.cpp" line="-186"/>
-        <source>Local: %1</source>
-        <translation>本地：%1</translation>
-    </message>
-    <message>
         <location line="+51"/>
         <source>The prompt was changed for this window</source>
         <translation>已为本窗口修改了提示词</translation>
@@ -1372,6 +1212,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+20"/>
         <source>Keep one line per recognized paragraph in the text, then translate it again to paint the translation over the capture.</source>
         <translation>让文字保持每个识别出的段落一行，再重新翻译，才能把译文贴回截图。</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
     </message>
 </context>
 <context>
@@ -1851,6 +1695,11 @@ Esc 取消</translation>
 <context>
     <name>SettingsDialog</name>
     <message>
+        <location line="+10"/>
+        <source>Standard videos keep one color for every 2×2 pixels, which smears thin colored lines such as charts and highlighted code. High keeps every pixel&apos;s color in a video twice the size (about three times the file size). Areas over 2048 pixels wide or high are then saved as H.265, which some players and browsers cannot play.</source>
+        <translation>标准视频每 2×2 个像素只保留一种颜色，会让图表、代码高亮等细的彩色线条变模糊。高会以两倍尺寸的视频保留每个像素的颜色（文件约为三倍大）。宽或高超过 2048 像素的区域会保存为 H.265，部分播放器和浏览器无法播放。</translation>
+    </message>
+    <message>
         <location filename="../src/settings/SettingsDialog.ui" line="+140"/>
         <source>Beside the area, where there is room: the stitched image so far, to see a misalignment while it can still be fixed</source>
         <translation>显示在选区旁边（有空位时）：已拼接的图像，出现错位时能及时发现并纠正</translation>
@@ -2267,11 +2116,6 @@ Esc 取消</translation>
         <translation>模型(&amp;M)：</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>GGUF &amp;file:</source>
-        <translation>GGUF 文件(&amp;F)：</translation>
-    </message>
-    <message>
         <location line="+24"/>
         <source>e.g. japaneast; empty for a global resource</source>
         <translation>例如 japaneast；全局资源留空</translation>
@@ -2352,21 +2196,6 @@ Esc 取消</translation>
         <translation>需要 PipeWire（Glimpse 需在构建时链接 libpipewire-0.3）。</translation>
     </message>
     <message>
-        <location line="+93"/>
-        <source>Other GGUF model file...</source>
-        <translation>其他 GGUF 模型文件...</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Choose a GGUF Model</source>
-        <translation>选择 GGUF 模型</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>GGUF models (*.gguf)</source>
-        <translation>GGUF 模型 (*.gguf)</translation>
-    </message>
-    <message>
         <location line="+109"/>
         <source>Select at least one language for text recognition.</source>
         <translation>请至少选择一种要识别的语言（文字）。</translation>
@@ -2380,11 +2209,6 @@ Esc 取消</translation>
         <location line="+34"/>
         <source>Optional; a server on this computer usually needs none</source>
         <translation>可不填；本机运行的服务一般不需要</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Translation models use their built-in prompt.</source>
-        <translation>翻译专用模型使用内置提示词。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2436,11 +2260,6 @@ Esc 取消</translation>
         <location filename="../src/settings/SettingsDialog.ui" line="-309"/>
         <source>&amp;Color detail:</source>
         <translation>颜色细节(&amp;C)：</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Standard videos keep one color for every 2×2 pixels, which smears thin colored lines such as charts and highlighted code. High keeps every pixel&apos;s color in a video twice the size (about three times the file size). Areas over 2048 pixels wide or high are then saved as H.265, which some players and browsers cannot play.</source>
-        <translation>标准视频每 2×2 个像素只保留一种颜色，会让图表、代码高亮等细的彩色线条变模糊。高会以两倍尺寸的视频保留每个像素的颜色（文件约为三倍大）。宽或高超过 2048 像素的区域会保存为 H.265，部分播放器和浏览器无法播放。</translation>
     </message>
     <message>
         <location filename="../src/settings/SettingsDialog.cpp" line="-224"/>
@@ -2502,6 +2321,18 @@ Esc 取消</translation>
         <source>Outside the picture, the video gets a band on that side for the keys, so they cover nothing; the video is that much larger.</source>
         <translation>放在画面外时，视频会在那一侧加一条边带来显示按键，不遮挡画面；视频尺寸也相应变大。</translation>
     </message>
+    <message>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>&amp;Advanced...</source>
+        <translation>高级(&amp;A)...</translation>
+    </message>
+    <message>
+        <source>The engine&apos;s own settings</source>
+        <translation>引擎自己的设置</translation>
+    </message>
 </context>
 <context>
     <name>SystemAudioCapture</name>
@@ -2560,11 +2391,6 @@ Esc 取消</translation>
         <translation>无法读取 Index-Translate 的回复。</translation>
     </message>
     <message>
-        <location line="+257"/>
-        <source>Firefox translation needs these language files first (about 50 MB per direction). They are kept on this computer and used offline from then on.</source>
-        <translation>Firefox 翻译需要先准备这些语言文件（每个方向约 50 MB）。文件保存在这台电脑上，之后可以离线使用。</translation>
-    </message>
-    <message>
         <location line="-577"/>
         <source>The API key was rejected (HTTP %1). Check it in Settings &gt; Translation.</source>
         <translation>API 密钥被拒绝（HTTP %1）。请在“设置 &gt; 翻译”中检查。</translation>
@@ -2611,16 +2437,6 @@ Esc 取消</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Firefox translation (offline, light)</source>
-        <translation>Firefox 翻译（离线，轻量）</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Local model (llama.cpp, offline)</source>
-        <translation>本地模型（llama.cpp，离线）</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Google Cloud Translation</source>
         <translation>Google Cloud 翻译</translation>
     </message>
@@ -2638,16 +2454,6 @@ Esc 取消</translation>
         <location line="+7"/>
         <source>The free service behind Google Translate in Chrome: no key, good quality, many languages. It is unofficial, so Google may limit or change it; if it stops working, switch to another service.</source>
         <translation>Chrome 中 Google 翻译所用的免费服务：不需要密钥，质量好，语种多。它是非官方接口，Google 可能会限流或变更；如果无法使用，请换用其他翻译服务。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The engine behind Firefox&apos;s offline translations: small models (35-70 MB per language direction, downloaded on first use) that run fast on any computer. Translates between English and other languages; others, such as Chinese and Japanese, go through English.</source>
-        <translation>Firefox 离线翻译所用的引擎：模型小（每个翻译方向 35–70 MB，首次使用时下载），任何电脑上都很快。在英文和其他语言之间互译；其他组合（如中日互译）经英文中转。</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Runs a language model on this computer: nothing leaves it and no key is needed. The model is downloaded on first use; a graphics card makes it much faster.</source>
-        <translation>在本机运行语言模型：文字不会离开这台电脑，也不需要密钥。首次使用时下载模型；有显卡会快很多。</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2675,11 +2481,6 @@ Esc 取消</translation>
         <translation>任何提供 OpenAI 聊天接口的大模型：DeepSeek、通义千问、硅基流动等在线服务（需填写它们的密钥），或在本机运行的 Ollama、LM Studio 等（一般不需要密钥）。每个段落发送一次请求。</translation>
     </message>
     <message>
-        <location line="+155"/>
-        <source>The Firefox language files were not downloaded.</source>
-        <translation>未下载 Firefox 语言文件。</translation>
-    </message>
-    <message>
         <location line="+54"/>
         <source>Set the address and model of the OpenAI-compatible API in Settings &gt; Translation.</source>
         <translation>请在“设置 &gt; 翻译”中填写 OpenAI 兼容接口的地址和模型名。</translation>
@@ -2693,6 +2494,14 @@ Esc 取消</translation>
         <location line="+12"/>
         <source>Unknown translation engine: %1</source>
         <translation>未知的翻译服务：%1</translation>
+    </message>
+    <message>
+        <source>%1 needs these files first. They are kept on this computer and used offline from then on.</source>
+        <translation>%1 需要先下载这些文件。它们会保存在本机，之后离线使用。</translation>
+    </message>
+    <message>
+        <source>The files %1 needs were not downloaded.</source>
+        <translation>%1 需要的文件没有下载。</translation>
     </message>
 </context>
 <context>
@@ -2796,6 +2605,26 @@ Install the package for your system from the download page.</source>
         <location line="+22"/>
         <source>Could not start the update.</source>
         <translation>无法开始更新。</translation>
+    </message>
+    <message>
+        <source>Its plugins are up to date.</source>
+        <translation>插件也都是最新版本。</translation>
+    </message>
+    <message>
+        <source>Its plugins could not be checked:
+%1</source>
+        <translation>无法检查插件：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin updates</source>
+        <translation>插件更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n plugin(s) can be updated in Settings &gt; Plugins.</source>
+        <translation>
+            <numerusform>有 %n 个插件可以在「设置 &gt; 插件」中更新。</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -3029,6 +2858,488 @@ Install the package for your system from the download page.</source>
         <location line="+1"/>
         <source>&amp;Whiteboard</source>
         <translation>白板(&amp;W)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginCatalog</name>
+    <message>
+        <source>Text recognition</source>
+        <translation>文字识别</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>翻译</translation>
+    </message>
+    <message>
+        <source>Looking for plugins online...</source>
+        <translation>正在在线查找插件...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>已取消。</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>The plugin list is not readable.</source>
+        <translation>无法读取插件列表。</translation>
+    </message>
+    <message>
+        <source>The download is damaged (checksum mismatch).</source>
+        <translation>下载的文件已损坏（校验和不符）。</translation>
+    </message>
+    <message>
+        <source>Installing Plugins</source>
+        <translation>正在安装插件</translation>
+    </message>
+    <message>
+        <source>Installing %1 (%2 of %3)...</source>
+        <translation>正在安装 %1（第 %2 个，共 %3 个）...</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be installed:
+%1</source>
+        <translation>部分插件未能安装：
+%1</translation>
+    </message>
+    <message>
+        <source>%1: not available online for this system.</source>
+        <translation>%1：没有适用于本系统的在线版本。</translation>
+    </message>
+    <message>
+        <source>Downloading %1 %2 (%3)...</source>
+        <translation>正在下载 %1 %2（%3）...</translation>
+    </message>
+    <message>
+        <source>Downloading Plugins</source>
+        <translation>正在下载插件</translation>
+    </message>
+    <message>
+        <source>%1: the download is not this plugin.</source>
+        <translation>%1：下载到的文件不是这个插件。</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be downloaded:
+%1</source>
+        <translation>部分插件未能下载：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin Updates</source>
+        <translation>插件更新</translation>
+    </message>
+    <message>
+        <source>Newer versions of these plugins are available:</source>
+        <translation>这些插件有新版本：</translation>
+    </message>
+    <message>
+        <source>%1: %2 → %3</source>
+        <translation>%1：%2 → %3</translation>
+    </message>
+    <message>
+        <source>&amp;Update</source>
+        <translation>更新(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Later</source>
+        <translation>以后再说(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Some plugins were in use. They are replaced the next time Glimpse starts.</source>
+        <translation>部分插件正在使用中，将在下次启动 Glimpse 时替换。</translation>
+    </message>
+    <message>
+        <source>Plugins to install:</source>
+        <translation>需要安装的插件：</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>下载(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Install from &amp;Files...</source>
+        <translation>从文件安装(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>无法在线查找插件：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>安装插件</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse 插件 (*.zip)</translation>
+    </message>
+    <message>
+        <source>The chosen files hold none of the plugins needed.</source>
+        <translation>所选文件中没有需要的插件。</translation>
+    </message>
+</context>
+<context>
+    <name>Plugins</name>
+    <message>
+        <source>plugin.json cannot be read: %1</source>
+        <translation>无法读取 plugin.json：%1</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid id.</source>
+        <translation>plugin.json 中没有有效的 id。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid version.</source>
+        <translation>plugin.json 中没有有效的版本号。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid kind.</source>
+        <translation>plugin.json 中没有有效的类型。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists no files.</source>
+        <translation>plugin.json 中没有列出文件。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists an invalid file name: %1</source>
+        <translation>plugin.json 中有无效的文件名：%1</translation>
+    </message>
+    <message>
+        <source>Made for another system (%1).</source>
+        <translation>适用于其他系统（%1）。</translation>
+    </message>
+    <message>
+        <source>Too old for this Glimpse: it needs an update.</source>
+        <translation>对当前的 Glimpse 来说太旧，需要更新。</translation>
+    </message>
+    <message>
+        <source>Made for a newer Glimpse: update Glimpse first.</source>
+        <translation>适用于更新版本的 Glimpse，请先更新 Glimpse。</translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation>无法删除 %1：%2</translation>
+    </message>
+    <message>
+        <source>The file %1 is missing.</source>
+        <translation>缺少文件 %1。</translation>
+    </message>
+    <message>
+        <source>Cannot open %1.</source>
+        <translation>无法打开 %1。</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>无法写入 %1：%2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be unpacked: %2</source>
+        <translation>无法解压 %1：%2</translation>
+    </message>
+    <message>
+        <source>%1 is damaged (checksum mismatch).</source>
+        <translation>%1 已损坏（校验和不符）。</translation>
+    </message>
+    <message>
+        <source>Could not put %1 in place.</source>
+        <translation>无法将 %1 放到位。</translation>
+    </message>
+    <message>
+        <source>%1 is not installed.</source>
+        <translation>%1 未安装。</translation>
+    </message>
+    <message>
+        <source>Cannot write the zip.</source>
+        <translation>无法写入 zip 文件。</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>无法读取 %1：%2</translation>
+    </message>
+    <message>
+        <source>Cannot pack %1: %2</source>
+        <translation>无法打包 %1：%2</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>已取消。</translation>
+    </message>
+    <message>
+        <source>The engine plugin could not be loaded: %1</source>
+        <translation>无法加载引擎插件：%1</translation>
+    </message>
+    <message>
+        <source>Not installed.</source>
+        <translation>未安装。</translation>
+    </message>
+    <message>
+        <source>Not a Glimpse engine plugin (it has no gp_get_info).</source>
+        <translation>不是 Glimpse 引擎插件（没有 gp_get_info）。</translation>
+    </message>
+    <message>
+        <source>Made for Qt %1, newer than this Glimpse&apos;s (%2): update Glimpse first.</source>
+        <translation>需要 Qt %1，比当前 Glimpse 使用的（%2）新，请先更新 Glimpse。</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 is not installed.</source>
+        <translation>引擎插件 %1 未安装。</translation>
+    </message>
+    <message>
+        <source>The engine plugin lacks functions of what it says it can do.</source>
+        <translation>引擎插件缺少它声明支持的功能所需的函数。</translation>
+    </message>
+    <message>
+        <source>plugin.json names no library among its files.</source>
+        <translation>plugin.json 中指定的库不在文件清单里。</translation>
+    </message>
+    <message>
+        <source>Comes as a plugin, installed when first used.</source>
+        <translation>以插件形式提供，首次使用时安装。</translation>
+    </message>
+    <message>
+        <source>%1 comes with Glimpse: it goes when Glimpse is uninstalled.</source>
+        <translation>%1 随 Glimpse 一起安装，卸载 Glimpse 时才会删除。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginsPage</name>
+    <message>
+        <source>Not installed</source>
+        <translation>未安装</translation>
+    </message>
+    <message>
+        <source>%1 (unusable: %2)</source>
+        <translation>%1（不可用：%2）</translation>
+    </message>
+    <message>
+        <source>%1 (update available)</source>
+        <translation>%1（有更新）</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>下载(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Remove</source>
+        <translation>删除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>E&amp;xport...</source>
+        <translation>导出(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Text recognition and translation other than Windows OCR come as plugins: the engines, and each model or language. Each has its own version. Check plugins to download, update, remove or export them; install plugin zips (exported on another computer, or downloaded) from files or a folder.</source>
+        <translation>除 Windows OCR 外，文字识别和翻译都以插件形式提供：引擎是插件，每个模型或语言也各是一个插件，各有自己的版本号。勾选插件后可以下载、更新、删除或导出；插件 zip（在其他电脑上导出的，或下载的）可以从文件或文件夹安装。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Newest</source>
+        <translation>最新</translation>
+    </message>
+    <message>
+        <source>&amp;Install from Files</source>
+        <translation>从文件安装(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Plugin &amp;Zips...</source>
+        <translation>插件 zip 文件(&amp;Z)...</translation>
+    </message>
+    <message>
+        <source>A &amp;Folder of Plugin Zips...</source>
+        <translation>包含插件 zip 的文件夹(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Check for &amp;Updates</source>
+        <translation>检查更新(&amp;U)</translation>
+    </message>
+    <message>
+        <source>(check online)</source>
+        <translation>（需在线检查）</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>&amp;Download / Update</source>
+        <translation>下载/更新(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>无法在线查找插件：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins from a Folder</source>
+        <translation>从文件夹安装插件</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>安装插件</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse 插件 (*.zip)</translation>
+    </message>
+    <message>
+        <source>Looking for plugins...</source>
+        <translation>正在查找插件...</translation>
+    </message>
+    <message>
+        <source>No Glimpse plugins were found there.</source>
+        <translation>那里没有找到 Glimpse 插件。</translation>
+    </message>
+    <message>
+        <source>The installed plugins are up to date.</source>
+        <translation>已安装的插件都是最新版本。</translation>
+    </message>
+    <message>
+        <source>Updates are available for:
+%1
+
+They are checked: press Download / Update.</source>
+        <translation>以下插件有更新：
+%1
+
+已为你勾选，请点击「下载/更新」。</translation>
+    </message>
+    <message>
+        <source>Remove Plugins</source>
+        <translation>删除插件</translation>
+    </message>
+    <message>
+        <source>Remove these plugins and their files from this computer?
+%1
+
+They can be downloaded or installed again later.</source>
+        <translation>要从这台电脑上删除这些插件及其文件吗？
+%1
+
+以后可以重新下载或安装。</translation>
+    </message>
+    <message>
+        <source>Export Plugins to</source>
+        <translation>导出插件到</translation>
+    </message>
+    <message>
+        <source>Export Plugins</source>
+        <translation>导出插件</translation>
+    </message>
+    <message>
+        <source>Exporting %1 (%2 of %3)...</source>
+        <translation>正在导出 %1（第 %2 个，共 %3 个）...</translation>
+    </message>
+    <message>
+        <source>Exported to %1. On another computer, install them with Install from Files.</source>
+        <translation>已导出到 %1。在其他电脑上可以用「从文件安装」来安装。</translation>
+    </message>
+    <message>
+        <source>For %1, interface %2</source>
+        <translation>适用于 %1，接口版本 %2</translation>
+    </message>
+    <message>
+        <source>Uses Glimpse&apos;s Qt (built with %1)</source>
+        <translation>使用 Glimpse 自带的 Qt（构建时为 %1）</translation>
+    </message>
+    <message>
+        <source>Plugin folder:</source>
+        <translation>插件目录：</translation>
+    </message>
+</context>
+<context>
+    <name>PluginImportDialog</name>
+    <message>
+        <source>Install Plugins</source>
+        <translation>安装插件</translation>
+    </message>
+    <message>
+        <source>These plugins were found. Check the ones to install.</source>
+        <translation>找到了以下插件，请勾选要安装的。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>插件</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>说明</translation>
+    </message>
+    <message>
+        <source>Not a plugin this Glimpse uses.</source>
+        <translation>不是当前 Glimpse 使用的插件。</translation>
+    </message>
+    <message>
+        <source>Newer</source>
+        <translation>较新</translation>
+    </message>
+    <message>
+        <source>Already installed</source>
+        <translation>已安装</translation>
+    </message>
+    <message>
+        <source>Older than the installed one</source>
+        <translation>比已安装的旧</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新</translation>
+    </message>
+    <message>
+        <source>&amp;Install</source>
+        <translation>安装(&amp;I)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginTranslator</name>
+    <message>
+        <source>The engine plugin %1 does not translate.</source>
+        <translation>引擎插件 %1 不能翻译。</translation>
+    </message>
+    <message>
+        <source>A model file was damaged and has been removed; translate again to download it anew.</source>
+        <translation>一个模型文件已损坏并被删除，请重新翻译以再次下载。</translation>
+    </message>
+    <message>
+        <source>Needs the %1 plugin.</source>
+        <translation>需要 %1 插件。</translation>
+    </message>
+</context>
+<context>
+    <name>EngineSettings</name>
+    <message>
+        <source>Browse...</source>
+        <translation>浏览...</translation>
+    </message>
+    <message>
+        <source>%1: Advanced Settings</source>
+        <translation>%1：高级设置</translation>
     </message>
 </context>
 </TS>

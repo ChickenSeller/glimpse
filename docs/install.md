@@ -11,11 +11,21 @@ description: 下载、安装、更新和卸载 Glimpse，以及设置文件的�
 - 本站的[版本页面](https://pages.yanlei.org/kaguya/glimpse/releases.html)
 - [GitHub](https://github.com/ChickenSeller/glimpse/releases)
 
+每个系统都有两种安装包：
+
+- **完整版**带有全部引擎插件（PaddleOCR、Tesseract、Firefox 翻译、本地模型），和以前的版本一样，装好就能用；
+- **精简版**只有 Glimpse 本身，体积小得多。第一次用到某个引擎时，Glimpse 会提示下载它的插件。
+
 | 文件 | 适用于 |
 | --- | --- |
-| `Glimpse-<版本>-windows-x64.zip` | Windows 10、11（x64） |
-| `glimpse_<版本>_amd64.deb` | Debian、Ubuntu 等 |
-| `glimpse-<版本>-1.x86_64.rpm` | Fedora、RHEL 等 |
+| `Glimpse-<版本>-windows-x64.zip` | Windows 10、11（x64），完整版 |
+| `Glimpse-<版本>-windows-x64-minimal.zip` | Windows 10、11（x64），精简版 |
+| `glimpse_<版本>_amd64.deb` | Debian、Ubuntu 等，完整版 |
+| `glimpse-minimal_<版本>_amd64.deb` | Debian、Ubuntu 等，精简版 |
+| `glimpse-<版本>-1.x86_64.rpm` | Fedora、RHEL 等，完整版 |
+| `glimpse-minimal-<版本>-1.x86_64.rpm` | Fedora、RHEL 等，精简版 |
+
+两种版本可以互相替换。引擎的模型（识别语言、翻译模型等）不在安装包中，第一次使用时下载。不能联网的电脑可以从本站的[插件页面](https://pages.yanlei.org/kaguya/glimpse/plugins.html)手动下载插件，再按[插件](./plugins)中的说明安装。
 
 ## Windows
 
@@ -54,6 +64,8 @@ Windows 版在启动时检查新版本。检查方式在 **设置 > 常规 > 更
 
 也可以随时单击 **立即检查并更新**。Linux 版有新版本时会提示，请从版本页面下载新的安装包。
 
+自动更新只下载精简版，替换程序本身的文件，已有的插件和模型都会保留；插件的新版本在更新时一并提示。
+
 ## 设置文件
 
 | 环境 | 位置 |
@@ -63,7 +75,7 @@ Windows 版在启动时检查新版本。检查方式在 **设置 > 常规 > 更
 
 `config.ini` 随程序文件夹一起移动，复制整个文件夹即可把设置（包括编辑器的工具颜色、线宽和字体）带到另一台电脑。
 
-识别和翻译模型与 `config.ini` 放在一起：程序文件夹可写入时，保存在程序文件夹的 `models` 和 `ocr` 子文件夹中，随文件夹一起移动，自动更新不会删除它们，删除程序文件夹时也一并删除；不可写入时保存在 `~/.local/share/Glimpse/Glimpse`（Windows 为 `%LOCALAPPDATA%\Glimpse\Glimpse`）。1.7.0 及更早版本把模型保存在 `%LOCALAPPDATA%\Glimpse\Glimpse`，新版本首次启动时会把它们移到程序文件夹；如果两者不在同一个磁盘上，则继续使用原位置，不会重新下载。
+识别和翻译的[插件](./plugins)（引擎和模型）与 `config.ini` 放在一起：程序文件夹可写入时，保存在程序文件夹的 `plugins` 子文件夹中，随文件夹一起移动，自动更新不会删除它们，删除程序文件夹时也一并删除；不可写入时保存在 `~/.local/share/Glimpse/Glimpse/plugins`（Windows 为 `%LOCALAPPDATA%\Glimpse\Glimpse\plugins`）。1.7 及更早版本下载的模型，新版本首次启动时会移入对应的插件；如果它们和程序文件夹不在同一个磁盘上，则继续使用原位置，不会重新下载。
 
 ## 卸载
 

@@ -233,17 +233,6 @@
         <translation>自分でスクロール(&amp;S)</translation>
     </message>
     <message>
-        <location line="+179"/>
-        <location line="+19"/>
-        <source>%1 needs its recognition models first.</source>
-        <translation>%1 には先に認識モデルが必要です。</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <source>Local translation needs its model first: %1. It is stored on this computer and used offline from then on.</source>
-        <translation>ローカル翻訳には先にモデルが必要です：%1。このコンピューターに保存され、以後はオフラインで使えます。</translation>
-    </message>
-    <message>
         <location line="-506"/>
         <source>Close All Pins</source>
         <translation>すべてのピン留めを閉じる</translation>
@@ -423,11 +412,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>翻訳</translation>
     </message>
     <message>
-        <location line="+25"/>
-        <source>The chosen GGUF model file does not exist. Open Settings &gt; Translation to choose one?</source>
-        <translation>選択した GGUF モデル ファイルが存在しません。「設定 &gt; 翻訳」を開いて選び直しますか？</translation>
-    </message>
-    <message>
         <location line="+9"/>
         <source>The OpenAI-compatible API needs its address and model. Open Settings &gt; Translation to enter them?</source>
         <translation>OpenAI 互換 API にはアドレスとモデル名が必要です。「設定 &gt; 翻訳」を開いて入力しますか？</translation>
@@ -436,6 +420,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+1"/>
         <source>%1 needs an API key. Open Settings &gt; Translation to enter one?</source>
         <translation>%1 には API キーが必要です。「設定 &gt; 翻訳」を開いて入力しますか？</translation>
+    </message>
+    <message>
+        <source>%1 needs its plugins first.</source>
+        <translation>%1 を使うには、先にプラグインのインストールが必要です。</translation>
+    </message>
+    <message>
+        <source>%1 needs its engine plugin first.</source>
+        <translation>%1 を使うには、先にエンジン プラグインが必要です。</translation>
     </message>
 </context>
 <context>
@@ -799,42 +791,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
 </context>
 <context>
     <name>FirefoxTranslation</name>
-    <message>
-        <location filename="../src/translate/FirefoxTranslation.cpp" line="+192"/>
-        <source>The Firefox translation engine could not be loaded: %1</source>
-        <translation>Firefox 翻訳エンジンを読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>The Firefox translation engine is incomplete.</source>
-        <translation>Firefox 翻訳エンジンが不完全です。</translation>
-    </message>
-    <message>
-        <location line="+26"/>
-        <source>A Firefox translation file was damaged and has been removed; translate again to download it anew.</source>
-        <translation>Firefox の翻訳ファイルが破損していたため削除しました。もう一度翻訳すると再ダウンロードされます。</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <location line="+90"/>
-        <source>Firefox has no model for %1 to %2.</source>
-        <translation>Firefox には %1 から %2 への翻訳モデルがありません。</translation>
-    </message>
-    <message>
-        <location line="-75"/>
-        <source>A Firefox translation model could not be loaded: %1</source>
-        <translation>Firefox の翻訳モデルを読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <location line="+24"/>
-        <source>This build does not include the Firefox translation engine.</source>
-        <translation>このビルドには Firefox 翻訳エンジンが含まれていません。</translation>
-    </message>
-    <message>
-        <location line="+97"/>
-        <source>Firefox translation failed: %1</source>
-        <translation>Firefox 翻訳に失敗しました：%1</translation>
-    </message>
 </context>
 <context>
     <name>HotkeyEdit</name>
@@ -890,76 +846,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
 </context>
 <context>
     <name>LocalModel</name>
-    <message>
-        <location filename="../src/translate/LocalModel.cpp" line="+58"/>
-        <source>Index-Translate 2B (1.3 GB, light, by Bilibili)</source>
-        <translation>Index-Translate 2B（1.3 GB、軽量、bilibili 製）</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Index-Translate 9B (5.8 GB, by Bilibili; wants a graphics card)</source>
-        <translation>Index-Translate 9B（5.8 GB、bilibili 製、グラフィックカード推奨）</translation>
-    </message>
-    <message>
-        <location line="-16"/>
-        <source>Hy-MT2 1.8B (1.1 GB, light: runs on any laptop)</source>
-        <translation>Hy-MT2 1.8B（1.1 GB、軽量：一般的なノート PC でも動作）</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Qwen3 4B (2.5 GB, general model)</source>
-        <translation>Qwen3 4B（2.5 GB、汎用モデル）</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Hy-MT2 7B (4.6 GB, best; wants a graphics card)</source>
-        <translation>Hy-MT2 7B（4.6 GB、最高品質、グラフィックス カード推奨）</translation>
-    </message>
-    <message>
-        <location line="+74"/>
-        <source>This build does not include llama.cpp.</source>
-        <translation>このビルドには llama.cpp が含まれていません。</translation>
-    </message>
-    <message>
-        <location line="+54"/>
-        <source>llama.cpp could not be loaded: %1</source>
-        <translation>llama.cpp を読み込めませんでした：%1</translation>
-    </message>
-    <message>
-        <location line="+36"/>
-        <source>This llama.cpp library is a different version than Glimpse expects.</source>
-        <translation>llama.cpp ライブラリのバージョンが Glimpse と一致しません。</translation>
-    </message>
-    <message>
-        <location line="+45"/>
-        <source>The model file does not exist: %1</source>
-        <translation>モデル ファイルが存在しません：%1</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>The model could not be loaded (is it a GGUF model llama.cpp supports?): %1</source>
-        <translation>モデルを読み込めませんでした（llama.cpp が対応する GGUF モデルですか？）：%1</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Not enough memory to run the model.</source>
-        <translation>モデルを実行するメモリが足りません。</translation>
-    </message>
-    <message>
-        <location line="+91"/>
-        <source>A paragraph is too long for the local model; split it with blank lines.</source>
-        <translation>ローカル モデルには長すぎる段落があります。空行で分割してください。</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>The local model failed to read the text.</source>
-        <translation>ローカル モデルがテキストを読み取れませんでした。</translation>
-    </message>
-    <message>
-        <location line="+41"/>
-        <source>The llama.cpp libraries are missing next to Glimpse.</source>
-        <translation>Glimpse のフォルダーに llama.cpp のライブラリがありません。</translation>
-    </message>
 </context>
 <context>
     <name>MicrophoneCapture</name>
@@ -1145,59 +1031,14 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>Windows OCR</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>The most accurate engine, especially for Chinese and Japanese; one model reads all these languages. Downloads about 31 MB of models on first use.</source>
-        <translation>最も精度の高いエンジンで、特に中国語と日本語に強く、1 つのモデルでこれらすべての言語を読み取れます。初回使用時に約 31 MB のモデルをダウンロードします。</translation>
-    </message>
-    <message>
         <location line="+4"/>
         <source>Built into Windows, nothing to download. Reads one language at a time: the first selected language whose Windows OCR component is installed.</source>
         <translation>Windows に組み込まれており、ダウンロードは不要です。一度に読み取れるのは 1 言語のみで、選択した言語のうち Windows OCR がインストールされている最初の言語を使います。</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Classic open-source engine. Downloads 2-4 MB per selected language on first use.</source>
-        <translation>定番のオープンソースエンジンです。初回使用時に、選択した言語ごとに 2～4 MB をダウンロードします。</translation>
-    </message>
-    <message>
         <location line="+60"/>
         <source>The text recognition engine &quot;%1&quot; is not available in this build.</source>
         <translation>このビルドでは文字認識エンジン「%1」を利用できません。</translation>
-    </message>
-    <message>
-        <location filename="../src/ocr/TesseractEngine.cpp" line="+99"/>
-        <source>Tesseract could not load its language data (%1).</source>
-        <translation>Tesseract が言語データ（%1）を読み込めませんでした。</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Tesseract failed to recognize the image.</source>
-        <translation>Tesseract は画像を認識できませんでした。</translation>
-    </message>
-    <message>
-        <location filename="../src/ocr/PaddleOcrEngine.cpp" line="+93"/>
-        <source>Could not load the model %1: %2</source>
-        <translation>モデル %1 を読み込めませんでした：%2</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.</source>
-        <translation>ONNX Runtime を読み込めませんでした（%1）。PaddleOCR は使用できません。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The installed ONNX Runtime is too old (needs API version %1).</source>
-        <translation>インストールされている ONNX Runtime が古すぎます（API バージョン %1 が必要です）。</translation>
-    </message>
-    <message>
-        <location line="+68"/>
-        <source>PaddleOCR failed: %1</source>
-        <translation>PaddleOCR でエラーが発生しました：%1</translation>
-    </message>
-    <message>
-        <location line="+126"/>
-        <source>The PaddleOCR character dictionary is missing or invalid.</source>
-        <translation>PaddleOCR の文字辞書が見つからないか、無効です。</translation>
     </message>
     <message>
         <location filename="../src/ocr/WindowsOcrEngine.cpp" line="+218"/>
@@ -1220,6 +1061,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+9"/>
         <source>Windows OCR failed to recognize the image.</source>
         <translation>Windows OCR で画像を認識できませんでした。</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 does not recognize text.</source>
+        <translation>エンジンプラグイン %1 は文字認識に対応していません。</translation>
     </message>
 </context>
 <context>
@@ -1329,11 +1174,6 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <translation>既定に戻す(&amp;U)</translation>
     </message>
     <message>
-        <location filename="../src/ocr/OcrResultDialog.cpp" line="-186"/>
-        <source>Local: %1</source>
-        <translation>ローカル：%1</translation>
-    </message>
-    <message>
         <location line="+51"/>
         <source>The prompt was changed for this window</source>
         <translation>このウィンドウ用にプロンプトを変更しています</translation>
@@ -1372,6 +1212,10 @@ Click &quot;Allow Screenshots&quot; and confirm in the system dialog that appear
         <location line="+20"/>
         <source>Keep one line per recognized paragraph in the text, then translate it again to paint the translation over the capture.</source>
         <translation>認識した段落ごとに 1 行のままにして翻訳し直すと、訳文をキャプチャに描き込めます。</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
     </message>
 </context>
 <context>
@@ -1851,6 +1695,11 @@ Esc でキャンセル</translation>
 <context>
     <name>SettingsDialog</name>
     <message>
+        <location line="+10"/>
+        <source>Standard videos keep one color for every 2×2 pixels, which smears thin colored lines such as charts and highlighted code. High keeps every pixel&apos;s color in a video twice the size (about three times the file size). Areas over 2048 pixels wide or high are then saved as H.265, which some players and browsers cannot play.</source>
+        <translation>標準の動画は 2×2 ピクセルごとに 1 色しか保持しないため、グラフやコードのハイライトなど細い色付きの線がにじみます。高では 2 倍の大きさの動画で各ピクセルの色を保持します（ファイルは約 3 倍）。幅または高さが 2048 ピクセルを超える範囲は H.265 で保存され、一部のプレーヤーやブラウザでは再生できません。</translation>
+    </message>
+    <message>
         <location filename="../src/settings/SettingsDialog.ui" line="+140"/>
         <source>Beside the area, where there is room: the stitched image so far, to see a misalignment while it can still be fixed</source>
         <translation>範囲の横（空きがある場合）に、つなげた画像をここまで表示します。ずれを直せるうちに気づけます</translation>
@@ -2267,11 +2116,6 @@ Esc でキャンセル</translation>
         <translation>モデル(&amp;M)：</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>GGUF &amp;file:</source>
-        <translation>GGUF ファイル(&amp;F)：</translation>
-    </message>
-    <message>
         <location line="+24"/>
         <source>e.g. japaneast; empty for a global resource</source>
         <translation>例：japaneast（グローバル リソースの場合は空欄）</translation>
@@ -2352,21 +2196,6 @@ Esc でキャンセル</translation>
         <translation>PipeWire が必要です（libpipewire-0.3 を使ってビルドされた Glimpse）。</translation>
     </message>
     <message>
-        <location line="+93"/>
-        <source>Other GGUF model file...</source>
-        <translation>その他の GGUF モデル ファイル...</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Choose a GGUF Model</source>
-        <translation>GGUF モデルを選択</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>GGUF models (*.gguf)</source>
-        <translation>GGUF モデル (*.gguf)</translation>
-    </message>
-    <message>
         <location line="+109"/>
         <source>Select at least one language for text recognition.</source>
         <translation>文字認識の言語を少なくとも 1 つ選択してください。</translation>
@@ -2380,11 +2209,6 @@ Esc でキャンセル</translation>
         <location line="+34"/>
         <source>Optional; a server on this computer usually needs none</source>
         <translation>省略可。このコンピューター上のサーバーには通常不要です</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Translation models use their built-in prompt.</source>
-        <translation>翻訳専用モデルは組み込みのプロンプトを使用します。</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -2436,11 +2260,6 @@ Esc でキャンセル</translation>
         <location filename="../src/settings/SettingsDialog.ui" line="-309"/>
         <source>&amp;Color detail:</source>
         <translation>色の精細さ(&amp;C)：</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Standard videos keep one color for every 2×2 pixels, which smears thin colored lines such as charts and highlighted code. High keeps every pixel&apos;s color in a video twice the size (about three times the file size). Areas over 2048 pixels wide or high are then saved as H.265, which some players and browsers cannot play.</source>
-        <translation>標準の動画は 2×2 ピクセルごとに 1 色しか保持しないため、グラフやコードのハイライトなど細い色付きの線がにじみます。高では 2 倍の大きさの動画で各ピクセルの色を保持します（ファイルは約 3 倍）。幅または高さが 2048 ピクセルを超える範囲は H.265 で保存され、一部のプレーヤーやブラウザでは再生できません。</translation>
     </message>
     <message>
         <location filename="../src/settings/SettingsDialog.cpp" line="-224"/>
@@ -2502,6 +2321,18 @@ Esc でキャンセル</translation>
         <source>Outside the picture, the video gets a band on that side for the keys, so they cover nothing; the video is that much larger.</source>
         <translation>画面外にすると、動画のその側にキー表示用の帯を加えるため、画面を隠しません。その分、動画は大きくなります。</translation>
     </message>
+    <message>
+        <source>Plugins</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>&amp;Advanced...</source>
+        <translation>詳細(&amp;A)...</translation>
+    </message>
+    <message>
+        <source>The engine&apos;s own settings</source>
+        <translation>エンジン独自の設定</translation>
+    </message>
 </context>
 <context>
     <name>SystemAudioCapture</name>
@@ -2560,11 +2391,6 @@ Esc でキャンセル</translation>
         <translation>Index-Translate の応答を読み取れませんでした。</translation>
     </message>
     <message>
-        <location line="+257"/>
-        <source>Firefox translation needs these language files first (about 50 MB per direction). They are kept on this computer and used offline from then on.</source>
-        <translation>Firefox 翻訳には先にこれらの言語ファイルが必要です（1 方向あたり約 50 MB）。このコンピューターに保存され、以後はオフラインで使えます。</translation>
-    </message>
-    <message>
         <location line="-577"/>
         <source>The API key was rejected (HTTP %1). Check it in Settings &gt; Translation.</source>
         <translation>API キーが拒否されました（HTTP %1）。「設定 &gt; 翻訳」で確認してください。</translation>
@@ -2611,16 +2437,6 @@ Esc でキャンセル</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Firefox translation (offline, light)</source>
-        <translation>Firefox 翻訳（オフライン、軽量）</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Local model (llama.cpp, offline)</source>
-        <translation>ローカル モデル（llama.cpp、オフライン）</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Google Cloud Translation</source>
         <translation>Google Cloud 翻訳</translation>
     </message>
@@ -2638,16 +2454,6 @@ Esc でキャンセル</translation>
         <location line="+7"/>
         <source>The free service behind Google Translate in Chrome: no key, good quality, many languages. It is unofficial, so Google may limit or change it; if it stops working, switch to another service.</source>
         <translation>Chrome の Google 翻訳が使っている無料サービスです。キー不要で品質が良く、対応言語も豊富です。非公式のため、Google が制限・変更する可能性があります。使えなくなった場合は別の翻訳サービスに切り替えてください。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>The engine behind Firefox&apos;s offline translations: small models (35-70 MB per language direction, downloaded on first use) that run fast on any computer. Translates between English and other languages; others, such as Chinese and Japanese, go through English.</source>
-        <translation>Firefox のオフライン翻訳で使われているエンジンです。モデルが小さく（翻訳方向ごとに 35～70 MB、初回使用時にダウンロード）、どのコンピューターでも高速です。英語とほかの言語の間で翻訳し、それ以外の組み合わせ（中国語と日本語など）は英語を経由します。</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Runs a language model on this computer: nothing leaves it and no key is needed. The model is downloaded on first use; a graphics card makes it much faster.</source>
-        <translation>このコンピューターで言語モデルを実行します。文字が外部に送られることはなく、キーも不要です。モデルは初回使用時にダウンロードされ、グラフィックス カードがあると大幅に速くなります。</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2675,11 +2481,6 @@ Esc でキャンセル</translation>
         <translation>OpenAI のチャット API で提供される任意の大規模言語モデル: DeepSeek、Qwen、SiliconFlow などのオンラインサービス（各サービスのキーが必要）や、このコンピューター上の Ollama、LM Studio など（通常キー不要）。段落ごとに 1 回リクエストします。</translation>
     </message>
     <message>
-        <location line="+155"/>
-        <source>The Firefox language files were not downloaded.</source>
-        <translation>Firefox の言語ファイルはダウンロードされませんでした。</translation>
-    </message>
-    <message>
         <location line="+54"/>
         <source>Set the address and model of the OpenAI-compatible API in Settings &gt; Translation.</source>
         <translation>「設定 &gt; 翻訳」で OpenAI 互換 API のアドレスとモデル名を入力してください。</translation>
@@ -2693,6 +2494,14 @@ Esc でキャンセル</translation>
         <location line="+12"/>
         <source>Unknown translation engine: %1</source>
         <translation>不明な翻訳サービス：%1</translation>
+    </message>
+    <message>
+        <source>%1 needs these files first. They are kept on this computer and used offline from then on.</source>
+        <translation>%1 を使うには、先に次のファイルが必要です。ファイルはこのコンピューターに保存され、以後はオフラインで使います。</translation>
+    </message>
+    <message>
+        <source>The files %1 needs were not downloaded.</source>
+        <translation>%1 に必要なファイルはダウンロードされませんでした。</translation>
     </message>
 </context>
 <context>
@@ -2796,6 +2605,26 @@ Install the package for your system from the download page.</source>
         <location line="+22"/>
         <source>Could not start the update.</source>
         <translation>更新を開始できませんでした。</translation>
+    </message>
+    <message>
+        <source>Its plugins are up to date.</source>
+        <translation>プラグインもすべて最新です。</translation>
+    </message>
+    <message>
+        <source>Its plugins could not be checked:
+%1</source>
+        <translation>プラグインを確認できませんでした：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin updates</source>
+        <translation>プラグインの更新</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n plugin(s) can be updated in Settings &gt; Plugins.</source>
+        <translation>
+            <numerusform>%n 個のプラグインを「設定 &gt; プラグイン」で更新できます。</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -3029,6 +2858,488 @@ Install the package for your system from the download page.</source>
         <location line="+1"/>
         <source>&amp;Whiteboard</source>
         <translation>ホワイトボード(&amp;W)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginCatalog</name>
+    <message>
+        <source>Text recognition</source>
+        <translation>文字認識</translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation>翻訳</translation>
+    </message>
+    <message>
+        <source>Looking for plugins online...</source>
+        <translation>オンラインでプラグインを確認しています...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>キャンセルしました。</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>The plugin list is not readable.</source>
+        <translation>プラグインの一覧を読み取れません。</translation>
+    </message>
+    <message>
+        <source>The download is damaged (checksum mismatch).</source>
+        <translation>ダウンロードしたファイルが壊れています（チェックサムが一致しません）。</translation>
+    </message>
+    <message>
+        <source>Installing Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>Installing %1 (%2 of %3)...</source>
+        <translation>%1 をインストールしています（%2 / %3）...</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be installed:
+%1</source>
+        <translation>インストールできなかったプラグインがあります：
+%1</translation>
+    </message>
+    <message>
+        <source>%1: not available online for this system.</source>
+        <translation>%1：このシステム用のものはオンラインにありません。</translation>
+    </message>
+    <message>
+        <source>Downloading %1 %2 (%3)...</source>
+        <translation>%1 %2 をダウンロードしています（%3）...</translation>
+    </message>
+    <message>
+        <source>Downloading Plugins</source>
+        <translation>プラグインのダウンロード</translation>
+    </message>
+    <message>
+        <source>%1: the download is not this plugin.</source>
+        <translation>%1：ダウンロードしたファイルはこのプラグインではありません。</translation>
+    </message>
+    <message>
+        <source>Some plugins could not be downloaded:
+%1</source>
+        <translation>ダウンロードできなかったプラグインがあります：
+%1</translation>
+    </message>
+    <message>
+        <source>Plugin Updates</source>
+        <translation>プラグインの更新</translation>
+    </message>
+    <message>
+        <source>Newer versions of these plugins are available:</source>
+        <translation>次のプラグインに新しいバージョンがあります：</translation>
+    </message>
+    <message>
+        <source>%1: %2 → %3</source>
+        <translation>%1：%2 → %3</translation>
+    </message>
+    <message>
+        <source>&amp;Update</source>
+        <translation>更新(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Later</source>
+        <translation>後で(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Some plugins were in use. They are replaced the next time Glimpse starts.</source>
+        <translation>使用中のプラグインがありました。次回 Glimpse の起動時に置き換えられます。</translation>
+    </message>
+    <message>
+        <source>Plugins to install:</source>
+        <translation>インストールするプラグイン：</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>ダウンロード(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Install from &amp;Files...</source>
+        <translation>ファイルからインストール(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>オンラインでプラグインを確認できませんでした：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse プラグイン (*.zip)</translation>
+    </message>
+    <message>
+        <source>The chosen files hold none of the plugins needed.</source>
+        <translation>選んだファイルには、必要なプラグインが含まれていません。</translation>
+    </message>
+</context>
+<context>
+    <name>Plugins</name>
+    <message>
+        <source>plugin.json cannot be read: %1</source>
+        <translation>plugin.json を読み取れません：%1</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid id.</source>
+        <translation>plugin.json に有効な id がありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid version.</source>
+        <translation>plugin.json に有効なバージョンがありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json has no valid kind.</source>
+        <translation>plugin.json に有効な種類がありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists no files.</source>
+        <translation>plugin.json にファイルが記載されていません。</translation>
+    </message>
+    <message>
+        <source>plugin.json lists an invalid file name: %1</source>
+        <translation>plugin.json に無効なファイル名があります：%1</translation>
+    </message>
+    <message>
+        <source>Made for another system (%1).</source>
+        <translation>別のシステム用です（%1）。</translation>
+    </message>
+    <message>
+        <source>Too old for this Glimpse: it needs an update.</source>
+        <translation>この Glimpse には古すぎます。更新が必要です。</translation>
+    </message>
+    <message>
+        <source>Made for a newer Glimpse: update Glimpse first.</source>
+        <translation>新しい Glimpse 用です。先に Glimpse を更新してください。</translation>
+    </message>
+    <message>
+        <source>Could not remove %1: %2</source>
+        <translation>%1 を削除できませんでした：%2</translation>
+    </message>
+    <message>
+        <source>The file %1 is missing.</source>
+        <translation>ファイル %1 がありません。</translation>
+    </message>
+    <message>
+        <source>Cannot open %1.</source>
+        <translation>%1 を開けません。</translation>
+    </message>
+    <message>
+        <source>Cannot write %1: %2</source>
+        <translation>%1 に書き込めません：%2</translation>
+    </message>
+    <message>
+        <source>%1 cannot be unpacked: %2</source>
+        <translation>%1 を展開できません：%2</translation>
+    </message>
+    <message>
+        <source>%1 is damaged (checksum mismatch).</source>
+        <translation>%1 が壊れています（チェックサムが一致しません）。</translation>
+    </message>
+    <message>
+        <source>Could not put %1 in place.</source>
+        <translation>%1 を配置できませんでした。</translation>
+    </message>
+    <message>
+        <source>%1 is not installed.</source>
+        <translation>%1 はインストールされていません。</translation>
+    </message>
+    <message>
+        <source>Cannot write the zip.</source>
+        <translation>zip ファイルに書き込めません。</translation>
+    </message>
+    <message>
+        <source>Cannot read %1: %2</source>
+        <translation>%1 を読み取れません：%2</translation>
+    </message>
+    <message>
+        <source>Cannot pack %1: %2</source>
+        <translation>%1 をまとめられません：%2</translation>
+    </message>
+    <message>
+        <source>Canceled.</source>
+        <translation>キャンセルしました。</translation>
+    </message>
+    <message>
+        <source>The engine plugin could not be loaded: %1</source>
+        <translation>エンジンプラグインを読み込めませんでした：%1</translation>
+    </message>
+    <message>
+        <source>Not installed.</source>
+        <translation>インストールされていません。</translation>
+    </message>
+    <message>
+        <source>Not a Glimpse engine plugin (it has no gp_get_info).</source>
+        <translation>Glimpse のエンジンプラグインではありません（gp_get_info がありません）。</translation>
+    </message>
+    <message>
+        <source>Made for Qt %1, newer than this Glimpse&apos;s (%2): update Glimpse first.</source>
+        <translation>Qt %1 用で、この Glimpse の Qt（%2）より新しいものです。先に Glimpse を更新してください。</translation>
+    </message>
+    <message>
+        <source>The engine plugin %1 is not installed.</source>
+        <translation>エンジンプラグイン %1 はインストールされていません。</translation>
+    </message>
+    <message>
+        <source>The engine plugin lacks functions of what it says it can do.</source>
+        <translation>エンジンプラグインに、対応を表明している機能の関数がありません。</translation>
+    </message>
+    <message>
+        <source>plugin.json names no library among its files.</source>
+        <translation>plugin.json で指定されたライブラリがファイル一覧にありません。</translation>
+    </message>
+    <message>
+        <source>Comes as a plugin, installed when first used.</source>
+        <translation>プラグインとして提供され、初めて使うときにインストールします。</translation>
+    </message>
+    <message>
+        <source>%1 comes with Glimpse: it goes when Glimpse is uninstalled.</source>
+        <translation>%1 は Glimpse に付属しているため、Glimpse をアンインストールしたときに削除されます。</translation>
+    </message>
+</context>
+<context>
+    <name>PluginsPage</name>
+    <message>
+        <source>Not installed</source>
+        <translation>未インストール</translation>
+    </message>
+    <message>
+        <source>%1 (unusable: %2)</source>
+        <translation>%1（使用不可：%2）</translation>
+    </message>
+    <message>
+        <source>%1 (update available)</source>
+        <translation>%1（更新あり）</translation>
+    </message>
+    <message>
+        <source>&amp;Download</source>
+        <translation>ダウンロード(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Remove</source>
+        <translation>削除(&amp;R)</translation>
+    </message>
+    <message>
+        <source>E&amp;xport...</source>
+        <translation>エクスポート(&amp;X)...</translation>
+    </message>
+    <message>
+        <source>Text recognition and translation other than Windows OCR come as plugins: the engines, and each model or language. Each has its own version. Check plugins to download, update, remove or export them; install plugin zips (exported on another computer, or downloaded) from files or a folder.</source>
+        <translation>Windows OCR 以外の文字認識と翻訳はプラグインとして提供されます。エンジンも、各モデルや言語もそれぞれプラグインで、個別のバージョンがあります。チェックしたプラグインをダウンロード、更新、削除、エクスポートできます。プラグインの zip（別のコンピューターでエクスポートしたもの、またはダウンロードしたもの）は、ファイルまたはフォルダーからインストールできます。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Newest</source>
+        <translation>最新</translation>
+    </message>
+    <message>
+        <source>&amp;Install from Files</source>
+        <translation>ファイルからインストール(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Plugin &amp;Zips...</source>
+        <translation>プラグインの zip(&amp;Z)...</translation>
+    </message>
+    <message>
+        <source>A &amp;Folder of Plugin Zips...</source>
+        <translation>プラグインの zip があるフォルダー(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Check for &amp;Updates</source>
+        <translation>更新を確認(&amp;U)</translation>
+    </message>
+    <message>
+        <source>(check online)</source>
+        <translation>（オンラインで確認）</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>不明</translation>
+    </message>
+    <message>
+        <source>&amp;Download / Update</source>
+        <translation>ダウンロード／更新(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Plugins</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>The plugins could not be looked up online:
+%1</source>
+        <translation>オンラインでプラグインを確認できませんでした：
+%1</translation>
+    </message>
+    <message>
+        <source>Install Plugins from a Folder</source>
+        <translation>フォルダーからプラグインをインストール</translation>
+    </message>
+    <message>
+        <source>Install Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>Glimpse plugins (*.zip)</source>
+        <translation>Glimpse プラグイン (*.zip)</translation>
+    </message>
+    <message>
+        <source>Looking for plugins...</source>
+        <translation>プラグインを探しています...</translation>
+    </message>
+    <message>
+        <source>No Glimpse plugins were found there.</source>
+        <translation>Glimpse プラグインは見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>The installed plugins are up to date.</source>
+        <translation>インストール済みのプラグインはすべて最新です。</translation>
+    </message>
+    <message>
+        <source>Updates are available for:
+%1
+
+They are checked: press Download / Update.</source>
+        <translation>次のプラグインに更新があります：
+%1
+
+チェックを入れました。「ダウンロード／更新」を押してください。</translation>
+    </message>
+    <message>
+        <source>Remove Plugins</source>
+        <translation>プラグインの削除</translation>
+    </message>
+    <message>
+        <source>Remove these plugins and their files from this computer?
+%1
+
+They can be downloaded or installed again later.</source>
+        <translation>これらのプラグインとそのファイルをこのコンピューターから削除しますか？
+%1
+
+後でもう一度ダウンロードまたはインストールできます。</translation>
+    </message>
+    <message>
+        <source>Export Plugins to</source>
+        <translation>プラグインのエクスポート先</translation>
+    </message>
+    <message>
+        <source>Export Plugins</source>
+        <translation>プラグインのエクスポート</translation>
+    </message>
+    <message>
+        <source>Exporting %1 (%2 of %3)...</source>
+        <translation>%1 をエクスポートしています（%2 / %3）...</translation>
+    </message>
+    <message>
+        <source>Exported to %1. On another computer, install them with Install from Files.</source>
+        <translation>%1 にエクスポートしました。別のコンピューターでは「ファイルからインストール」でインストールできます。</translation>
+    </message>
+    <message>
+        <source>For %1, interface %2</source>
+        <translation>%1 用、インターフェース %2</translation>
+    </message>
+    <message>
+        <source>Uses Glimpse&apos;s Qt (built with %1)</source>
+        <translation>Glimpse の Qt を使用（%1 でビルド）</translation>
+    </message>
+    <message>
+        <source>Plugin folder:</source>
+        <translation>プラグインのフォルダー：</translation>
+    </message>
+</context>
+<context>
+    <name>PluginImportDialog</name>
+    <message>
+        <source>Install Plugins</source>
+        <translation>プラグインのインストール</translation>
+    </message>
+    <message>
+        <source>These plugins were found. Check the ones to install.</source>
+        <translation>次のプラグインが見つかりました。インストールするものにチェックを入れてください。</translation>
+    </message>
+    <message>
+        <source>Plugin</source>
+        <translation>プラグイン</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>バージョン</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>備考</translation>
+    </message>
+    <message>
+        <source>Not a plugin this Glimpse uses.</source>
+        <translation>この Glimpse で使うプラグインではありません。</translation>
+    </message>
+    <message>
+        <source>Newer</source>
+        <translation>新しい</translation>
+    </message>
+    <message>
+        <source>Already installed</source>
+        <translation>インストール済み</translation>
+    </message>
+    <message>
+        <source>Older than the installed one</source>
+        <translation>インストール済みのものより古い</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新規</translation>
+    </message>
+    <message>
+        <source>&amp;Install</source>
+        <translation>インストール(&amp;I)</translation>
+    </message>
+</context>
+<context>
+    <name>PluginTranslator</name>
+    <message>
+        <source>The engine plugin %1 does not translate.</source>
+        <translation>エンジンプラグイン %1 は翻訳に対応していません。</translation>
+    </message>
+    <message>
+        <source>A model file was damaged and has been removed; translate again to download it anew.</source>
+        <translation>モデル ファイルが破損していたため削除しました。もう一度翻訳すると再ダウンロードされます。</translation>
+    </message>
+    <message>
+        <source>Needs the %1 plugin.</source>
+        <translation>%1 プラグインが必要です。</translation>
+    </message>
+</context>
+<context>
+    <name>EngineSettings</name>
+    <message>
+        <source>Browse...</source>
+        <translation>参照...</translation>
+    </message>
+    <message>
+        <source>%1: Advanced Settings</source>
+        <translation>%1：詳細設定</translation>
     </message>
 </context>
 </TS>

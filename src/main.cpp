@@ -6,8 +6,7 @@
 #include "capture/Platform.h"
 #include "app/SettingsStore.h"
 #include "ocr/OcrEngine.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
+#include "plugins/PluginCatalog.h"
 
 #include <QApplication>
 #include <QFile>
@@ -25,11 +24,12 @@ namespace {
 // tools/mirror-downloads.py.
 int listDownloads(const QString &path)
 {
-    QList<ModelFile> files = Ocr::allModels();
-    files << FirefoxTranslation::allModels();
-    const QList<LocalModel::Preset> presets = LocalModel::presets();
-    for (const LocalModel::Preset &preset : presets)
-        files << preset.file;
+    // The models of the engines installed (or a build's): their plugins say
+    // where each comes from.
+    QList<ModelFile> files;
+    const QList<PluginCatalog::Entry> entries = PluginCatalog::all();
+    for (const PluginCatalog::Entry &entry : entries)
+        files << entry.sources;
 
     QFile out(path);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Text))
@@ -64,6 +64,9 @@ int main(int argc, char *argv[])
     // After the application/organization names, which name the file, and
     // before anything reads a setting.
     SettingsStore::useProgramFolder();
+    // Plugins replaced while in use, models of earlier versions: before any
+    // engine is loaded.
+    PluginCatalog::setUp();
     QApplication::setWindowIcon(appIcon());
 
     const QStringList args = QApplication::arguments();

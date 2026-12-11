@@ -1,5 +1,7 @@
 #include "Updater.h"
 
+#include "plugins/PluginCatalog.h"
+
 #include "UsageStats.h"
 #include "app/SettingsStore.h"
 
@@ -153,39 +155,82 @@ void Updater::onManifest(QNetworkReply *reply, bool interactive)
                               && required.version > current;
 
     if (interactive) {
-        if (haveLatest)
-            ask(latest);
-        else
-            QMessageBox::information(nullptr, tr("Glimpse Update"),
-                                     tr("Glimpse %1 is the latest version.").arg(QStringLiteral(GLIMPSE_VERSION)));
+        if (haveLatest && ask(latest))
+            return; // Glimpse restarts; its plugins are looked at then
+        requestPlugins(true, !haveLatest);
         return;
     }
 
     if (haveLatest)
         UsageStats::report(QStringLiteral("Update"), QStringLiteral("Available"), latest.version.toString());
+    bool updating = false;
     switch (mode()) {
     case Mode::Automatic:
-        if (haveLatest)
+        if (haveLatest) {
             download(latest, false);
+            updating = true;
+        }
         break;
     case Mode::RequiredOnly:
-        if (haveRequired)
+        if (haveRequired) {
             download(required, false);
+            updating = true;
+        }
         break;
     case Mode::Ask:
         if (haveLatest)
-            ask(latest);
+            updating = ask(latest);
         break;
     case Mode::Never:
         break;
     }
+    if (!updating)
+        requestPlugins(false, !haveLatest);
 }
 
-void Updater::ask(const Release &release)
+void Updater::requestPlugins(bool interactive, bool upToDate)
+{
+    QNetworkRequest request{PluginCatalog::indexUrl()};
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    request.setTransferTimeout(30000);
+    QNetworkReply *reply = m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this,
+            [this, reply, interactive, upToDate] { onPlugins(reply, interactive, upToDate); });
+}
+
+void Updater::onPlugins(QNetworkReply *reply, bool interactive, bool upToDate)
+{
+    reply->deleteLater();
+    const QString current = tr("Glimpse %1 is the latest version.").arg(QStringLiteral(GLIMPSE_VERSION));
+    std::optional<QList<PluginCatalog::Release>> index;
+    if (reply->error() == QNetworkReply::NoError)
+        index = PluginCatalog::parseIndex(reply->readAll(), reply->url());
+    // The models' updates come with Glimpse; only engines need the index.
+    const QStringList updates = PluginCatalog::updates(index.value_or(QList<PluginCatalog::Release>{}));
+    if (updates.isEmpty()) {
+        if (interactive && upToDate)
+            QMessageBox::information(nullptr, tr("Glimpse Update"),
+                                     index ? current + QLatin1Char(' ') + tr("Its plugins are up to date.")
+                                           : current + QLatin1Char('\n')
+                                                 + tr("Its plugins could not be checked:\n%1").arg(reply->errorString()));
+        return;
+    }
+    if (!interactive && mode() != Mode::Ask) {
+        // Not unasked: models can be gigabytes.
+        emit notify(tr("Plugin updates"),
+                    tr("%n plugin(s) can be updated in Settings > Plugins.", nullptr, int(updates.size())));
+        return;
+    }
+    PluginCatalog::offerUpdates(updates, index.value_or(QList<PluginCatalog::Release>{}),
+                                interactive && upToDate ? current : QString(), nullptr);
+}
+
+bool Updater::ask(const Release &release)
 {
     if (!canInstall()) {
         offerDownload(release);
-        return;
+        return false;
     }
     QMessageBox box;
     box.setIcon(QMessageBox::Information);
@@ -198,10 +243,12 @@ void Updater::ask(const Release &release)
     box.setDefaultButton(update);
     box.setWindowFlag(Qt::WindowStaysOnTopHint);
     box.exec();
-    if (box.clickedButton() == update)
+    if (box.clickedButton() == update) {
         download(release, true);
-    else
-        UsageStats::report(QStringLiteral("Update"), QStringLiteral("Declined"), release.version.toString());
+        return true;
+    }
+    UsageStats::report(QStringLiteral("Update"), QStringLiteral("Declined"), release.version.toString());
+    return false;
 }
 
 void Updater::offerDownload(const Release &release)

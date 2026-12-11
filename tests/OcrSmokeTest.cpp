@@ -90,7 +90,9 @@ int main(int argc, char *argv[])
         typesetPath = args.at(i + 1);
         args.remove(i, 2);
     }
-    const QStringList engines = args.isEmpty() ? Ocr::engineIds() : args;
+    QStringList engines = args.isEmpty() ? Ocr::engineIds() : args;
+    for (QString &engine : engines)
+        engine = Ocr::storedEngineId(engine); // "paddle" and "tesseract" still do
 
     const QImage sample = imagePath.isEmpty() ? renderSample() : QImage(imagePath);
     if (!savePath.isEmpty())

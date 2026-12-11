@@ -84,6 +84,7 @@ ExternalProject_Add(glimpse_bergamot
     CMAKE_GENERATOR "Visual Studio 17 2022"
     CMAKE_GENERATOR_PLATFORM x64
     CMAKE_ARGS -DBERGAMOT_SOURCE_DIR=${_bergamot_src}/inference -DGIT_SUBMODULE=OFF
+               -DGLIMPSE_BERGAMOT_COMMIT=${_bergamot_commit}
     BUILD_COMMAND ${CMAKE_COMMAND} -E env CL=/MP8
                   ${CMAKE_COMMAND} --build <BINARY_DIR> --config Release --target glimpse-bergamot --parallel 1
     INSTALL_COMMAND ""

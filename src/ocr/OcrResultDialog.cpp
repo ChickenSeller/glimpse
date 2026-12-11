@@ -4,8 +4,7 @@
 #include "Paragraphs.h"
 #include "Typesetter.h"
 #include "app/AppSettings.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
+#include "translate/PluginTranslator.h"
 #include "translate/Translator.h"
 
 #include <QAbstractItemView>
@@ -297,31 +296,22 @@ void OcrResultDialog::fillEngines()
 {
     QStringList current = ui->engineCombo->currentData().toStringList();
     const QString defaultEngine = AppSettings::translateEngine();
-    const QString defaultModel = AppSettings::localModel();
     if (current.isEmpty())
-        current = {defaultEngine, defaultEngine == QLatin1String("local") ? defaultModel : QString()};
+        current = {defaultEngine, Translate::isPlugin(defaultEngine) ? AppSettings::translateModel(defaultEngine) : QString()};
 
     const QSignalBlocker blocker(ui->engineCombo);
     ui->engineCombo->clear();
     const QStringList engines = Translate::engineIds();
     for (const QString &engine : engines) {
-        const bool chosen = engine == defaultEngine;
-        if (engine == QLatin1String("local")) {
-            if (!chosen && !LocalModel::unavailableReason().isEmpty())
-                continue;
-            QStringList models;
-            const QList<LocalModel::Preset> presets = LocalModel::presets();
-            for (const LocalModel::Preset &preset : presets)
-                models << preset.id;
-            if (!AppSettings::localModelFile().trimmed().isEmpty() || defaultModel == QLatin1String(LocalModel::kCustom))
-                models << QString::fromLatin1(LocalModel::kCustom);
-            for (const QString &model : std::as_const(models))
-                ui->engineCombo->addItem(tr("Local: %1").arg(LocalModel::modelName(model)), QStringList{engine, model});
+        // An engine plugin with models to choose from: once per model.
+        const QList<Plugins::ModelInfo> models = PluginTranslator::choices(engine);
+        if (!models.isEmpty()) {
+            for (const Plugins::ModelInfo &model : models)
+                ui->engineCombo->addItem(tr("%1: %2").arg(Translate::engineName(engine), model.name),
+                                         QStringList{engine, model.id});
             continue;
         }
-        if (!chosen && engine == QLatin1String("firefox") && !FirefoxTranslation::unavailableReason().isEmpty())
-            continue;
-        if (!chosen && !Translate::isConfigured(engine))
+        if (engine != defaultEngine && !Translate::isConfigured(engine))
             continue;
         ui->engineCombo->addItem(Translate::engineName(engine), QStringList{engine, QString()});
     }
@@ -335,7 +325,7 @@ QString OcrResultDialog::translator() const
     return choice.isEmpty() ? AppSettings::translateEngine() : choice.constFirst();
 }
 
-QString OcrResultDialog::localModel() const
+QString OcrResultDialog::model() const
 {
     const QStringList choice = ui->engineCombo->currentData().toStringList();
     return choice.size() > 1 ? choice.at(1) : QString();
@@ -343,9 +333,9 @@ QString OcrResultDialog::localModel() const
 
 bool OcrResultDialog::takesPrompt() const
 {
-    // A local model made for translation keeps its documented prompt.
-    return Translate::takesPrompt(translator())
-           && !(translator() == QLatin1String("local") && LocalModel::hasOwnPrompt(LocalModel::modelPath(localModel())));
+    // A model made for translation keeps its documented prompt.
+    const QString engine = translator();
+    return Translate::isPlugin(engine) ? PluginTranslator::takesPrompt(engine, model()) : Translate::takesPrompt(engine);
 }
 
 void OcrResultDialog::updatePrompt()
@@ -364,7 +354,7 @@ void OcrResultDialog::updatePrompt()
     }
     // Bold while this window's prompt differs from the settings'.
     QFont font = ui->promptButton->font();
-    font.setBold(text.trimmed() != Translate::settingsPrompt(engine));
+    font.setBold(text.trimmed() != Translate::settingsPrompt(engine).trimmed());
     ui->promptButton->setFont(font);
     ui->promptResetButton->setEnabled(font.bold());
     ui->promptButton->setToolTip(font.bold() ? tr("The prompt was changed for this window")
@@ -373,8 +363,8 @@ void OcrResultDialog::updatePrompt()
 
 QString OcrResultDialog::translatorName() const
 {
-    return translator() == QLatin1String("local") ? LocalModel::modelName(localModel())
-                                                  : Translate::engineName(translator());
+    const QString engine = translator();
+    return model().isEmpty() ? Translate::engineName(engine) : PluginTranslator::choiceName(engine, model());
 }
 
 void OcrResultDialog::translate()
@@ -406,7 +396,7 @@ void OcrResultDialog::translate()
                              updateTexts();
                              updateButtons();
                          },
-                         localModel(), takesPrompt() ? ui->promptEdit->toPlainText() : QString());
+                         model(), takesPrompt() ? ui->promptEdit->toPlainText() : QString());
     updateTexts();
     updateButtons();
 }

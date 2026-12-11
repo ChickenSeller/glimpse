@@ -11,11 +11,21 @@ description: Glimpse のダウンロード、インストール、更新、削�
 - このサイトの[リリースページ](https://pages.yanlei.org/kaguya/glimpse/releases.html)
 - [GitHub](https://github.com/ChickenSeller/glimpse/releases)
 
+システムごとに 2 種類のパッケージがあります。
+
+- **フル版**：すべてのエンジン プラグイン（PaddleOCR、Tesseract、Firefox 翻訳、ローカル モデル）が入っており、以前のバージョンと同じくすぐに使えます。
+- **最小版**：Glimpse 本体だけで、サイズがずっと小さくなります。エンジンを初めて使うときに、そのプラグインのダウンロードを提案します。
+
 | ファイル | 対象 |
 | --- | --- |
-| `Glimpse-<バージョン>-windows-x64.zip` | Windows 10、11（x64） |
-| `glimpse_<バージョン>_amd64.deb` | Debian、Ubuntu など |
-| `glimpse-<バージョン>-1.x86_64.rpm` | Fedora、RHEL など |
+| `Glimpse-<バージョン>-windows-x64.zip` | Windows 10、11（x64）、フル版 |
+| `Glimpse-<バージョン>-windows-x64-minimal.zip` | Windows 10、11（x64）、最小版 |
+| `glimpse_<バージョン>_amd64.deb` | Debian、Ubuntu など、フル版 |
+| `glimpse-minimal_<バージョン>_amd64.deb` | Debian、Ubuntu など、最小版 |
+| `glimpse-<バージョン>-1.x86_64.rpm` | Fedora、RHEL など、フル版 |
+| `glimpse-minimal-<バージョン>-1.x86_64.rpm` | Fedora、RHEL など、最小版 |
+
+どちらに入れ替えることもできます。エンジンのモデル（認識する言語、翻訳モデルなど）はどちらにも含まれず、初めて使うときにダウンロードされます。インターネットにつながらないコンピューターでは、このサイトの[プラグイン ページ](https://pages.yanlei.org/kaguya/glimpse/plugins.html)からプラグインを手動でダウンロードし、[プラグイン](./plugins)の説明に従ってインストールしてください。
 
 ## Windows
 
@@ -54,6 +64,8 @@ Windows 版は起動時に新しいバージョンを確認します。動作は
 
 **今すぐ確認して更新** でいつでも確認できます。Linux 版は新しいバージョンを通知するので、リリースページから新しいパッケージをダウンロードしてください。
 
+自動更新では最小版だけをダウンロードしてプログラムのファイルを置き換え、既存のプラグインとモデルはそのまま残ります。プラグインの新しいバージョンも更新時にあわせて提案されます。
+
 ## 設定ファイル
 
 | 状況 | 場所 |
@@ -63,7 +75,7 @@ Windows 版は起動時に新しいバージョンを確認します。動作は
 
 `config.ini` はプログラムフォルダーと一緒に移動します。フォルダーごとコピーすれば、設定（エディターのツールの色、太さ、フォントを含む）を別のコンピューターに持っていけます。
 
-認識・翻訳モデルは `config.ini` と同じ場所に保存されます。プログラムフォルダーに書き込める場合はその `models` と `ocr` サブフォルダーに保存され、フォルダーと一緒に移動し、自動更新では消えず、プログラムフォルダーを削除すると一緒に削除されます。書き込めない場合は `~/.local/share/Glimpse/Glimpse`（Windows では `%LOCALAPPDATA%\Glimpse\Glimpse`）に保存されます。1.7.0 以前は `%LOCALAPPDATA%\Glimpse\Glimpse` に保存していました。新しいバージョンは初回起動時にそれらをプログラムフォルダーに移動します。両者が別のドライブにある場合は、再ダウンロードせず元の場所をそのまま使います。
+認識・翻訳の[プラグイン](./plugins)（エンジンとモデル）は `config.ini` と同じ場所に保存されます。プログラムフォルダーに書き込める場合はその `plugins` サブフォルダーに保存され、フォルダーと一緒に移動し、自動更新では消えず、プログラムフォルダーを削除すると一緒に削除されます。書き込めない場合は `~/.local/share/Glimpse/Glimpse/plugins`（Windows では `%LOCALAPPDATA%\Glimpse\Glimpse\plugins`）に保存されます。1.7 以前でダウンロードしたモデルは、新しいバージョンの初回起動時に対応するプラグインへ移されます。プログラムフォルダーと別のドライブにある場合は、再ダウンロードせず元の場所をそのまま使います。
 
 ## 削除
 

@@ -11,11 +11,21 @@ Every release can be downloaded from either place; the files are the same:
 - The [releases page](https://pages.yanlei.org/kaguya/glimpse/releases.html) of this site
 - [GitHub](https://github.com/ChickenSeller/glimpse/releases)
 
+Each system has two packages:
+
+- the **full** one comes with every engine plugin (PaddleOCR, Tesseract, Firefox translation, local models), as earlier versions did, ready to use;
+- the **minimal** one is Glimpse alone, and much smaller. When an engine is first used, Glimpse offers to download its plugin.
+
 | File | For |
 | --- | --- |
-| `Glimpse-<version>-windows-x64.zip` | Windows 10 and 11 (x64) |
-| `glimpse_<version>_amd64.deb` | Debian, Ubuntu and others |
-| `glimpse-<version>-1.x86_64.rpm` | Fedora, RHEL and others |
+| `Glimpse-<version>-windows-x64.zip` | Windows 10 and 11 (x64), full |
+| `Glimpse-<version>-windows-x64-minimal.zip` | Windows 10 and 11 (x64), minimal |
+| `glimpse_<version>_amd64.deb` | Debian, Ubuntu and others, full |
+| `glimpse-minimal_<version>_amd64.deb` | Debian, Ubuntu and others, minimal |
+| `glimpse-<version>-1.x86_64.rpm` | Fedora, RHEL and others, full |
+| `glimpse-minimal-<version>-1.x86_64.rpm` | Fedora, RHEL and others, minimal |
+
+Either replaces the other. The engines' models (languages to recognize, translation models...) are in neither: they are downloaded when first used. For a computer without the internet, the plugins can be downloaded by hand from the [plugin page](https://pages.yanlei.org/kaguya/glimpse/plugins.html) of this site and installed as [Plugins](./plugins) describes.
 
 ## Windows
 
@@ -54,6 +64,8 @@ On Windows, Glimpse checks for a new version at start. **Settings > General > Up
 
 **Check and Update Now** checks at any time. On Linux, Glimpse tells you about a new version; download the new package from the releases page.
 
+An automatic update downloads the minimal package and replaces the program's own files: the plugins and models there are stay, and newer versions of the plugins are offered along with it.
+
 ## Settings file
 
 | Situation | Location |
@@ -63,7 +75,7 @@ On Windows, Glimpse checks for a new version at start. **Settings > General > Up
 
 `config.ini` moves with the program folder: copy the whole folder to take the settings, the editor's tool colors, widths and fonts included, to another computer.
 
-Recognition and translation models are kept with `config.ini`: where the program folder can be written to, in its `models` and `ocr` subfolders, so they move with the folder, stay through automatic updates and go when the folder is deleted; where it cannot, in `~/.local/share/Glimpse/Glimpse` (`%LOCALAPPDATA%\Glimpse\Glimpse` on Windows). Glimpse 1.7.0 and earlier kept them in `%LOCALAPPDATA%\Glimpse\Glimpse`; a newer version moves them to the program folder the first time it starts, or, when the two are on different drives, keeps using them where they are rather than download them again.
+The recognition and translation [plugins](./plugins) (engines and models) are kept with `config.ini`: where the program folder can be written to, in its `plugins` subfolder, so they move with the folder, stay through automatic updates and go when the folder is deleted; where it cannot, in `~/.local/share/Glimpse/Glimpse/plugins` (`%LOCALAPPDATA%\Glimpse\Glimpse\plugins` on Windows). Models downloaded by Glimpse 1.7 and earlier move into their plugins the first time a newer version starts, or, when they are on another drive than the program folder, stay where they are rather than be downloaded again.
 
 ## Removing Glimpse
 

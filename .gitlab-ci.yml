@@ -67,11 +67,16 @@ release-from-github:
     - apk add --no-cache curl jq
     - |
       version="${CI_COMMIT_TAG#v}"
-      # File name and link title of each package, Windows first: Glimpse's
-      # update check (deploy/nginx/) takes the Windows one.
-      packages="Glimpse-${version}-windows-x64.zip|Windows x64
-      glimpse_${version}_amd64.deb|Linux x86-64, Debian and Ubuntu
-      glimpse-${version}-1.x86_64.rpm|Linux x86-64, Fedora, openSUSE and RHEL"
+      # File name and link title of each package, the full one (with the
+      # engine plugins) and the minimal one of each system. Glimpse's update
+      # check (deploy/nginx/) takes the minimal Windows one: an update keeps
+      # the plugins there are.
+      packages="Glimpse-${version}-windows-x64.zip|Windows x64, full
+      Glimpse-${version}-windows-x64-minimal.zip|Windows x64, minimal (engines downloaded when first used)
+      glimpse_${version}_amd64.deb|Linux x86-64, Debian and Ubuntu, full
+      glimpse-minimal_${version}_amd64.deb|Linux x86-64, Debian and Ubuntu, minimal
+      glimpse-${version}-1.x86_64.rpm|Linux x86-64, Fedora, openSUSE and RHEL, full
+      glimpse-minimal-${version}-1.x86_64.rpm|Linux x86-64, Fedora, openSUSE and RHEL, minimal"
       github() { curl -fsS -H "Authorization: Bearer ${GITHUB_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPO}/$1" 2>/dev/null; }
       # The download URL of an uploaded asset of the GitHub release, or nothing.
       asset_url() {
@@ -111,6 +116,34 @@ release-from-github:
       done <<EOF
       $packages
       EOF
+
+      # Engine plugins: each a package of its own (glimpse-plugin-<id>),
+      # uploaded only when its version is new; plugins.json (deploy/nginx/)
+      # lists the newest of each.
+      github "releases/tags/${CI_COMMIT_TAG}" \
+        | jq -r '.assets[] | select(.state == "uploaded") | select(.name | test("^glimpse-plugin-.+-[0-9]+\\.[0-9]+\\.[0-9]+-api[0-9]+-(windows|linux)-x64\\.zip$")) | "\(.name)|\(.url)"' \
+        > plugins.txt || true
+      while IFS='|' read -r name url; do
+        [ -n "$name" ] || continue
+        id=$(echo "$name" | sed -E 's/^glimpse-plugin-(.+)-[0-9]+\.[0-9]+\.[0-9]+-api[0-9]+-(windows|linux)-x64\.zip$/\1/')
+        pversion=$(echo "$name" | sed -E 's/^glimpse-plugin-.+-([0-9]+\.[0-9]+\.[0-9]+)-api[0-9]+-(windows|linux)-x64\.zip$/\1/')
+        # One package per plugin and version, a file per system: skip a file
+        # that is there already.
+        existing=$(curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages?package_type=generic&package_name=glimpse-plugin-${id}&package_version=${pversion}" \
+          | jq -r --arg name "glimpse-plugin-${id}" '[.[] | select(.name == $name)][0].id // empty')
+        if [ -n "$existing" ] && curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/${existing}/package_files?per_page=100" \
+             | jq -e --arg file "$name" 'any(.[]; .file_name == $file)' > /dev/null; then
+          echo "Plugin ${id} ${pversion}: already published"
+          continue
+        fi
+        curl -fsSL -H "Authorization: Bearer ${GITHUB_TOKEN}" -H "Accept: application/octet-stream" -o "$name" "$url"
+        curl -fsS -H "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$name" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/glimpse-plugin-${id}/${pversion}/${name}"
+        echo
+        echo "Plugin ${id} ${pversion}: published"
+      done < plugins.txt
 
       jq -n --arg tag "$CI_COMMIT_TAG" --arg version "$version" --argjson links "$links" \
             --arg notes "${CI_COMMIT_TAG_MESSAGE:-Glimpse $version}" \
@@ -153,7 +186,7 @@ pages:
       -e "s|%PROJECT_URL%|${CI_PROJECT_URL}|g"
       -e "s|%DEFAULT_BRANCH%|${CI_DEFAULT_BRANCH}|g"
       -e "s|%ASSET_VERSION%|${CI_COMMIT_SHORT_SHA}|g"
-      public/index.html public/releases.html
+      public/index.html public/releases.html public/plugins.html
     # The guide (docs/, VitePress) is built into <homepage>/guide/; its
     # screenshots, under guide/images/, are the homepage's too. Its base path
     # (/kaguya/glimpse/guide/) is set in docs/.vitepress/config.mts.

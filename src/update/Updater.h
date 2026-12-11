@@ -78,9 +78,14 @@ private:
     };
 
     void requestManifest(bool interactive);
+    // Then the plugins: `upToDate` says Glimpse itself is (asked for, this
+    // is said along with the plugins' state).
+    void requestPlugins(bool interactive, bool upToDate);
+    void onPlugins(QNetworkReply *reply, bool interactive, bool upToDate);
     void onManifest(QNetworkReply *reply, bool interactive);
     static bool parse(const QJsonObject &object, const QUrl &base, Release *release);
-    void ask(const Release &release);
+    // True when the user chose to update.
+    bool ask(const Release &release);
     // Where Glimpse cannot install: offers the download page instead.
     void offerDownload(const Release &release);
     void download(const Release &release, bool interactive);

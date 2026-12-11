@@ -32,21 +32,21 @@ function sidebar(prefix: string, groups: [string, Names][]): DefaultTheme.Sideba
 const zh = sidebar('', [
   ['开始', { '': '简介', 'getting-started': '快速上手', install: '下载与安装', toolbar: '工具栏、托盘与快捷键' }],
   ['截图', { capture: '截图', scrolling: '滚动截图', editor: '预览与编辑', pin: '贴图' }],
-  ['文字', { ocr: '文字识别与翻译', translation: '翻译引擎与提示词' }],
+  ['文字', { ocr: '文字识别与翻译', translation: '翻译引擎与提示词', plugins: '插件', 'plugin-dev': '插件开发' }],
   ['其他工具', { record: '录屏', whiteboard: '屏幕白板', tools: '二维码、十字线与标尺' }],
   ['其他', { settings: '设置', linux: 'Linux', faq: '常见问题' }],
 ])
 const en = sidebar('/en', [
   ['Basics', { '': 'Introduction', 'getting-started': 'Getting Started', install: 'Download and Installation', toolbar: 'Toolbar, Tray and Hotkeys' }],
   ['Capturing', { capture: 'Capturing the Screen', scrolling: 'Scrolling Capture', editor: 'Preview and Editor', pin: 'Pinning to the Screen' }],
-  ['Text', { ocr: 'Text Recognition and Translation', translation: 'Translation Engines and Prompts' }],
+  ['Text', { ocr: 'Text Recognition and Translation', translation: 'Translation Engines and Prompts', plugins: 'Plugins', 'plugin-dev': 'Plugin Development' }],
   ['More Tools', { record: 'Screen Recording', whiteboard: 'Screen Whiteboard', tools: 'QR Codes, Crosshair and Ruler' }],
   ['More', { settings: 'Settings', linux: 'Linux', faq: 'FAQ' }],
 ])
 const ja = sidebar('/ja', [
   ['基本', { '': 'はじめに', 'getting-started': 'クイックスタート', install: 'ダウンロードとインストール', toolbar: 'ツールバー、トレイ、ショートカットキー' }],
   ['キャプチャ', { capture: '画面のキャプチャ', scrolling: 'スクロールキャプチャ', editor: 'プレビューとエディター', pin: '画面に貼り付け' }],
-  ['テキスト', { ocr: '文字認識と翻訳', translation: '翻訳エンジンとプロンプト' }],
+  ['テキスト', { ocr: '文字認識と翻訳', translation: '翻訳エンジンとプロンプト', plugins: 'プラグイン', 'plugin-dev': 'プラグイン開発' }],
   ['その他のツール', { record: '画面録画', whiteboard: 'スクリーンホワイトボード', tools: 'QR コード、十字線、定規' }],
   ['その他', { settings: '設定', linux: 'Linux', faq: 'よくある質問' }],
 ])

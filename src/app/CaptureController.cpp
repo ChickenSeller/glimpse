@@ -26,9 +26,9 @@
 #include "ocr/ModelStore.h"
 #include "ocr/OcrResultDialog.h"
 #include "settings/SettingsDialog.h"
-#include "translate/FirefoxTranslation.h"
-#include "translate/LocalModel.h"
+#include "translate/PluginTranslator.h"
 #include "translate/Translator.h"
+#include "plugins/PluginCatalog.h"
 #include "update/Updater.h"
 #include "update/UsageStats.h"
 
@@ -741,9 +741,8 @@ bool CaptureController::prepareOcr(const QString &title, QString *engine, QStrin
     }
 
     *languages = AppSettings::ocrLanguages();
-    const QList<ModelFile> missing = Ocr::missingModels(*engine, *languages);
-    return ModelStore::obtain(missing, title, tr("%1 needs its recognition models first.").arg(Ocr::engineName(*engine)),
-                              nullptr);
+    return PluginCatalog::obtain(Ocr::missingPlugins(*engine, *languages), title,
+                                 tr("%1 needs its plugins first.").arg(Ocr::engineName(*engine)), nullptr);
 }
 
 void CaptureController::showOcrResult(const QImage &image)
@@ -754,14 +753,13 @@ void CaptureController::showOcrResult(const QImage &image)
         return;
     auto *dialog = new OcrResultDialog(image, engine, languages);
     connect(dialog, &OcrResultDialog::translateRequested, this, [this, dialog] {
-        if (prepareTranslation(dialog->translator(), dialog->localModel()))
+        if (prepareTranslation(dialog->translator()))
             dialog->translate();
     });
     connect(dialog, &OcrResultDialog::recognizeRequested, this, [dialog](const QString &engine) {
         const QStringList languages = AppSettings::ocrLanguages();
-        const QList<ModelFile> missing = Ocr::missingModels(engine, languages);
-        if (ModelStore::obtain(missing, tr("Recognize Text"),
-                               tr("%1 needs its recognition models first.").arg(Ocr::engineName(engine)), dialog))
+        if (PluginCatalog::obtain(Ocr::missingPlugins(engine, languages), tr("Recognize Text"),
+                                  tr("%1 needs its plugins first.").arg(Ocr::engineName(engine)), dialog))
             dialog->recognize(engine);
         else
             dialog->showOcrEngine(dialog->ocrEngine()); // back to the one in use
@@ -772,39 +770,19 @@ void CaptureController::showOcrResult(const QImage &image)
     dialog->activateWindow();
 }
 
-bool CaptureController::prepareTranslation(const QString &translator, const QString &localModel)
+bool CaptureController::prepareTranslation(const QString &translator)
 {
     const QString title = tr("Translate");
+    if (Translate::isPlugin(translator)) {
+        // An engine plugin: it must be there; the models a text needs are
+        // fetched when the text is known (see Translate::translate).
+        return PluginTranslator::unavailableReason(translator).isEmpty()
+               || PluginCatalog::obtain({translator}, title,
+                                        tr("%1 needs its engine plugin first.").arg(Translate::engineName(translator)),
+                                        nullptr);
+    }
     // Without a key every engine fails; offer the settings instead.
-    if (translator == QLatin1String("firefox")) {
-        // Language files are fetched when the text is known (see Translate::translate).
-        const QString reason = FirefoxTranslation::unavailableReason();
-        if (!reason.isEmpty()) {
-            QMessageBox::warning(nullptr, title, reason);
-            return false;
-        }
-    } else if (translator == QLatin1String("local")) {
-        // The local model: the runtime must be there, and the model downloaded or chosen.
-        const QString reason = LocalModel::unavailableReason();
-        if (!reason.isEmpty()) {
-            QMessageBox::warning(nullptr, title, reason);
-            return false;
-        }
-        if (const std::optional<LocalModel::Preset> missing = LocalModel::missingPreset(localModel)) {
-            if (!ModelStore::obtain({missing->file}, title,
-                                    tr("Local translation needs its model first: %1. It is stored on this computer "
-                                       "and used offline from then on.")
-                                        .arg(missing->name),
-                                    nullptr))
-                return false;
-        } else if (!QFileInfo::exists(LocalModel::modelPath(localModel))) {
-            const auto answer = QMessageBox::question(
-                nullptr, title, tr("The chosen GGUF model file does not exist. Open Settings > Translation to choose one?"));
-            if (answer == QMessageBox::Yes)
-                showSettings();
-            return false;
-        }
-    } else if (!Translate::isConfigured(translator)) {
+    if (!Translate::isConfigured(translator)) {
         const auto answer = QMessageBox::question(
             nullptr, title,
             translator == QLatin1String("openai")

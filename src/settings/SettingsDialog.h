@@ -70,4 +70,6 @@ private:
     QString m_translateKeyEngine;
     QHash<QString, QString> m_translatePrompts; // as edited, per engine; empty: the default
     bool m_showingPrompt = false;               // filling the prompt field, not an edit
+    QHash<QString, QString> m_translateModels;  // engine plugins' chosen models, as edited
+    bool m_showingModels = false;               // filling the model list, not a choice
 };

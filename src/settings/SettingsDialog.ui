@@ -847,7 +847,28 @@
           </widget>
          </item>
          <item row="0" column="1">
-          <widget class="QComboBox" name="ocrEngineCombo"/>
+          <layout class="QHBoxLayout" name="ocrEngineLayout">
+           <item>
+            <widget class="QComboBox" name="ocrEngineCombo">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+               <horstretch>1</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="ocrAdvancedButton">
+             <property name="text">
+              <string>&amp;Advanced...</string>
+             </property>
+             <property name="toolTip">
+              <string>The engine's own settings</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
          </item>
          <item row="1" column="1">
           <widget class="QLabel" name="ocrEngineNote">
@@ -911,7 +932,28 @@
           </widget>
          </item>
          <item row="0" column="1">
-          <widget class="QComboBox" name="translateEngineCombo"/>
+          <layout class="QHBoxLayout" name="translateEngineLayout">
+           <item>
+            <widget class="QComboBox" name="translateEngineCombo">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+               <horstretch>1</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="translateAdvancedButton">
+             <property name="text">
+              <string>&amp;Advanced...</string>
+             </property>
+             <property name="toolTip">
+              <string>The engine's own settings</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
          </item>
          <item row="1" column="0">
           <widget class="QLabel" name="translateTargetLabel">
@@ -965,30 +1007,6 @@
          </item>
          <item row="6" column="1">
           <widget class="QComboBox" name="translateModelCombo"/>
-         </item>
-         <item row="7" column="0">
-          <widget class="QLabel" name="translateModelFileLabel">
-           <property name="text">
-            <string>GGUF &amp;file:</string>
-           </property>
-           <property name="buddy">
-            <cstring>translateModelFileEdit</cstring>
-           </property>
-          </widget>
-         </item>
-         <item row="7" column="1">
-          <layout class="QHBoxLayout" name="translateModelFileLayout">
-           <item>
-            <widget class="QLineEdit" name="translateModelFileEdit"/>
-           </item>
-           <item>
-            <widget class="QPushButton" name="translateModelFileButton">
-             <property name="text">
-              <string>Browse...</string>
-             </property>
-            </widget>
-           </item>
-          </layout>
          </item>
          <item row="5" column="1">
           <widget class="QLineEdit" name="translateRegionEdit">

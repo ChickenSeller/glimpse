@@ -1,27 +1,24 @@
 #include "OcrEngine.h"
 
+#include "ModelStore.h"
+#include "PluginOcrEngine.h"
 #include "app/Language.h"
+#include "plugins/Engine.h"
+#include "plugins/PluginStore.h"
 
 #include <QCoreApplication>
 #include <QFileInfo>
 
 #include <algorithm>
 
-#ifdef GLIMPSE_HAVE_TESSERACT
-#include "TesseractEngine.h"
-#endif
 #ifdef GLIMPSE_HAVE_WINDOWS_OCR
 #include "WindowsOcrEngine.h"
-#endif
-#ifdef GLIMPSE_HAVE_PADDLE
-#include "PaddleOcrEngine.h"
 #endif
 
 namespace {
 
-const QString kTesseract = QStringLiteral("tesseract");
 const QString kWindows = QStringLiteral("windows");
-const QString kPaddle = QStringLiteral("paddle");
+const QString kPaddle = QStringLiteral("ocr-paddle");
 
 bool isCjk(QChar c)
 {
@@ -73,24 +70,31 @@ QStringList defaultLanguages()
     return {system, QStringLiteral("en")};
 }
 
+namespace {
+
+// Windows' own, after PaddleOCR (the most accurate, one model for all our
+// languages) and before any other.
+QStringList withWindows(QStringList plugins)
+{
+    plugins.insert(plugins.startsWith(kPaddle) ? 1 : 0, kWindows);
+    return plugins;
+}
+
+} // namespace
+
 QStringList engineIds()
 {
-    QStringList ids;
-#ifdef GLIMPSE_HAVE_PADDLE
-    ids << kPaddle; // most accurate, one model for all our languages
-#endif
+    // The engine plugins that recognize text, installed or Glimpse's own.
 #ifdef GLIMPSE_HAVE_WINDOWS_OCR
-    ids << kWindows;
+    return withWindows(Plugins::enginesFor(GP_OCR));
+#else
+    return Plugins::enginesFor(GP_OCR);
 #endif
-#ifdef GLIMPSE_HAVE_TESSERACT
-    ids << kTesseract;
-#endif
-    return ids;
 }
 
 QStringList allEngineIds()
 {
-    return {kPaddle, kWindows, kTesseract};
+    return withWindows(Plugins::enginesFor(GP_OCR));
 }
 
 QString engineUnavailableReason(const QString &id)
@@ -104,68 +108,95 @@ QString engineUnavailableReason(const QString &id)
 
 QString engineName(const QString &id)
 {
-    if (id == kTesseract)
-        return QStringLiteral("Tesseract");
     if (id == kWindows)
         return QCoreApplication::translate("Ocr", "Windows OCR");
-    if (id == kPaddle)
-        return QStringLiteral("PaddleOCR");
-    return id;
+    return Plugins::engineName(id);
 }
 
 QString engineDescription(const QString &id)
 {
-    if (id == kPaddle)
-        return QCoreApplication::translate(
-            "Ocr", "The most accurate engine, especially for Chinese and Japanese; one model reads all these "
-                   "languages. Downloads about 31 MB of models on first use.");
     if (id == kWindows)
         return QCoreApplication::translate(
             "Ocr", "Built into Windows, nothing to download. Reads one language at a time: the first selected "
                    "language whose Windows OCR component is installed.");
-    if (id == kTesseract)
-        return QCoreApplication::translate(
-            "Ocr", "Classic open-source engine. Downloads 2-4 MB per selected language on first use.");
-    return {};
+    return Plugins::engineDescription(id); // what its plugin says of itself, once installed
 }
 
 QString defaultEngine()
 {
     const QStringList ids = engineIds();
+    for (const QString &id : ids) {
+        if (missingPlugins(id, defaultLanguages()).isEmpty())
+            return id;
+    }
     return ids.isEmpty() ? QString() : ids.first();
+}
+
+QString enginePlugin(const QString &engine)
+{
+    // A plugin's engine goes by the plugin's id.
+    return engine.isEmpty() || engine == kWindows ? QString() : engine;
+}
+
+QString storedEngineId(const QString &id)
+{
+    // The ids of versions before the engines were plugins.
+    if (id == QLatin1String("paddle"))
+        return kPaddle;
+    if (id == QLatin1String("tesseract"))
+        return QStringLiteral("ocr-tesseract");
+    return id;
+}
+
+namespace {
+
+// The models `engine` needs for `languages`, as its plugin says; none when
+// it is not there.
+QStringList neededModels(const QString &engine, const QStringList &languages)
+{
+    const QString plugin = enginePlugin(engine);
+    if (plugin.isEmpty() || !Plugins::engineUnusableReason(plugin).isEmpty())
+        return {};
+    Plugins::Engine *e = Plugins::Engine::get(plugin, nullptr);
+    if (!e || !e->can(GP_OCR))
+        return {};
+    int code = GP_OK;
+    return e->ocrNeeds(languages, &code, nullptr);
+}
+
+} // namespace
+
+QStringList missingPlugins(const QString &engine, const QStringList &languages)
+{
+    const QString plugin = enginePlugin(engine);
+    if (plugin.isEmpty())
+        return {};
+    if (!Plugins::engineUnusableReason(plugin).isEmpty())
+        return {plugin}; // its models are known once it is there
+    QStringList ids;
+    const QStringList models = neededModels(engine, languages);
+    for (const QString &id : models) {
+        if (!Plugins::installed(id))
+            ids << id;
+    }
+    return ids;
 }
 
 QList<ModelFile> allModels()
 {
     QList<ModelFile> all;
-#ifdef GLIMPSE_HAVE_TESSERACT
-    all << TesseractEngine::requiredModels(supportedLanguages());
-#endif
-#ifdef GLIMPSE_HAVE_PADDLE
-    all << PaddleOcrEngine::requiredModels();
-#endif
+    const QStringList engines = Plugins::enginesFor(GP_OCR);
+    for (const QString &engine : engines) {
+        const QList<Plugins::ModelInfo> models = Plugins::engineModels(engine);
+        for (const Plugins::ModelInfo &m : models)
+            all << ModelStore::filesOf(m.id);
+    }
     return all;
 }
 
 QList<ModelFile> missingModels(const QString &engine, const QStringList &languages)
 {
-    QList<ModelFile> required;
-    Q_UNUSED(engine)
-    Q_UNUSED(languages)
-#ifdef GLIMPSE_HAVE_TESSERACT
-    if (engine == kTesseract)
-        required = TesseractEngine::requiredModels(languages);
-#endif
-#ifdef GLIMPSE_HAVE_PADDLE
-    if (engine == kPaddle)
-        required = PaddleOcrEngine::requiredModels(); // one model covers all languages
-#endif
-    QList<ModelFile> missing;
-    for (const ModelFile &file : std::as_const(required)) {
-        if (!QFileInfo::exists(file.path))
-            missing << file;
-    }
-    return missing;
+    return ModelStore::missingFiles(neededModels(engine, languages));
 }
 
 std::unique_ptr<OcrEngine> createEngine(const QString &engine, const QStringList &languages, QString *error)
@@ -174,15 +205,8 @@ std::unique_ptr<OcrEngine> createEngine(const QString &engine, const QStringList
     if (engine == kWindows)
         return WindowsOcrEngine::create(languages, error);
 #endif
-#ifdef GLIMPSE_HAVE_PADDLE
-    if (engine == kPaddle)
-        return PaddleOcrEngine::create(error);
-#endif
-#ifdef GLIMPSE_HAVE_TESSERACT
-    if (engine == kTesseract)
-        return TesseractEngine::create(languages, error);
-#endif
-    Q_UNUSED(languages)
+    if (const QString plugin = enginePlugin(engine); !plugin.isEmpty())
+        return PluginOcrEngine::create(plugin, languages, error);
     if (error)
         *error = QCoreApplication::translate("Ocr", "The text recognition engine \"%1\" is not available in this build.")
                      .arg(engine);

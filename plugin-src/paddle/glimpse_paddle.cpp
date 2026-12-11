@@ -1,12 +1,20 @@
-#include "PaddleOcrEngine.h"
+// glimpse-paddle: PaddleOCR (PP-OCRv6 small, official ONNX export) run
+// through ONNX Runtime, as a Glimpse engine plugin (plugin-api/glimpse_plugin.h).
+//
+// Two stages: a DB text detector finds the text's boxes, a CTC recognizer
+// reads each. The boxes come back as segments; Glimpse orders them into
+// lines. ONNX Runtime is loaded from the plugin's folder through its C API
+// (OrtGetApiBase). Uses Glimpse's Qt (images, files).
 
-#include "ModelStore.h"
+#include "glimpse_plugin.h"
+#include "glimpse_plugin_text.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QImage>
 #include <QLibrary>
 #include <QMutex>
+#include <QStringList>
 #include <QTextStream>
 #include <QThread>
 
@@ -14,12 +22,43 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
+#include <memory>
 #include <vector>
 
 namespace {
 
-const QString kModelDir = QStringLiteral("paddle");
+const char kModelId[] = "ocr-paddle-ppocrv6-small";
+const char kModelVersion[] = "1.0.0";
+
+// The plugin's own translations.
+const gp::Text kTexts[] = {
+    {"The most accurate engine, especially for Chinese and Japanese; one model reads all these languages. "
+     "Downloads about 31 MB of models on first use.",
+     "识别最准确，尤其是中文和日文；一个模型即可识别以上所有语言。首次使用时需下载约 31 MB 的模型。",
+     "最も精度の高いエンジンで、特に中国語と日本語に強く、1 つのモデルでこれらすべての言語を読み取れます。初回使用時に約 31 MB のモデルをダウンロードします。"},
+    {"PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French",
+     "PaddleOCR 模型（PP-OCRv6 small）：中文、日文、英文、法文",
+     "PaddleOCR モデル（PP-OCRv6 small）：中国語、日本語、英語、フランス語"},
+    {"ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.",
+     "无法加载 ONNX Runtime（%1），PaddleOCR 不可用。",
+     "ONNX Runtime を読み込めませんでした（%1）。PaddleOCR は使用できません。"},
+    {"The ONNX Runtime of this plugin is too old (needs API version %1).",
+     "这个插件的 ONNX Runtime 版本太旧（需要 API 版本 %1）。",
+     "このプラグインの ONNX Runtime は古すぎます（API バージョン %1 が必要です）。"},
+    {"The PaddleOCR character dictionary is missing or invalid.", "PaddleOCR 的字符字典缺失或无效。",
+     "PaddleOCR の文字辞書が見つからないか、無効です。"},
+    {"Could not load the model %1: %2", "无法加载模型 %1：%2", "モデル %1 を読み込めませんでした：%2"},
+    {"PaddleOCR failed: %1", "PaddleOCR 出错：%1", "PaddleOCR でエラーが発生しました：%1"},
+    {nullptr, nullptr, nullptr},
+};
+
+QString tr(const char *source)
+{
+    return QString::fromUtf8(gp::tr(kTexts, source));
+}
+
 const QString kDetFile = QStringLiteral("PP-OCRv6_small_det.onnx");
 const QString kRecFile = QStringLiteral("PP-OCRv6_small_rec.onnx");
 const QString kDictFile = QStringLiteral("PP-OCRv6_small_rec.yml");
@@ -31,20 +70,24 @@ constexpr float kUnclipRatio = 1.5f;
 constexpr int kMaxDetSide = 2048;
 constexpr int kRecHeight = 48;
 
-QString modelPath(const QString &file)
+void setError(char *err, int size, const QString &message)
 {
-    return QDir(ModelStore::directory(kModelDir)).filePath(file);
+    if (!err || size <= 0)
+        return;
+    const QByteArray utf8 = message.toUtf8();
+    std::strncpy(err, utf8.constData(), size_t(size) - 1);
+    err[size - 1] = '\0';
 }
 
 // --- ONNX Runtime -------------------------------------------------------------
 
-// The library, API table and environment are process-wide; sessions are cached
-// by model path because loading a model takes far longer than running it.
-// OrtSession::Run is thread-safe, so a cached session may serve any thread.
+// The library, API table and environment are process-wide; sessions are
+// cached by model path because loading a model takes far longer than running
+// it. OrtSession::Run is thread-safe, so a cached session may serve any thread.
 class OrtRuntime
 {
 public:
-    static OrtRuntime *instance(QString *error)
+    static OrtRuntime *instance(const QString &pluginDir, QString *error)
     {
         static QMutex mutex;
         static OrtRuntime *runtime = nullptr;
@@ -52,7 +95,7 @@ public:
         QMutexLocker lock(&mutex);
         if (!runtime && loadError.isEmpty()) {
             auto *candidate = new OrtRuntime;
-            if (candidate->load(&loadError))
+            if (candidate->load(pluginDir, &loadError))
                 runtime = candidate;
             else
                 delete candidate;
@@ -89,9 +132,8 @@ public:
         if (options)
             api->ReleaseSessionOptions(options);
         if (status) {
-            if (error)
-                *error = QCoreApplication::translate("Ocr", "Could not load the model %1: %2")
-                             .arg(QDir::toNativeSeparators(path), QString::fromUtf8(api->GetErrorMessage(status)));
+            *error = tr("Could not load the model %1: %2")
+                         .arg(QDir::toNativeSeparators(path), QString::fromUtf8(api->GetErrorMessage(status)));
             api->ReleaseStatus(status);
             return nullptr;
         }
@@ -100,20 +142,17 @@ public:
     }
 
 private:
-    bool load(QString *error)
+    bool load(const QString &pluginDir, QString *error)
     {
-        // Prefer the copy shipped next to Glimpse: Windows has an older
-        // onnxruntime.dll in System32 for Windows ML.
-        const QString appDir = QCoreApplication::applicationDirPath();
+        // The plugin's copy, never System32's: Windows has an older
+        // onnxruntime.dll there for Windows ML.
 #ifdef _WIN32
-        m_library.setFileName(QDir(appDir).filePath(QStringLiteral("onnxruntime.dll")));
+        m_library.setFileName(QDir(pluginDir).filePath(QStringLiteral("onnxruntime.dll")));
 #else
-        m_library.setFileName(QDir(appDir).filePath(QStringLiteral("libonnxruntime")));
-        if (!m_library.load())
-            m_library.setFileName(QStringLiteral("onnxruntime"));
+        m_library.setFileName(QDir(pluginDir).filePath(QStringLiteral("libonnxruntime.so")));
 #endif
-        if (!m_library.isLoaded() && !m_library.load()) {
-            *error = QCoreApplication::translate("Ocr", "ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.").arg(m_library.errorString());
+        if (!m_library.load()) {
+            *error = tr("ONNX Runtime could not be loaded (%1). PaddleOCR is unavailable.").arg(m_library.errorString());
             return false;
         }
         using GetApiBase = const OrtApiBase *(ORT_API_CALL *)();
@@ -121,7 +160,7 @@ private:
         const OrtApiBase *base = getApiBase ? getApiBase() : nullptr;
         api = base ? base->GetApi(ORT_API_VERSION) : nullptr;
         if (!api) {
-            *error = QCoreApplication::translate("Ocr", "The installed ONNX Runtime is too old (needs API version %1).").arg(ORT_API_VERSION);
+            *error = tr("The ONNX Runtime of this plugin is too old (needs API version %1).").arg(ORT_API_VERSION);
             return false;
         }
         if (OrtStatus *status = api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "glimpse", &m_env)) {
@@ -189,7 +228,7 @@ std::vector<float> run(OrtRuntime *ort, OrtSession *session, std::vector<float> 
     }
 
     if (status) {
-        *error = QCoreApplication::translate("Ocr", "PaddleOCR failed: %1").arg(QString::fromUtf8(api->GetErrorMessage(status)));
+        *error = tr("PaddleOCR failed: %1").arg(QString::fromUtf8(api->GetErrorMessage(status)));
         api->ReleaseStatus(status);
         output.clear();
     }
@@ -268,65 +307,24 @@ int roundTo32(double value)
     return std::max(32, int(std::lround(value / 32.0)) * 32);
 }
 
-struct DetectedBox {
-    QRect rect; // in source image pixels
-};
-
 } // namespace
 
-struct PaddleOcrEngine::Private {
+struct gp_ocr {
     OrtRuntime *ort = nullptr;
     OrtSession *det = nullptr;
     OrtSession *rec = nullptr;
     QStringList dictionary;
 
-    QList<DetectedBox> detect(const QImage &rgb, QString *error);
+    QList<QRect> detect(const QImage &rgb, double dpr, QString *error);
     QString read(const QImage &line, QString *error);
 };
 
-PaddleOcrEngine::~PaddleOcrEngine() = default;
-
-QList<ModelFile> PaddleOcrEngine::requiredModels()
-{
-    const QString base = QStringLiteral("https://huggingface.co/PaddlePaddle/%1/resolve/main/%2");
-    return {
-        {kDetFile, QUrl(base.arg(QStringLiteral("PP-OCRv6_small_det_onnx"), QStringLiteral("inference.onnx"))),
-         modelPath(kDetFile)},
-        {kRecFile, QUrl(base.arg(QStringLiteral("PP-OCRv6_small_rec_onnx"), QStringLiteral("inference.onnx"))),
-         modelPath(kRecFile)},
-        {kDictFile, QUrl(base.arg(QStringLiteral("PP-OCRv6_small_rec_onnx"), QStringLiteral("inference.yml"))),
-         modelPath(kDictFile)},
-    };
-}
-
-std::unique_ptr<OcrEngine> PaddleOcrEngine::create(QString *error)
-{
-    std::unique_ptr<PaddleOcrEngine> self(new PaddleOcrEngine);
-    self->d = std::make_unique<Private>();
-    Private &p = *self->d;
-
-    p.ort = OrtRuntime::instance(error);
-    if (!p.ort)
-        return nullptr;
-    p.det = p.ort->session(modelPath(kDetFile), error);
-    p.rec = p.det ? p.ort->session(modelPath(kRecFile), error) : nullptr;
-    if (!p.rec)
-        return nullptr;
-    p.dictionary = loadDictionary(modelPath(kDictFile));
-    if (p.dictionary.isEmpty()) {
-        if (error)
-            *error = QCoreApplication::translate("Ocr", "The PaddleOCR character dictionary is missing or invalid.");
-        return nullptr;
-    }
-    return self;
-}
-
-QList<DetectedBox> PaddleOcrEngine::Private::detect(const QImage &rgb, QString *error)
+QList<QRect> gp_ocr::detect(const QImage &rgb, double dpr, QString *error)
 {
     // Small screen text needs enlarging; huge captures are capped for speed.
     double scale = 1.0;
     const int longSide = std::max(rgb.width(), rgb.height());
-    if (longSide * 2 <= kMaxDetSide && rgb.devicePixelRatio() < 1.75)
+    if (longSide * 2 <= kMaxDetSide && dpr < 1.75)
         scale = 2.0;
     else if (longSide > kMaxDetSide)
         scale = double(kMaxDetSide) / longSide;
@@ -348,7 +346,7 @@ QList<DetectedBox> PaddleOcrEngine::Private::detect(const QImage &rgb, QString *
     // axis-aligned, so each component's bounding box is its line box.
     std::vector<int> label(size_t(mapW) * mapH, 0);
     std::vector<int> stack;
-    QList<DetectedBox> boxes;
+    QList<QRect> boxes;
     const double toSourceX = double(rgb.width()) / mapW;
     const double toSourceY = double(rgb.height()) / mapH;
     int next = 0;
@@ -393,12 +391,12 @@ QList<DetectedBox> PaddleOcrEngine::Private::detect(const QImage &rgb, QString *
                               .toAlignedRect()
                               .intersected(rgb.rect());
         if (!box.isEmpty())
-            boxes << DetectedBox{box};
+            boxes << box;
     }
     return boxes;
 }
 
-QString PaddleOcrEngine::Private::read(const QImage &line, QString *error)
+QString gp_ocr::read(const QImage &line, QString *error)
 {
     const int width = std::clamp(int(std::ceil(double(kRecHeight) * line.width() / line.height())), 16, 3200);
     const int padded = (width + 7) / 8 * 8;
@@ -432,63 +430,108 @@ QString PaddleOcrEngine::Private::read(const QImage &line, QString *error)
     return text.trimmed();
 }
 
-OcrResult PaddleOcrEngine::recognize(const QImage &image)
+// The model's files, where PaddlePaddle publishes them.
+struct ModelFile {
+    const char *path;
+    const char *url;
+};
+const ModelFile kModelFiles[] = {
+    {"PP-OCRv6_small_det.onnx", "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/resolve/main/inference.onnx"},
+    {"PP-OCRv6_small_rec.onnx", "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/main/inference.onnx"},
+    {"PP-OCRv6_small_rec.yml", "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/resolve/main/inference.yml"},
+};
+
+extern "C" {
+
+GP_EXPORT void gp_get_info(gp_info *info)
 {
-    OcrResult result;
-    if (image.isNull())
-        return result;
-    QImage rgb = image.convertToFormat(QImage::Format_RGB888);
-    rgb.setDevicePixelRatio(image.devicePixelRatio());
-
-    QList<DetectedBox> boxes = d->detect(rgb, &result.error);
-    if (!result.error.isEmpty())
-        return result;
-
-    // Reading order: group boxes into rows by vertical overlap, then left to right.
-    std::sort(boxes.begin(), boxes.end(),
-              [](const DetectedBox &a, const DetectedBox &b) { return a.rect.center().y() < b.rect.center().y(); });
-    QList<QList<DetectedBox>> rows;
-    for (const DetectedBox &box : std::as_const(boxes)) {
-        if (!rows.isEmpty()) {
-            const QRect &last = rows.last().last().rect;
-            const int overlap = std::min(last.bottom(), box.rect.bottom()) - std::max(last.top(), box.rect.top());
-            if (overlap > std::min(last.height(), box.rect.height()) / 2) {
-                rows.last() << box;
-                continue;
-            }
-        }
-        rows << QList<DetectedBox>{box};
-    }
-
-    for (QList<DetectedBox> &row : rows) {
-        std::sort(row.begin(), row.end(),
-                  [](const DetectedBox &a, const DetectedBox &b) { return a.rect.left() < b.rect.left(); });
-        // Boxes side by side make one line, but not across a wide gap: that
-        // is another column (a sidebar, a table cell, a menu next to it).
-        QStringList parts;
-        QRect lineBox;
-        const auto endLine = [&] {
-            if (!parts.isEmpty()) {
-                OcrLine line{Ocr::tidyCjkSpacing(parts.join(QLatin1Char(' '))), lineBox};
-                Ocr::dropLeadingIcon(rgb, line);
-                result.lines << line;
-            }
-            parts.clear();
-            lineBox = {};
-        };
-        for (const DetectedBox &box : std::as_const(row)) {
-            // Read with the detector's margin; placed by the ink alone.
-            const QRect ink = Ocr::inkBox(rgb, box.rect);
-            if (!lineBox.isNull() && Ocr::isColumnGap(lineBox, ink))
-                endLine();
-            const QString text = d->read(rgb.copy(box.rect), &result.error);
-            if (!result.error.isEmpty())
-                return result;
-            if (!text.isEmpty())
-                parts << text;
-            lineBox |= ink;
-        }
-        endLine();
-    }
-    return result;
+    info->api = GP_API_VERSION;
+    info->capabilities = GP_OCR;
+    info->ocr_output = GP_OCR_SEGMENTS;
+    info->name = "PaddleOCR";
+    info->description = gp::tr(kTexts, "The most accurate engine, especially for Chinese and Japanese; one model reads "
+                                        "all these languages. Downloads about 31 MB of models on first use.");
+    info->details = "PP-OCRv6 small, ONNX Runtime " GLIMPSE_ORT_VERSION;
+    info->platform = GLIMPSE_PLUGIN_PLATFORM;
+    info->qt = QT_VERSION_STR;
 }
+
+GP_EXPORT void gp_set_language(const char *language)
+{
+    gp::setLanguage(language);
+}
+
+GP_EXPORT void gp_list_models(gp_model_fn model, void *context)
+{
+    gp_model_file files[3];
+    for (int i = 0; i < 3; ++i)
+        files[i] = gp_model_file{kModelFiles[i].path, kModelFiles[i].url, "", -1};
+    const gp_model m{kModelId, kModelVersion,
+                     gp::tr(kTexts, "PaddleOCR model (PP-OCRv6 small): Chinese, Japanese, English, French"), "",
+                     GP_MODEL_DEFAULT, files, 3};
+    model(context, &m);
+}
+
+GP_EXPORT int gp_ocr_needs(const char *, gp_id_fn need, void *context, char *, int)
+{
+    need(context, kModelId); // one model reads every language
+    return GP_OK;
+}
+
+GP_EXPORT gp_ocr *gp_ocr_open(const char *plugin_dir, const char *models_dir, const char *, const char *, int *code,
+                              char *err, int err_size)
+{
+    *code = GP_ERROR;
+    const QDir models(QDir(QString::fromUtf8(models_dir)).filePath(QString::fromLatin1(kModelId)));
+    QString error;
+    auto ocr = std::make_unique<gp_ocr>();
+    ocr->ort = OrtRuntime::instance(QString::fromUtf8(plugin_dir), &error);
+    if (ocr->ort) {
+        ocr->det = ocr->ort->session(models.filePath(kDetFile), &error);
+        ocr->rec = ocr->det ? ocr->ort->session(models.filePath(kRecFile), &error) : nullptr;
+        if (!ocr->rec)
+            *code = GP_ERROR_MODEL;
+    }
+    if (ocr->rec) {
+        ocr->dictionary = loadDictionary(models.filePath(kDictFile));
+        if (ocr->dictionary.isEmpty()) {
+            *code = GP_ERROR_MODEL;
+            error = tr("The PaddleOCR character dictionary is missing or invalid.");
+        }
+    }
+    if (!error.isEmpty()) {
+        setError(err, err_size, error);
+        gp_ocr_close(ocr.release());
+        return nullptr;
+    }
+    *code = GP_OK;
+    return ocr.release();
+}
+
+GP_EXPORT int gp_ocr_recognize(gp_ocr *ocr, const gp_image *image, gp_region_fn region, void *context, char *err,
+                               int err_size)
+{
+    const QImage source(image->pixels, image->width, image->height, image->stride, QImage::Format_RGB32);
+    const QImage rgb = source.convertToFormat(QImage::Format_RGB888);
+    QString error;
+    const QList<QRect> boxes = ocr->detect(rgb, image->scale, &error);
+    for (const QRect &box : boxes) {
+        if (!error.isEmpty())
+            break;
+        const QString text = ocr->read(rgb.copy(box), &error);
+        if (error.isEmpty())
+            region(context, text.toUtf8().constData(), box.x(), box.y(), box.width(), box.height(), 0);
+    }
+    if (!error.isEmpty()) {
+        setError(err, err_size, error);
+        return GP_ERROR;
+    }
+    return GP_OK;
+}
+
+GP_EXPORT void gp_ocr_close(gp_ocr *ocr)
+{
+    delete ocr; // its sessions stay cached for the next one
+}
+
+} // extern "C"

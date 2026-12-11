@@ -15,10 +15,14 @@ find_package(Tesseract 5 CONFIG QUIET)
 if(Tesseract_FOUND AND TARGET Tesseract::libtesseract)
     message(STATUS "Glimpse: using installed Tesseract ${Tesseract_VERSION}")
     set(GLIMPSE_TESSERACT_TARGET Tesseract::libtesseract)
+    set(GLIMPSE_TESSERACT_VERSION ${Tesseract_VERSION})
     return()
 endif()
 
 message(STATUS "Glimpse: building Tesseract from source")
+set(GLIMPSE_TESSERACT_VERSION 5.5.3)
+# Linked into glimpse-tesseract, a shared library (the engine plugin).
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # --- Leptonica --------------------------------------------------------------
 foreach(codec ZLIB PNG GIF JPEG TIFF WEBP OPENJPEG)

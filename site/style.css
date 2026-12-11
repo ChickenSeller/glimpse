@@ -405,6 +405,14 @@ pre {
 .notes ul { margin: 0; padding-left: 20px; }
 .notes li { margin: 2px 0; }
 
+/* The plugin page: a card per plugin, a download per system */
+.release h3 .badge { margin-left: 10px; vertical-align: middle; }
+.plugin-downloads { gap: 8px; }
+.dl-group.plugin-downloads > .btn { border-radius: 10px; }
+.notes .plugin-files { margin-top: 8px; font-size: 14px; }
+.plugin-files code.sha { font-size: 12px; word-break: break-all; }
+.page-head .plugin-section { margin: 36px 0 8px; font-size: 20px; }
+
 /* The release page's title sits on the light page, not the dark hero */
 .page-head h1 { background: none; color: var(--fg); margin: 0 0 12px; max-width: none; font-size: clamp(30px, 4vw, 42px); }
 .page-head .wrap { text-align: left; }

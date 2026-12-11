@@ -1,6 +1,8 @@
 #include "ModelStore.h"
 
 #include "app/SettingsStore.h"
+#include "plugins/Engine.h"
+#include "plugins/PluginStore.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -307,7 +309,15 @@ bool obtain(const QList<ModelFile> &files, const QString &title, const QString &
     if (files.isEmpty())
         return true;
     ObtainDialog dialog(files, title, message, parent);
-    return dialog.exec() == QDialog::Accepted;
+    const bool done = dialog.exec() == QDialog::Accepted;
+    // The models' plugins, complete now, count as installed.
+    QStringList plugins;
+    for (const ModelFile &file : files) {
+        if (!file.plugin.isEmpty() && !plugins.contains(file.plugin))
+            plugins << file.plugin;
+    }
+    Plugins::recordModels(plugins);
+    return done;
 }
 
 QString install(const QString &source, const ModelFile &file, QWidget *parent)
@@ -341,6 +351,31 @@ QString install(const QString &source, const ModelFile &file, QWidget *parent)
         return error;
     }
     return out.commit() ? QString() : out.errorString();
+}
+
+QList<ModelFile> filesOf(const QString &id)
+{
+    QList<ModelFile> files;
+    const std::optional<Plugins::ModelInfo> model = Plugins::findModel(id);
+    if (!model)
+        return files;
+    const QDir dir(Plugins::directory(id));
+    for (const Plugins::ModelInfo::File &f : model->files)
+        files << ModelFile{QStringLiteral("%1 (%2)").arg(f.path, model->name), f.url, dir.filePath(f.path), f.sha256, id};
+    return files;
+}
+
+QList<ModelFile> missingFiles(const QStringList &ids)
+{
+    QList<ModelFile> missing;
+    for (const QString &id : ids) {
+        const QList<ModelFile> files = filesOf(id);
+        for (const ModelFile &f : files) {
+            if (!QFileInfo::exists(f.path))
+                missing << f;
+        }
+    }
+    return missing;
 }
 
 QString directory(const QString &engine)
