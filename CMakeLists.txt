@@ -82,6 +82,7 @@ set(GLIMPSE_GITHUB_URL "https://github.com/ChickenSeller/glimpse" CACHE STRING "
 set(GLIMPSE_HOMEPAGE_URL "https://pages.yanlei.org/kaguya/glimpse/" CACHE STRING "Glimpse's homepage")
 # Where Glimpse looks for updates (written with the homepage, see .gitlab-ci.yml).
 set(GLIMPSE_UPDATE_URL "${GLIMPSE_HOMEPAGE_URL}update.json" CACHE STRING "Glimpse's update information")
+set(GLIMPSE_PLUGINS_URL "${GLIMPSE_HOMEPAGE_URL}plugins.json" CACHE STRING "The latest version of each plugin")
 # Anonymous usage statistics (src/update/UsageStats.h) go to this Matomo site;
 # an empty site ID builds Glimpse without them. Not cached, so a changed value
 # reaches existing build folders too; -D on the command line still overrides.
@@ -240,6 +241,10 @@ qt_add_library(glimpse_app STATIC
     src/whiteboard/WhiteboardToolbar.h
     src/whiteboard/WhiteboardToolbar.ui
 
+    src/plugins/PluginCatalog.cpp
+    src/plugins/PluginCatalog.h
+    src/plugins/PluginsPage.cpp
+    src/plugins/PluginsPage.h
     src/update/Updater.cpp
     src/update/Updater.h
     src/update/UsageStats.cpp
@@ -306,6 +311,7 @@ target_include_directories(glimpse_app PUBLIC src)
 target_compile_definitions(glimpse_app PUBLIC GLIMPSE_VERSION="${PROJECT_VERSION}"
     GLIMPSE_GITHUB_URL="${GLIMPSE_GITHUB_URL}" GLIMPSE_HOMEPAGE_URL="${GLIMPSE_HOMEPAGE_URL}"
     GLIMPSE_UPDATE_URL="${GLIMPSE_UPDATE_URL}"
+    GLIMPSE_PLUGINS_URL="${GLIMPSE_PLUGINS_URL}"
     GLIMPSE_MATOMO_URL="${GLIMPSE_MATOMO_URL}" GLIMPSE_MATOMO_SITE_ID="${GLIMPSE_MATOMO_SITE_ID}")
 if(GLIMPSE_FORUM_BUILD)
     target_compile_definitions(glimpse_app PUBLIC GLIMPSE_FORUM_BUILD)

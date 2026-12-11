@@ -307,8 +307,6 @@ void OcrResultDialog::fillEngines()
     for (const QString &engine : engines) {
         const bool chosen = engine == defaultEngine;
         if (engine == QLatin1String("local")) {
-            if (!chosen && !LocalModel::unavailableReason().isEmpty())
-                continue;
             QStringList models;
             const QList<LocalModel::Preset> presets = LocalModel::presets();
             for (const LocalModel::Preset &preset : presets)
@@ -319,8 +317,6 @@ void OcrResultDialog::fillEngines()
                 ui->engineCombo->addItem(tr("Local: %1").arg(LocalModel::modelName(model)), QStringList{engine, model});
             continue;
         }
-        if (!chosen && engine == QLatin1String("firefox") && !FirefoxTranslation::unavailableReason().isEmpty())
-            continue;
         if (!chosen && !Translate::isConfigured(engine))
             continue;
         ui->engineCombo->addItem(Translate::engineName(engine), QStringList{engine, QString()});

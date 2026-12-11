@@ -6,6 +6,7 @@
 #include "capture/Platform.h"
 #include "app/SettingsStore.h"
 #include "ocr/OcrEngine.h"
+#include "plugins/PluginCatalog.h"
 #include "translate/FirefoxTranslation.h"
 #include "translate/LocalModel.h"
 
@@ -64,6 +65,9 @@ int main(int argc, char *argv[])
     // After the application/organization names, which name the file, and
     // before anything reads a setting.
     SettingsStore::useProgramFolder();
+    // Plugins replaced while in use, models of earlier versions: before any
+    // engine is loaded.
+    PluginCatalog::setUp();
     QApplication::setWindowIcon(appIcon());
 
     const QStringList args = QApplication::arguments();

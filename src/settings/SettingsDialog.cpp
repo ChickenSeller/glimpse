@@ -9,6 +9,7 @@
 #include "capture/Platform.h"
 #include "ocr/ModelStore.h"
 #include "ocr/OcrEngine.h"
+#include "plugins/PluginsPage.h"
 #include "record/ScreenRecorder.h"
 #include "record/SystemAudioCapture.h"
 #include "translate/FirefoxTranslation.h"
@@ -36,6 +37,8 @@ SettingsDialog::SettingsDialog(QWidget *parent)
     , ui(std::make_unique<Ui::SettingsDialog>())
 {
     ui->setupUi(this);
+    // Plugins: after the pages of the features they serve.
+    ui->tabs->insertTab(ui->tabs->indexOf(ui->translateTab) + 1, new PluginsPage(this), tr("Plugins"));
 
     // Language names are shown in their own language, so they are not translated.
     ui->languageCombo->addItem(systemDefaultLabel(), QString());
