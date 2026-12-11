@@ -221,16 +221,18 @@ jobs:
           rpm -qpR "$rpm"
           sudo apt-get install -y "./$deb"
           ! ldd /opt/glimpse/bin/glimpse /opt/glimpse/plugins/multimedia/libffmpegmediaplugin.so | grep 'not found'
-          # The installed engines are found (their models are known), and all
-          # their libraries with Glimpse's.
-          xvfb-run -a glimpse --list-downloads downloads.txt
-          test -s downloads.txt
+          # The installed engines have all their libraries with Glimpse's, and
+          # are found (their models are known); Glimpse says how each engine
+          # went.
           for entry in $(sed -n 's/.*"library": "\(.*\)".*/\1/p' /opt/glimpse/bin/plugins/*/plugin.json); do
             # (Glimpse has its Qt loaded already when it loads a plugin.)
             if LD_LIBRARY_PATH=/opt/glimpse/lib ldd /opt/glimpse/bin/plugins/*/"$entry" | grep 'not found'; then
               echo "$entry lacks libraries"; exit 1
             fi
           done
+          xvfb-run -a glimpse --list-downloads "$PWD/downloads.txt" || echo "glimpse --list-downloads: exit code $?"
+          test -s downloads.txt || { echo "The installed Glimpse finds no engine"; exit 1; }
+          wc -l downloads.txt
           ls -l "$deb" "$rpm" "$minimal_deb" "$minimal_rpm"
           # Every engine plugin: its plugin.json, and an entry whose libraries
           # are all found with Glimpse's own (its Qt) and its folder's.

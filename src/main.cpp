@@ -6,6 +6,7 @@
 #include "capture/Platform.h"
 #include "app/SettingsStore.h"
 #include "ocr/OcrEngine.h"
+#include "plugins/Engine.h"
 #include "plugins/PluginCatalog.h"
 
 #include <QApplication>
@@ -13,6 +14,7 @@
 #include <QFileInfo>
 #include <QSystemTrayIcon>
 
+#include <cstdio>
 #include <optional>
 
 #include <kdsingleapplication.h>
@@ -27,6 +29,15 @@ int listDownloads(const QString &path)
     // The models of the engines installed (or a build's): their plugins say
     // where each comes from.
     QList<ModelFile> files;
+    // Which engines were found, and why one is of no use, on the standard
+    // error (for the release checks).
+    const QStringList engines = Plugins::engineIds();
+    for (const QString &id : engines) {
+        const QString library = Plugins::engineLibrary(id);
+        const QString problem = library.isEmpty() ? QStringLiteral("not installed") : Plugins::engineUnusableReason(id);
+        std::fprintf(stderr, "%s: %s\n", qPrintable(id),
+                     qPrintable(problem.isEmpty() ? library : library + QStringLiteral(": ") + problem));
+    }
     const QList<PluginCatalog::Entry> entries = PluginCatalog::all();
     for (const PluginCatalog::Entry &entry : entries)
         files << entry.sources;
