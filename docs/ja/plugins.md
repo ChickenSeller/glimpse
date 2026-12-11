@@ -57,6 +57,8 @@ Glimpse 1.7 以前でダウンロードしたモデルは、新しいバージ�
 
 ## プラグインのインターフェース
 
+プラグインの作り方は[プラグイン開発](./plugin-dev)を参照してください。
+
 エンジンプラグインは共通の C インターフェースを実装した共有ライブラリです。定義と仕様はソースコードの [`plugin-api/glimpse_plugin.h`](https://github.com/ChickenSeller/glimpse/blob/master/plugin-api/glimpse_plugin.h) にあります。
 
 - `plugin.json` には、プラグインを読み込まなくても必要な情報だけを書きます：id、バージョン、種類、エントリーのライブラリ（エンジン）または所属するエンジン（モデル）、ファイル一覧とチェックサム。

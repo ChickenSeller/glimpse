@@ -57,6 +57,8 @@ Models downloaded by Glimpse 1.7 and earlier move into their plugins the first t
 
 ## The plugin interface
 
+For writing plugins, see [Plugin Development](./plugin-dev).
+
 An engine plugin is a shared library implementing one C interface, defined and specified in [`plugin-api/glimpse_plugin.h`](https://github.com/ChickenSeller/glimpse/blob/master/plugin-api/glimpse_plugin.h):
 
 - `plugin.json` holds only what is needed without loading the plugin: its id, version, kind, entry library (engines) or engine (models), and its files with their checksums.

@@ -57,6 +57,8 @@ Glimpse 检查自身更新时（启动时，或单击 **设置 > 常规 > 立即
 
 ## 插件接口
 
+开发插件请参见[插件开发](./plugin-dev)。
+
 引擎插件是一个实现了统一 C 接口的动态库，接口定义和规范见源代码中的 [`plugin-api/glimpse_plugin.h`](https://github.com/ChickenSeller/glimpse/blob/master/plugin-api/glimpse_plugin.h)：
 
 - `plugin.json` 只写不加载插件也需要的信息：id、版本、类型、入口库（引擎）或所属引擎（模型），以及文件清单和校验和。
