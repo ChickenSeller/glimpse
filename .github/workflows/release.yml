@@ -275,5 +275,7 @@ jobs:
           # actions/checkout leaves the tag lightweight, without its message,
           # and --notes-from-tag then takes the commit's message instead.
           git fetch --force --no-tags origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --notes-from-tag \
+          # Every file, the plugin zips too (in a folder of their own).
+          mapfile -t files < <(find dist -type f | sort)
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --notes-from-tag \
             --title "Glimpse ${GITHUB_REF_NAME#v}"
