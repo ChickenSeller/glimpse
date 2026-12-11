@@ -3446,10 +3446,6 @@ Install the package for your system from the download page.</source>
         <translation>更新を確認(&amp;U)</translation>
     </message>
     <message>
-        <source>Plugins are kept in %1.</source>
-        <translation>プラグインの保存先：%1</translation>
-    </message>
-    <message>
         <source>(check online)</source>
         <translation>（オンラインで確認）</translation>
     </message>
@@ -3542,6 +3538,10 @@ They can be downloaded or installed again later.</source>
     <message>
         <source>Uses Glimpse&apos;s Qt (built with %1)</source>
         <translation>Glimpse の Qt を使用（%1 でビルド）</translation>
+    </message>
+    <message>
+        <source>Plugin folder:</source>
+        <translation>プラグインのフォルダー：</translation>
     </message>
 </context>
 <context>

@@ -9,6 +9,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
@@ -48,7 +49,7 @@ QString stateText(PluginCatalog::State state, const QString &installed, const QS
 PluginsPage::PluginsPage(QWidget *parent)
     : QWidget(parent)
     , m_tree(new QTreeWidget(this))
-    , m_note(new QLabel(this))
+    , m_folder(new QLineEdit(this))
     , m_download(new QPushButton(tr("&Download"), this))
     , m_remove(new QPushButton(tr("&Remove"), this))
     , m_export(new QPushButton(tr("E&xport..."), this))
@@ -89,15 +90,18 @@ PluginsPage::PluginsPage(QWidget *parent)
     buttons->addWidget(m_remove);
     buttons->addWidget(m_export);
 
-    m_note->setWordWrap(true);
-    m_note->setText(tr("Plugins are kept in %1.").arg(QDir::toNativeSeparators(Plugins::folder())));
-    m_note->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    // Where they are: a field to select and copy the path from.
+    auto *folderLabel = new QLabel(tr("Plugin folder:"), this);
+    m_folder->setReadOnly(true);
+    m_folder->setText(QDir::toNativeSeparators(Plugins::folder()));
+    folderLabel->setBuddy(m_folder);
 
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(intro);
     layout->addWidget(m_tree, 1);
     layout->addLayout(buttons);
-    layout->addWidget(m_note);
+    layout->addWidget(folderLabel);
+    layout->addWidget(m_folder);
 
     refresh();
 }

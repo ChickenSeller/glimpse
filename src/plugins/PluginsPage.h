@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class QLabel;
+class QLineEdit;
 class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -34,7 +35,7 @@ private:
     bool ensureIndex(bool needed);
 
     QTreeWidget *m_tree;
-    QLabel *m_note;
+    QLineEdit *m_folder; // the plugins' folder, to copy
     QPushButton *m_download;
     QPushButton *m_remove;
     QPushButton *m_export;

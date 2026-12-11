@@ -3446,10 +3446,6 @@ Install the package for your system from the download page.</source>
         <translation>检查更新(&amp;U)</translation>
     </message>
     <message>
-        <source>Plugins are kept in %1.</source>
-        <translation>插件保存在 %1。</translation>
-    </message>
-    <message>
         <source>(check online)</source>
         <translation>（需在线检查）</translation>
     </message>
@@ -3542,6 +3538,10 @@ They can be downloaded or installed again later.</source>
     <message>
         <source>Uses Glimpse&apos;s Qt (built with %1)</source>
         <translation>使用 Glimpse 自带的 Qt（构建时为 %1）</translation>
+    </message>
+    <message>
+        <source>Plugin folder:</source>
+        <translation>插件目录：</translation>
     </message>
 </context>
 <context>
