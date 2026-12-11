@@ -63,7 +63,7 @@ Windows 版在启动时检查新版本。检查方式在 **设置 > 常规 > 更
 
 `config.ini` 随程序文件夹一起移动，复制整个文件夹即可把设置（包括编辑器的工具颜色、线宽和字体）带到另一台电脑。
 
-识别和翻译模型与 `config.ini` 放在一起：程序文件夹可写入时，保存在程序文件夹的 `models` 和 `ocr` 子文件夹中，随文件夹一起移动，自动更新不会删除它们，删除程序文件夹时也一并删除；不可写入时保存在 `~/.local/share/Glimpse/Glimpse`（Windows 为 `%LOCALAPPDATA%\Glimpse\Glimpse`）。1.7.0 及更早版本把模型保存在 `%LOCALAPPDATA%\Glimpse\Glimpse`，新版本首次启动时会把它们移到程序文件夹；如果两者不在同一个磁盘上，则继续使用原位置，不会重新下载。
+识别和翻译的[插件](./plugins)（引擎和模型）与 `config.ini` 放在一起：程序文件夹可写入时，保存在程序文件夹的 `plugins` 子文件夹中，随文件夹一起移动，自动更新不会删除它们，删除程序文件夹时也一并删除；不可写入时保存在 `~/.local/share/Glimpse/Glimpse/plugins`（Windows 为 `%LOCALAPPDATA%\Glimpse\Glimpse\plugins`）。1.7 及更早版本下载的模型，新版本首次启动时会移入对应的插件；如果它们和程序文件夹不在同一个磁盘上，则继续使用原位置，不会重新下载。
 
 ## 卸载
 

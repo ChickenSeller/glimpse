@@ -63,7 +63,7 @@ On Windows, Glimpse checks for a new version at start. **Settings > General > Up
 
 `config.ini` moves with the program folder: copy the whole folder to take the settings, the editor's tool colors, widths and fonts included, to another computer.
 
-Recognition and translation models are kept with `config.ini`: where the program folder can be written to, in its `models` and `ocr` subfolders, so they move with the folder, stay through automatic updates and go when the folder is deleted; where it cannot, in `~/.local/share/Glimpse/Glimpse` (`%LOCALAPPDATA%\Glimpse\Glimpse` on Windows). Glimpse 1.7.0 and earlier kept them in `%LOCALAPPDATA%\Glimpse\Glimpse`; a newer version moves them to the program folder the first time it starts, or, when the two are on different drives, keeps using them where they are rather than download them again.
+The recognition and translation [plugins](./plugins) (engines and models) are kept with `config.ini`: where the program folder can be written to, in its `plugins` subfolder, so they move with the folder, stay through automatic updates and go when the folder is deleted; where it cannot, in `~/.local/share/Glimpse/Glimpse/plugins` (`%LOCALAPPDATA%\Glimpse\Glimpse\plugins` on Windows). Models downloaded by Glimpse 1.7 and earlier move into their plugins the first time a newer version starts, or, when they are on another drive than the program folder, stay where they are rather than be downloaded again.
 
 ## Removing Glimpse
 
