@@ -5,10 +5,11 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QLibrary>
+#include <QMutex>
 #include <QPainter>
 
-#include <tesseract/baseapi.h>
-#include <tesseract/resultiterator.h>
+#include "glimpse_tesseract.h"
 
 namespace {
 
@@ -78,15 +79,74 @@ QImage prepare(const QImage &source, int scale)
 
 } // namespace
 
-TesseractEngine::TesseractEngine()
-    : m_api(std::make_unique<tesseract::TessBaseAPI>())
-{
-}
+// glimpse-tesseract's C interface, resolved from the engine plugin.
+struct TesseractEngine::Api {
+    QLibrary library;
+    decltype(&gt_api_version) apiVersion = nullptr;
+    decltype(&gt_create) create = nullptr;
+    decltype(&gt_free) free = nullptr;
+    decltype(&gt_recognize) recognize = nullptr;
+
+    static Api *instance(QString *error)
+    {
+        static QMutex mutex;
+        static Api api;
+        static QString loadError;
+        QMutexLocker lock(&mutex);
+        if (!api.create && loadError.isEmpty())
+            api.load(&loadError);
+        if (!api.create && error)
+            *error = loadError.isEmpty() ? TesseractEngine::unavailableReason() : loadError;
+        return api.create ? &api : nullptr;
+    }
+
+private:
+    void load(QString *error)
+    {
+        const QString path = TesseractEngine::libraryPath();
+        if (path.isEmpty())
+            return; // the plugin is missing: said by unavailableReason()
+        library.setFileName(path);
+        if (!library.load()) {
+            *error = QCoreApplication::translate("Ocr", "The Tesseract engine could not be loaded: %1").arg(library.errorString());
+            return;
+        }
+        apiVersion = reinterpret_cast<decltype(apiVersion)>(library.resolve("gt_api_version"));
+        create = reinterpret_cast<decltype(create)>(library.resolve("gt_create"));
+        free = reinterpret_cast<decltype(free)>(library.resolve("gt_free"));
+        recognize = reinterpret_cast<decltype(recognize)>(library.resolve("gt_recognize"));
+        if (!apiVersion || !create || !free || !recognize || apiVersion() != GT_API_VERSION) {
+            create = nullptr;
+            *error = QCoreApplication::translate("Ocr", "This Tesseract engine plugin does not fit this Glimpse.");
+        }
+    }
+};
+
+TesseractEngine::TesseractEngine() = default;
 
 TesseractEngine::~TesseractEngine()
 {
-    if (m_api)
-        m_api->End();
+    if (m_engine)
+        m_api->free(m_engine);
+}
+
+QString TesseractEngine::engineId()
+{
+    return kEnginePlugin;
+}
+
+QString TesseractEngine::libraryPath()
+{
+#ifdef Q_OS_WIN
+    return Plugins::enginePath(kEnginePlugin, QStringLiteral("glimpse-tesseract.dll"));
+#else
+    return Plugins::enginePath(kEnginePlugin, QStringLiteral("libglimpse-tesseract.so"));
+#endif
+}
+
+QString TesseractEngine::unavailableReason()
+{
+    return libraryPath().isEmpty() ? QCoreApplication::translate("Ocr", "Needs the Tesseract engine plugin.") : QString();
 }
 
 QList<ModelFile> TesseractEngine::requiredModels(const QStringList &languages)
@@ -130,16 +190,20 @@ std::unique_ptr<OcrEngine> TesseractEngine::create(const QStringList &languages,
     if (models.isEmpty())
         models << languagePath(QStringLiteral("eng"));
 
+    Api *api = Api::instance(error);
+    if (!api)
+        return nullptr;
     std::unique_ptr<TesseractEngine> engine(new TesseractEngine);
-    const QByteArray path = QDir::toNativeSeparators(dataDir()).toLocal8Bit();
+    engine->m_api = api;
+    const QByteArray path = QDir::toNativeSeparators(dataDir() + QLatin1Char('/')).toLocal8Bit();
     const QByteArray language = models.join(QLatin1Char('+')).toLatin1();
-    if (engine->m_api->Init(path.constData(), language.constData(), tesseract::OEM_LSTM_ONLY) != 0) {
+    char message[512] = {};
+    engine->m_engine = api->create(path.constData(), language.constData(), message, int(sizeof message));
+    if (!engine->m_engine) {
         if (error)
-            *error = QCoreApplication::translate("Ocr", "Tesseract could not load its language data (%1).")
-                         .arg(QString::fromLatin1(language));
+            *error = QString::fromUtf8(message);
         return nullptr;
     }
-    engine->m_api->SetPageSegMode(tesseract::PSM_AUTO);
     return engine;
 }
 
@@ -153,35 +217,27 @@ OcrResult TesseractEngine::recognize(const QImage &image)
     const int scale = image.devicePixelRatio() >= 1.75 ? 1 : 2;
     const QImage input = prepare(image, scale);
 
-    m_api->SetImage(input.constBits(), input.width(), input.height(), 1, int(input.bytesPerLine()));
-    m_api->SetSourceResolution(int(96 * image.devicePixelRatio() * scale));
-    if (m_api->Recognize(nullptr) != 0) {
-        result.error = QCoreApplication::translate("Ocr", "Tesseract failed to recognize the image.");
-        return result;
-    }
-
-    std::unique_ptr<tesseract::ResultIterator> it(m_api->GetIterator());
-    if (!it)
-        return result;
-    const auto level = tesseract::RIL_TEXTLINE;
-    bool first = true;
-    do {
-        const std::unique_ptr<char[]> utf8(it->GetUTF8Text(level));
-        if (!utf8)
-            continue;
-        const QString text = Ocr::tidyCjkSpacing(QString::fromUtf8(utf8.get()).trimmed());
+    struct Lines {
+        OcrResult *result;
+        int scale;
+        bool first = true;
+    } lines{&result, scale};
+    const auto line = [](void *context, const char *utf8, int left, int top, int right, int bottom, int blockStart) {
+        auto *l = static_cast<Lines *>(context);
+        const QString text = Ocr::tidyCjkSpacing(QString::fromUtf8(utf8).trimmed());
         if (text.isEmpty())
-            continue;
+            return;
         // A blank line between blocks keeps paragraphs apart in the copied text.
-        if (!first && it->IsAtBeginningOf(tesseract::RIL_BLOCK))
-            result.lines << OcrLine{};
-        first = false;
-
-        int left = 0, top = 0, right = 0, bottom = 0;
-        it->BoundingBox(level, &left, &top, &right, &bottom);
-        const QRect box(QPoint((left - kBorder) / scale, (top - kBorder) / scale),
-                        QPoint((right - kBorder) / scale, (bottom - kBorder) / scale));
-        result.lines << OcrLine{text, box};
-    } while (it->Next(level));
+        if (!l->first && blockStart)
+            l->result->lines << OcrLine{};
+        l->first = false;
+        const QRect box(QPoint((left - kBorder) / l->scale, (top - kBorder) / l->scale),
+                        QPoint((right - kBorder) / l->scale, (bottom - kBorder) / l->scale));
+        l->result->lines << OcrLine{text, box};
+    };
+    if (m_api->recognize(m_engine, input.constBits(), input.width(), input.height(), int(input.bytesPerLine()),
+                         int(96 * image.devicePixelRatio() * scale), line, &lines)
+        != 0)
+        result.error = QCoreApplication::translate("Ocr", "Tesseract failed to recognize the image.");
     return result;
 }

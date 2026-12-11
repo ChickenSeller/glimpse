@@ -104,6 +104,9 @@ if(GLIMPSE_FORUM_BUILD)
     set(GLIMPSE_MATOMO_SITE_ID "")
 endif()
 
+# Engine plugins: versions, and how they are laid out and packed.
+include(cmake/Plugins.cmake)
+
 # Text recognition engines (Windows OCR needs nothing extra).
 option(GLIMPSE_WITH_TESSERACT "Build the Tesseract OCR engine" ON)
 option(GLIMPSE_WITH_PADDLEOCR "Build the PaddleOCR engine (ONNX Runtime)" ON)
@@ -172,10 +175,24 @@ if(WIN32)
     target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_WINDOWS_OCR)
 endif()
 
+# Tesseract is in a library of its own (the engine plugin), loaded at run
+# time through its C interface: tesseract/glimpse_tesseract.h.
 if(GLIMPSE_TESSERACT_TARGET)
     target_sources(glimpse_ocr PRIVATE src/ocr/TesseractEngine.cpp src/ocr/TesseractEngine.h)
-    target_link_libraries(glimpse_ocr PRIVATE ${GLIMPSE_TESSERACT_TARGET})
+    target_include_directories(glimpse_ocr PRIVATE tesseract)
     target_compile_definitions(glimpse_ocr PRIVATE GLIMPSE_HAVE_TESSERACT)
+
+    add_library(glimpse-tesseract SHARED tesseract/glimpse_tesseract.cpp tesseract/glimpse_tesseract.h)
+    target_link_libraries(glimpse-tesseract PRIVATE ${GLIMPSE_TESSERACT_TARGET})
+    target_compile_definitions(glimpse-tesseract PRIVATE GLIMPSE_TESSERACT_BUILD)
+    set_target_properties(glimpse-tesseract PROPERTIES CXX_VISIBILITY_PRESET hidden)
+    if(WIN32)
+        set_target_properties(glimpse-tesseract PROPERTIES PREFIX "")
+    else()
+        # libglimpse-tesseract.so beside the executable, finding its
+        # Tesseract the system's way.
+        set_target_properties(glimpse-tesseract PROPERTIES PREFIX "lib" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    endif()
 endif()
 
 if(GLIMPSE_ORT_INCLUDE_DIR)
@@ -426,9 +443,22 @@ set_target_properties(glimpse PROPERTIES
 target_include_directories(glimpse_app PUBLIC bergamot)
 if(GLIMPSE_BERGAMOT_LIBRARY)
     add_dependencies(glimpse glimpse_bergamot)
-    add_custom_command(TARGET glimpse POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GLIMPSE_BERGAMOT_LIBRARY}" "$<TARGET_FILE_DIR:glimpse>"
-        VERBATIM)
+    if(WIN32)
+        glimpse_engine_plugin(translate-firefox NAME "Firefox translation engine (Bergamot)"
+                              FILES "${GLIMPSE_BERGAMOT_LIBRARY}" DEPENDS glimpse_bergamot)
+    else()
+        add_custom_command(TARGET glimpse POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${GLIMPSE_BERGAMOT_LIBRARY}" "$<TARGET_FILE_DIR:glimpse>"
+            VERBATIM)
+    endif()
+endif()
+
+if(TARGET glimpse-tesseract)
+    add_dependencies(glimpse glimpse-tesseract)
+    if(WIN32)
+        glimpse_engine_plugin(ocr-tesseract NAME "Tesseract engine"
+                              FILES "$<TARGET_FILE:glimpse-tesseract>" DEPENDS glimpse-tesseract)
+    endif()
 endif()
 
 # llama.cpp is loaded at run time from next to the executable; the build only
@@ -437,19 +467,24 @@ if(GLIMPSE_LLAMA_INCLUDE_DIRS)
     target_include_directories(glimpse_app PUBLIC ${GLIMPSE_LLAMA_INCLUDE_DIRS})
     target_compile_definitions(glimpse_app PUBLIC GLIMPSE_HAVE_LLAMA)
 endif()
-foreach(_lib IN LISTS GLIMPSE_LLAMA_RUNTIME_FILES)
-    add_custom_command(TARGET glimpse POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_lib}" "$<TARGET_FILE_DIR:glimpse>"
-        VERBATIM)
-endforeach()
-
-# The downloaded ONNX Runtime library lives next to the executable, where
-# PaddleOcrEngine looks for it first.
-foreach(_lib IN LISTS GLIMPSE_ORT_RUNTIME_FILES)
-    add_custom_command(TARGET glimpse POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_lib}" "$<TARGET_FILE_DIR:glimpse>"
-        VERBATIM)
-endforeach()
+# On Windows the engines' libraries are plugins; elsewhere they live next to
+# the executable, where Glimpse looks for them when no plugin is installed.
+if(WIN32)
+    if(GLIMPSE_LLAMA_RUNTIME_FILES)
+        glimpse_engine_plugin(translate-llama NAME "Local translation engine (llama.cpp)"
+                              FILES ${GLIMPSE_LLAMA_RUNTIME_FILES})
+    endif()
+    if(GLIMPSE_ORT_RUNTIME_FILES)
+        glimpse_engine_plugin(ocr-paddle NAME "PaddleOCR engine (ONNX Runtime)" FILES ${GLIMPSE_ORT_RUNTIME_FILES})
+    endif()
+    glimpse_plugin_zips()
+else()
+    foreach(_lib IN LISTS GLIMPSE_LLAMA_RUNTIME_FILES GLIMPSE_ORT_RUNTIME_FILES)
+        add_custom_command(TARGET glimpse POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_lib}" "$<TARGET_FILE_DIR:glimpse>"
+            VERBATIM)
+    endforeach()
+endif()
 
 # The in-tree kImageAnnotator/kColorPicker DLLs and the editor's translations
 # (loaded from translations/ next to the executable by Language::apply).
@@ -558,12 +593,20 @@ install(TARGETS glimpse
     BUNDLE DESTINATION . COMPONENT glimpse
     RUNTIME DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse
 )
-install(FILES ${GLIMPSE_ORT_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
-install(FILES ${GLIMPSE_LLAMA_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
+# The engines: plugins on Windows (the target plugin-zips), shipped along
+# elsewhere.
+if(NOT WIN32)
+    install(FILES ${GLIMPSE_ORT_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
+    install(FILES ${GLIMPSE_LLAMA_RUNTIME_FILES} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
+    if(TARGET glimpse-tesseract)
+        set_target_properties(glimpse-tesseract PROPERTIES INSTALL_RPATH "$ORIGIN")
+        install(TARGETS glimpse-tesseract LIBRARY DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
+    endif()
+endif()
 # Glimpse's license and those of everything it ships (see THIRD_PARTY_NOTICES.md).
 install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
 install(DIRECTORY licenses/ DESTINATION ${GLIMPSE_INSTALL_BINDIR}/licenses COMPONENT glimpse)
-if(GLIMPSE_BERGAMOT_LIBRARY)
+if(GLIMPSE_BERGAMOT_LIBRARY AND NOT WIN32)
     install(FILES ${GLIMPSE_BERGAMOT_LIBRARY} DESTINATION ${GLIMPSE_INSTALL_BINDIR} COMPONENT glimpse)
 endif()
 set(_glimpse_extra_libs "")

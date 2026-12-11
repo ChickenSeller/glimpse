@@ -146,6 +146,10 @@ QString enginePlugin(const QString &engine)
     if (engine == kPaddle)
         return PaddleOcrEngine::engineId();
 #endif
+#ifdef GLIMPSE_HAVE_TESSERACT
+    if (engine == kTesseract)
+        return TesseractEngine::engineId();
+#endif
     Q_UNUSED(engine)
     return {};
 }
@@ -156,6 +160,10 @@ QStringList missingPlugins(const QString &engine, const QStringList &languages)
 #ifdef GLIMPSE_HAVE_PADDLE
     if (engine == kPaddle && !PaddleOcrEngine::unavailableReason().isEmpty())
         ids << PaddleOcrEngine::engineId();
+#endif
+#ifdef GLIMPSE_HAVE_TESSERACT
+    if (engine == kTesseract && !TesseractEngine::unavailableReason().isEmpty())
+        ids << TesseractEngine::engineId();
 #endif
     const QList<ModelFile> models = missingModels(engine, languages);
     for (const ModelFile &file : models) {

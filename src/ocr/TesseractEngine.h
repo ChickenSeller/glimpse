@@ -5,17 +5,19 @@
 
 #include <memory>
 
-namespace tesseract {
-class TessBaseAPI;
-}
+struct gt_engine; // glimpse_tesseract.h
 
-// Tesseract 5 (LSTM) with the "fast" trained models from tessdata_fast,
-// downloaded into the user's data directory.
+// Tesseract 5 (LSTM) with the "fast" trained models from tessdata_fast, a
+// plugin per language. Tesseract itself is in glimpse-tesseract (its own
+// library, the ocr-tesseract plugin), loaded at run time.
 class TesseractEngine : public OcrEngine
 {
 public:
     ~TesseractEngine() override;
 
+    static QString engineId();
+    static QString libraryPath(); // empty when the plugin is missing
+    static QString unavailableReason();
     static QList<ModelFile> requiredModels(const QStringList &languages);
     // A plugin per language.
     static QList<Plugins::Manifest> modelPlugins();
@@ -26,5 +28,7 @@ public:
 private:
     TesseractEngine();
 
-    std::unique_ptr<tesseract::TessBaseAPI> m_api;
+    struct Api;
+    Api *m_api = nullptr;
+    gt_engine *m_engine = nullptr;
 };

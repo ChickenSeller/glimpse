@@ -218,11 +218,13 @@ struct Api {
             *error = unavailableReason();
             return false;
         }
-        // ggml-base and ggml first: llama needs them, and Windows looks for
+        // Their own libraries first: llama needs them, and Windows looks for
         // a library's own libraries next to the executable, not next to it;
         // loaded already, they are taken from memory.
-        QLibrary base(QDir(dir).filePath(QStringLiteral("ggml-base")));
-        base.load();
+        for (const char *name : {"libomp", "ggml-base"}) {
+            QLibrary dependency(QDir(dir).filePath(QString::fromLatin1(name)));
+            dependency.load(); // missing: llama.dll's own loading says what is wrong
+        }
         ggml.setFileName(QDir(dir).filePath(QStringLiteral("ggml")));
         llama.setFileName(QDir(dir).filePath(QStringLiteral("llama")));
         if (!ggml.load() || !llama.load()) {

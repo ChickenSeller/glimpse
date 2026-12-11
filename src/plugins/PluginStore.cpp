@@ -423,8 +423,14 @@ QString enginePath(const QString &engine, const QString &file)
         if (QFileInfo::exists(path))
             return path;
     }
-    const QString bundled = QDir(QCoreApplication::applicationDirPath()).filePath(file);
-    return QFileInfo::exists(bundled) ? bundled : QString();
+    const QDir app(QCoreApplication::applicationDirPath());
+    // A build's plugins (also for its tools, which keep no config.ini), then
+    // libraries a package brings along.
+    for (const QString &path : {app.filePath(QStringLiteral("plugins/%1/%2").arg(engine, file)), app.filePath(file)}) {
+        if (QFileInfo::exists(path))
+            return path;
+    }
+    return {};
 }
 
 void applyPending()
