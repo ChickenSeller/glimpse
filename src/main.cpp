@@ -32,7 +32,7 @@ int listDownloads(const QString &path)
     QList<ModelFile> files;
     // Which engines were found, and why one is of no use, on the standard
     // error (for the release checks).
-    std::fprintf(stderr, "Glimpse in %s\n", qPrintable(QCoreApplication::applicationDirPath()));
+    std::fprintf(stderr, "Glimpse in %s\n", qPrintable(SettingsStore::programFolder()));
     const QStringList engines = Plugins::engineIds();
     for (const QString &id : engines) {
         const QString library = Plugins::engineLibrary(id);
@@ -40,7 +40,7 @@ int listDownloads(const QString &path)
         if (library.isEmpty()) {
             // Why the one beside the executable is not taken, if there is one.
             problem = QStringLiteral("not installed");
-            QFile manifest(QCoreApplication::applicationDirPath() + QStringLiteral("/plugins/") + id
+            QFile manifest(SettingsStore::programFolder() + QStringLiteral("/plugins/") + id
                            + QStringLiteral("/plugin.json"));
             if (manifest.open(QIODevice::ReadOnly)) {
                 QString error;

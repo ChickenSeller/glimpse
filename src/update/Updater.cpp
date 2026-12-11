@@ -38,7 +38,7 @@ QString updateDirectory()
 // Whether the folder of glimpse.exe can be written to (not e.g. Program Files).
 bool appFolderWritable()
 {
-    QTemporaryFile probe(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("update-check-XXXXXX")));
+    QTemporaryFile probe(QDir(SettingsStore::programFolder()).filePath(QStringLiteral("update-check-XXXXXX")));
     return probe.open();
 }
 
@@ -399,7 +399,7 @@ bool Updater::install(const QString &zipPath, QString *error)
         QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
         QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"), QStringLiteral("-File"), QDir::toNativeSeparators(script),
         QStringLiteral("-Zip"), QDir::toNativeSeparators(zipPath),
-        QStringLiteral("-Target"), QDir::toNativeSeparators(QCoreApplication::applicationDirPath()),
+        QStringLiteral("-Target"), QDir::toNativeSeparators(SettingsStore::programFolder()),
         QStringLiteral("-ProcessId"), QString::number(QCoreApplication::applicationPid()),
         QStringLiteral("-Exe"), QDir::toNativeSeparators(QCoreApplication::applicationFilePath()),
     };

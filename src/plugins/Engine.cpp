@@ -1,6 +1,7 @@
 #include "Engine.h"
 
 #include "PluginStore.h"
+#include "app/SettingsStore.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -167,7 +168,7 @@ QStringList engineIds()
     for (const Known &known : kKnown)
         ids << QString::fromLatin1(known.id);
     QStringList others = enginesIn(folder());
-    others << enginesIn(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins")));
+    others << enginesIn(QDir(SettingsStore::programFolder()).filePath(QStringLiteral("plugins")));
     others.sort();
     for (const QString &id : std::as_const(others)) {
         if (!ids.contains(id))
@@ -255,7 +256,7 @@ QString engineLibrary(const QString &id)
     const QString installed = entry(directory(id));
     if (!installed.isEmpty())
         return installed;
-    return entry(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins/") + id));
+    return entry(QDir(SettingsStore::programFolder()).filePath(QStringLiteral("plugins/") + id));
 }
 
 std::optional<EngineInfo> probeEngine(const QString &id, QString *error)

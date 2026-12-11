@@ -306,7 +306,7 @@ std::optional<Manifest> manifestIn(const QString &dir, const QString &id)
 
 QString bundledFolder()
 {
-    return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins"));
+    return QDir(SettingsStore::programFolder()).filePath(QStringLiteral("plugins"));
 }
 
 bool isBundled(const QString &id)

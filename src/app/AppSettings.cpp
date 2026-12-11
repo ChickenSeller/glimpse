@@ -393,7 +393,7 @@ void setRecordSystemAudio(bool on)
 
 QString defaultSaveFolder()
 {
-    return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("output"));
+    return QDir(SettingsStore::programFolder()).filePath(QStringLiteral("output"));
 }
 
 QString saveFolder()

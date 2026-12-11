@@ -74,9 +74,19 @@ bool takeData(const QString &programFolder)
 
 namespace SettingsStore {
 
+QString programFolder()
+{
+    static const QString folder = [] {
+        const QFileInfo exe(QCoreApplication::applicationFilePath());
+        const QString real = exe.canonicalFilePath();
+        return real.isEmpty() ? exe.absolutePath() : QFileInfo(real).absolutePath();
+    }();
+    return folder;
+}
+
 void useProgramFolder()
 {
-    const QDir dir(QCoreApplication::applicationDirPath());
+    const QDir dir(programFolder());
     const QString file = dir.filePath(QStringLiteral("config.ini"));
 
     // Glimpse 0.7.1 and 0.7.2 kept it in Glimpse/Glimpse.ini, QSettings' own
