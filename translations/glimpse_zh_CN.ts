@@ -3103,6 +3103,10 @@ Install the package for your system from the download page.</source>
         <source>Comes as a plugin, installed when first used.</source>
         <translation>以插件形式提供，首次使用时安装。</translation>
     </message>
+    <message>
+        <source>%1 comes with Glimpse: it goes when Glimpse is uninstalled.</source>
+        <translation>%1 随 Glimpse 一起安装，卸载 Glimpse 时才会删除。</translation>
+    </message>
 </context>
 <context>
     <name>PluginsPage</name>

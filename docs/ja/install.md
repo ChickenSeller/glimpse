@@ -11,11 +11,21 @@ description: Glimpse のダウンロード、インストール、更新、削�
 - このサイトの[リリースページ](https://pages.yanlei.org/kaguya/glimpse/releases.html)
 - [GitHub](https://github.com/ChickenSeller/glimpse/releases)
 
+システムごとに 2 種類のパッケージがあります。
+
+- **フル版**：すべてのエンジン プラグイン（PaddleOCR、Tesseract、Firefox 翻訳、ローカル モデル）が入っており、以前のバージョンと同じくすぐに使えます。
+- **最小版**：Glimpse 本体だけで、サイズがずっと小さくなります。エンジンを初めて使うときに、そのプラグインのダウンロードを提案します。
+
 | ファイル | 対象 |
 | --- | --- |
-| `Glimpse-<バージョン>-windows-x64.zip` | Windows 10、11（x64） |
-| `glimpse_<バージョン>_amd64.deb` | Debian、Ubuntu など |
-| `glimpse-<バージョン>-1.x86_64.rpm` | Fedora、RHEL など |
+| `Glimpse-<バージョン>-windows-x64.zip` | Windows 10、11（x64）、フル版 |
+| `Glimpse-<バージョン>-windows-x64-minimal.zip` | Windows 10、11（x64）、最小版 |
+| `glimpse_<バージョン>_amd64.deb` | Debian、Ubuntu など、フル版 |
+| `glimpse-minimal_<バージョン>_amd64.deb` | Debian、Ubuntu など、最小版 |
+| `glimpse-<バージョン>-1.x86_64.rpm` | Fedora、RHEL など、フル版 |
+| `glimpse-minimal-<バージョン>-1.x86_64.rpm` | Fedora、RHEL など、最小版 |
+
+どちらに入れ替えることもできます。エンジンのモデル（認識する言語、翻訳モデルなど）はどちらにも含まれず、初めて使うときにダウンロードされます。インターネットにつながらないコンピューターでは、このサイトの[プラグイン ページ](https://pages.yanlei.org/kaguya/glimpse/plugins.html)からプラグインを手動でダウンロードし、[プラグイン](./plugins)の説明に従ってインストールしてください。
 
 ## Windows
 
@@ -53,6 +63,8 @@ Windows 版は起動時に新しいバージョンを確認します。動作は
 | 更新しない | 起動時に確認しません |
 
 **今すぐ確認して更新** でいつでも確認できます。Linux 版は新しいバージョンを通知するので、リリースページから新しいパッケージをダウンロードしてください。
+
+自動更新では最小版だけをダウンロードしてプログラムのファイルを置き換え、既存のプラグインとモデルはそのまま残ります。プラグインの新しいバージョンも更新時にあわせて提案されます。
 
 ## 設定ファイル
 

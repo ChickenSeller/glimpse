@@ -655,7 +655,17 @@ set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Screenshots, screen recording, text recognition and translation")
 set(CPACK_PACKAGE_HOMEPAGE_URL "${GLIMPSE_HOMEPAGE_URL}")
 set(CPACK_GENERATOR ZIP)
-set(CPACK_COMPONENTS_ALL glimpse)
+# Two packages of each kind: the full one (the target package) with the
+# engine plugins of this build in plugins/<id>/, as Glimpse came before its
+# engines were plugins, and the minimal one (the target package-minimal)
+# with Glimpse alone, which downloads an engine when it is first used.
+get_property(GLIMPSE_PACKAGED_ENGINES GLOBAL PROPERTY GLIMPSE_ENGINE_PLUGINS)
+if(GLIMPSE_PACKAGED_ENGINES)
+    set(CPACK_COMPONENTS_ALL glimpse engines)
+else()
+    set(CPACK_COMPONENTS_ALL glimpse)
+endif()
+set(GLIMPSE_MINIMAL_PACKAGE_ARGS -D CPACK_COMPONENTS_ALL=glimpse)
 set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
 set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
 # Unzips into one folder named after the package, not loose files.
@@ -664,6 +674,7 @@ if(WIN32 AND GLIMPSE_FORUM_BUILD)
     set(CPACK_PACKAGE_FILE_NAME "Glimpse-${PROJECT_VERSION}-windows-x64-52pojie")
 elseif(WIN32)
     set(CPACK_PACKAGE_FILE_NAME "Glimpse-${PROJECT_VERSION}-windows-x64")
+    list(APPEND GLIMPSE_MINIMAL_PACKAGE_ARGS -D "CPACK_PACKAGE_FILE_NAME=Glimpse-${PROJECT_VERSION}-windows-x64-minimal")
 else()
     set(CPACK_PACKAGE_FILE_NAME "Glimpse-${PROJECT_VERSION}-linux-${CMAKE_SYSTEM_PROCESSOR}")
 endif()
@@ -675,9 +686,18 @@ if(GLIMPSE_LINUX_PACKAGE AND NOT WIN32)
     set(CPACK_SET_DESTDIR ON)
     set(CPACK_INSTALL_PREFIX ${GLIMPSE_PACKAGE_PREFIX})
     set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY OFF)
-    # Only the "glimpse" component, in one package.
+    # The components in one package: glimpse (full, with the engines), or
+    # glimpse-minimal; either replaces the other.
     set(CPACK_DEB_COMPONENT_INSTALL ON)
     set(CPACK_RPM_COMPONENT_INSTALL ON)
+    set(CPACK_DEBIAN_PACKAGE_CONFLICTS glimpse-minimal)
+    set(CPACK_DEBIAN_PACKAGE_REPLACES glimpse-minimal)
+    set(CPACK_RPM_PACKAGE_CONFLICTS glimpse-minimal)
+    set(CPACK_RPM_PACKAGE_OBSOLETES glimpse-minimal)
+    list(APPEND GLIMPSE_MINIMAL_PACKAGE_ARGS
+        -D CPACK_DEBIAN_PACKAGE_NAME=glimpse-minimal -D CPACK_RPM_PACKAGE_NAME=glimpse-minimal
+        -D CPACK_DEBIAN_PACKAGE_CONFLICTS=glimpse -D CPACK_DEBIAN_PACKAGE_REPLACES=glimpse
+        -D CPACK_RPM_PACKAGE_CONFLICTS=glimpse -D CPACK_RPM_PACKAGE_OBSOLETES=glimpse)
     # The bundled Qt and engines are found by their runpaths; libssl is
     # loaded at run time; gsettings and dconf set up the GNOME hotkeys.
     set(CPACK_DEBIAN_PACKAGE_NAME glimpse)
@@ -687,6 +707,9 @@ if(GLIMPSE_LINUX_PACKAGE AND NOT WIN32)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS
         ${GLIMPSE_PACKAGE_PREFIX}/lib ${GLIMPSE_PACKAGE_PREFIX}/bin)
+    foreach(_engine IN LISTS GLIMPSE_PACKAGED_ENGINES)
+        list(APPEND CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS ${GLIMPSE_PACKAGE_PREFIX}/bin/plugins/${_engine})
+    endforeach()
     set(CPACK_DEBIAN_PACKAGE_DEPENDS "libssl3 | libssl3t64")
     set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libglib2.0-bin, dconf-cli")
     set(CPACK_RPM_PACKAGE_NAME glimpse)
@@ -709,3 +732,9 @@ if(GLIMPSE_LINUX_PACKAGE AND NOT WIN32)
         /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps)
 endif()
 include(CPack)
+add_custom_target(package-minimal
+    COMMAND ${CMAKE_CPACK_COMMAND} --config "${CMAKE_BINARY_DIR}/CPackConfig.cmake" ${GLIMPSE_MINIMAL_PACKAGE_ARGS}
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+    COMMENT "Packing Glimpse without its engines"
+    VERBATIM)
+add_dependencies(package-minimal glimpse)

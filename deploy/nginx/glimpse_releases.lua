@@ -80,8 +80,13 @@ local function package_file(version, name)
   return found
 end
 
--- 自动更新只有 Windows 版：取这个版本的 Windows 安装包（同一个版本还有 Linux 的 .deb、.rpm）
+-- 自动更新只有 Windows 版：取这个版本的 Windows 精简包（不含引擎插件；更新时
+-- 覆盖程序文件，已有的插件保留），没有精简包的旧版本取完整包。
+-- 同一个版本还有 Linux 的 .deb、.rpm（完整、精简各一个）。
 local function windows_file(release)
+  for _, f in ipairs(release.files) do
+    if f.name:match("%-windows%-x64%-minimal%.zip$") then return f end
+  end
   for _, f in ipairs(release.files) do
     if f.name:match("%-windows%-x64%.zip$") then return f end
   end

@@ -67,7 +67,16 @@ QString folder();
 // Where plugin `id` is (or goes).
 QString directory(const QString &id);
 
-// The installed plugin `id`, as its plugin.json says.
+// The engine plugins that come with the full package of Glimpse, in
+// plugins/ beside the executable: where that is not folder() (Linux's
+// /opt/glimpse, a folder Glimpse cannot write to), they count as installed
+// until the same plugin is installed into folder(), which then has the
+// newer one; they cannot be removed.
+QString bundledFolder();
+bool isBundled(const QString &id);
+
+// The installed plugin `id`, as its plugin.json says (in folder(), or one
+// that came with Glimpse).
 std::optional<Manifest> installed(const QString &id);
 QList<Manifest> installedAll();
 // Why the installed `manifest` cannot be used here (for an engine: what

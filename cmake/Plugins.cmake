@@ -19,6 +19,11 @@
 # (the name is all the package registry keeps: deploy/nginx/ reads the
 # plugin's version, interface version and system from it).
 #
+# Each is also installed, as the "engines" component, into plugins/<id>/
+# beside the executable: the full package has them (and then needs no
+# download for an engine), the minimal one has the "glimpse" component only
+# (see the packages in CMakeLists.txt).
+#
 # A plugin's version is raised whenever what it holds changes; the interface
 # version is GP_API_VERSION of plugin-api/glimpse_plugin.h.
 
@@ -86,6 +91,8 @@ function(glimpse_engine_plugin id)
         add_dependencies(plugin-${id} ${arg_DEPENDS})
     endif()
     set_property(GLOBAL APPEND PROPERTY GLIMPSE_ENGINE_PLUGINS "${id}")
+    install(DIRECTORY "${dir}/" DESTINATION "${GLIMPSE_INSTALL_BINDIR}/plugins/${id}" COMPONENT engines
+            USE_SOURCE_PERMISSIONS)
 endfunction()
 
 # After every glimpse_engine_plugin() call.

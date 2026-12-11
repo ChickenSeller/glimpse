@@ -1,5 +1,8 @@
-# Builds the Windows package and the Linux ones (.deb, .rpm), and the Windows
-# package of the 52pojie forum build (GLIMPSE_FORUM_BUILD, see CMakeLists.txt).
+# Builds the Windows package and the Linux ones (.deb, .rpm), each twice: the
+# full one with the engine plugins, as before they were plugins, and the
+# minimal one without (CMakeLists.txt, package-minimal); the engine plugins
+# as zips of their own; and the Windows package of the 52pojie forum build
+# (GLIMPSE_FORUM_BUILD, see CMakeLists.txt), a full one.
 # A version tag (v1.2.3, pushed here from GitLab) publishes them as a GitHub
 # release, which GitLab's release job then copies, all but the forum build.
 # Started by hand, it only builds, and the packages are kept as run artifacts.
@@ -44,6 +47,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build build/release --target package
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build/release --target package-minimal
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           # The engines, as plugins of their own (cmake/Plugins.cmake).
           cmake --build build/release --target plugin-zips
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -77,6 +82,7 @@ jobs:
         shell: pwsh
         run: |
           $zip = Get-Item build/release/Glimpse-*-windows-x64.zip
+          $minimal = Get-Item build/release/Glimpse-*-windows-x64-minimal.zip
           $forum = Get-Item build/release/Glimpse-*-windows-x64-52pojie.zip
           # The forum zip opens with its password only, and holds the same files.
           7z t -pwrong $forum.FullName | Out-Null
@@ -87,13 +93,31 @@ jobs:
           "{0}: {1:N0} MB" -f $forum.Name, ($forum.Length / 1MB)
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $archive = [IO.Compression.ZipFile]::OpenRead($zip.FullName)
-          $names = $archive.Entries | ForEach-Object { Split-Path $_.FullName -Leaf }
+          $paths = $archive.Entries | ForEach-Object { $_.FullName }
+          $names = $paths | ForEach-Object { Split-Path $_ -Leaf }
           $archive.Dispose()
-          $missing = 'glimpse.exe', 'Qt6Core.dll', 'LICENSE' | Where-Object { $names -notcontains $_ }
-          if ($missing) { throw "Missing from $($zip.Name): $($missing -join ', ')" }
-          # The engines are plugins, not in the package.
-          $extra = 'glimpse-bergamot.dll', 'onnxruntime.dll', 'llama.dll', 'glimpse-tesseract.dll' | Where-Object { $names -contains $_ }
-          if ($extra) { throw "Engines in $($zip.Name), which are plugins: $($extra -join ', ')" }
+          $archive = [IO.Compression.ZipFile]::OpenRead($minimal.FullName)
+          $minimalNames = $archive.Entries | ForEach-Object { Split-Path $_.FullName -Leaf }
+          $archive.Dispose()
+          foreach ($package in @(@{zip = $zip; names = $names}, @{zip = $minimal; names = $minimalNames})) {
+            $missing = 'glimpse.exe', 'Qt6Core.dll', 'LICENSE' | Where-Object { $package.names -notcontains $_ }
+            if ($missing) { throw "Missing from $($package.zip.Name): $($missing -join ', ')" }
+          }
+          # The full package has every engine plugin in plugins/<id>/; the
+          # minimal one none.
+          foreach ($id in 'ocr-paddle', 'ocr-tesseract', 'translate-llama', 'translate-firefox') {
+            if (-not ($paths -like "*/plugins/$id/plugin.json")) { throw "No $id in $($zip.Name)" }
+          }
+          $extra = 'plugin.json', 'glimpse-bergamot.dll', 'onnxruntime.dll', 'llama.dll', 'glimpse-tesseract.dll' | Where-Object { $minimalNames -contains $_ }
+          if ($extra) { throw "Engines in $($minimal.Name): $($extra -join ', ')" }
+          # Unpacked, the full one finds its engines (their models are known).
+          $unpacked = Join-Path $env:RUNNER_TEMP full
+          7z x $zip.FullName "-o$unpacked" -y | Out-Null
+          $exe = Get-Item "$unpacked/*/glimpse.exe"
+          $list = Join-Path $env:RUNNER_TEMP downloads.txt
+          Start-Process $exe.FullName -ArgumentList '--list-downloads', $list -Wait -NoNewWindow
+          if (-not (Test-Path $list) -or -not (Get-Content $list)) { throw "The full package finds no engine" }
+          "{0}: {1:N0} MB" -f $minimal.Name, ($minimal.Length / 1MB)
           # Every engine plugin, each holding its plugin.json and libraries.
           foreach ($id in 'ocr-paddle', 'ocr-tesseract', 'translate-llama', 'translate-firefox') {
             $plugin = Get-Item "build/release/plugin-zips/glimpse-plugin-$id-*-windows-x64.zip" -ErrorAction SilentlyContinue
@@ -114,6 +138,7 @@ jobs:
           name: glimpse-windows-x64
           path: |
             build/release/Glimpse-*-windows-x64.zip
+            build/release/Glimpse-*-windows-x64-minimal.zip
             build/release/Glimpse-*-windows-x64-52pojie.zip
             build/release/plugin-zips/glimpse-plugin-*.zip
 
@@ -155,6 +180,7 @@ jobs:
           cmake "${configure[@]}"
           cmake --build build/release --parallel
           (cd build/release && cpack)
+          cmake --build build/release --target package-minimal
           # The engines, as plugins of their own (cmake/Plugins.cmake).
           cmake --build build/release --target plugin-zips
 
@@ -164,29 +190,48 @@ jobs:
       - name: Check the packages
         run: |
           deb=$(ls build/release/glimpse_*_amd64.deb)
-          rpm=$(ls build/release/glimpse-*.x86_64.rpm)
+          rpm=$(ls build/release/glimpse-[0-9]*.x86_64.rpm)
+          minimal_deb=$(ls build/release/glimpse-minimal_*_amd64.deb)
+          minimal_rpm=$(ls build/release/glimpse-minimal-*.x86_64.rpm)
           dpkg-deb -c "$deb" | awk '{print $6}' > deb-files.txt
           rpm -qpl "$rpm" > rpm-files.txt
-          for list in deb-files.txt rpm-files.txt; do
+          dpkg-deb -c "$minimal_deb" | awk '{print $6}' > minimal-deb-files.txt
+          rpm -qpl "$minimal_rpm" > minimal-rpm-files.txt
+          for list in deb-files.txt rpm-files.txt minimal-deb-files.txt minimal-rpm-files.txt; do
             for file in /opt/glimpse/bin/glimpse /opt/glimpse/lib/libQt6Multimedia.so.6 /opt/glimpse/lib/libkImageAnnotator.so.0 \
                         /opt/glimpse/plugins/multimedia/libffmpegmediaplugin.so /opt/glimpse/plugins/tls/libqopensslbackend.so \
                         /opt/glimpse/plugins/platforms/libqxcb.so \
                         /usr/bin/glimpse /usr/share/applications/glimpse.desktop; do
               grep -qx "\.\?$file" "$list" || { echo "Missing from $list: $file"; exit 1; }
             done
-            # The engines are plugins, not in the packages.
-            if grep -E 'libonnxruntime|libllama|libggml|glimpse-tesseract|glimpse-paddle' "$list"; then
-              echo "Engines in $list, which are plugins"; exit 1
+          done
+          # The full packages have every engine plugin, the minimal ones none.
+          for list in deb-files.txt rpm-files.txt; do
+            for id in ocr-paddle ocr-tesseract translate-llama; do
+              grep -qx "\.\?/opt/glimpse/bin/plugins/$id/plugin.json" "$list" || { echo "No $id in $list"; exit 1; }
+            done
+          done
+          for list in minimal-deb-files.txt minimal-rpm-files.txt; do
+            if grep -E 'plugin\.json|libonnxruntime|libllama|libggml|glimpse-tesseract|glimpse-paddle' "$list"; then
+              echo "Engines in $list"; exit 1
             fi
           done
+          dpkg-deb -f "$minimal_deb" Package Conflicts
           dpkg-deb -f "$deb" Depends
           rpm -qpR "$rpm"
           sudo apt-get install -y "./$deb"
           ! ldd /opt/glimpse/bin/glimpse /opt/glimpse/plugins/multimedia/libffmpegmediaplugin.so | grep 'not found'
-          # The models come from the engine plugins: the build's know theirs.
-          xvfb-run -a build/release/glimpse --list-downloads downloads.txt
+          # The installed engines are found (their models are known), and all
+          # their libraries with Glimpse's.
+          xvfb-run -a glimpse --list-downloads downloads.txt
           test -s downloads.txt
-          ls -l "$deb" "$rpm"
+          for entry in $(sed -n 's/.*"library": "\(.*\)".*/\1/p' /opt/glimpse/bin/plugins/*/plugin.json); do
+            # (Glimpse has its Qt loaded already when it loads a plugin.)
+            if LD_LIBRARY_PATH=/opt/glimpse/lib ldd /opt/glimpse/bin/plugins/*/"$entry" | grep 'not found'; then
+              echo "$entry lacks libraries"; exit 1
+            fi
+          done
+          ls -l "$deb" "$rpm" "$minimal_deb" "$minimal_rpm"
           # Every engine plugin: its plugin.json, and an entry whose libraries
           # are all found with Glimpse's own (its Qt) and its folder's.
           for id in ocr-paddle ocr-tesseract translate-llama; do
@@ -203,6 +248,7 @@ jobs:
           name: glimpse-linux-x86_64
           path: |
             build/release/glimpse_*_amd64.deb
+            build/release/glimpse-minimal_*_amd64.deb
             build/release/glimpse-*.x86_64.rpm
             build/release/plugin-zips/glimpse-plugin-*.zip
 

@@ -35,12 +35,20 @@
     return box;
   }
 
-  // What each package is for, by its file name (see .gitlab-ci.yml).
+  // What each package is for, by its file name (see .gitlab-ci.yml): the
+  // full one of each system, with the engine plugins, and the minimal one,
+  // which downloads an engine when it is first used (releases since 1.8).
   var PACKAGES = [
-    {kind: 'windows', test: /-windows-x64\.zip$/, main: 'Download for Windows', item: 'Windows x64', note: '.zip'},
-    {kind: 'deb', test: /\.deb$/, main: 'Download for Linux (.deb)', item: 'Linux .deb', note: 'Debian, Ubuntu'},
-    {kind: 'rpm', test: /\.rpm$/, main: 'Download for Linux (.rpm)', item: 'Linux .rpm', note: 'Fedora, openSUSE, RHEL'}
+    {kind: 'windows', test: /-windows-x64\.zip$/, main: 'Download for Windows', item: 'Windows x64', note: 'full'},
+    {kind: 'windows-minimal', test: /-windows-x64-minimal\.zip$/, main: 'Download for Windows', item: 'Windows x64', note: 'minimal'},
+    {kind: 'deb', test: /^glimpse_.*\.deb$/, main: 'Download for Linux (.deb)', item: 'Linux .deb', note: 'Debian, Ubuntu'},
+    {kind: 'deb-minimal', test: /^glimpse-minimal_.*\.deb$/, main: 'Download for Linux (.deb)', item: 'Linux .deb', note: 'Debian, Ubuntu · minimal'},
+    {kind: 'rpm', test: /^glimpse-[0-9].*\.rpm$/, main: 'Download for Linux (.rpm)', item: 'Linux .rpm', note: 'Fedora, openSUSE, RHEL'},
+    {kind: 'rpm-minimal', test: /^glimpse-minimal-.*\.rpm$/, main: 'Download for Linux (.rpm)', item: 'Linux .rpm', note: 'Fedora, openSUSE, RHEL · minimal'}
   ];
+  // Kinds only newer releases have: left out of older ones' lists rather
+  // than shown as missing.
+  var OPTIONAL = {'windows-minimal': true, 'deb-minimal': true, 'rpm-minimal': true};
 
   function packageOf(name) {
     for (var i = 0; i < PACKAGES.length; i++) {
@@ -79,7 +87,8 @@
       if (kind.kind) byKind[kind.kind] = file;
       else others.push({kind: kind, file: file});
     });
-    var entries = PACKAGES.map(function (kind) { return {kind: kind, file: byKind[kind.kind]}; }).concat(others);
+    var entries = PACKAGES.filter(function (kind) { return byKind[kind.kind] || !OPTIONAL[kind.kind]; })
+      .map(function (kind) { return {kind: kind, file: byKind[kind.kind]}; }).concat(others);
 
     var visitor = visitorKind();
     var mine = entries.filter(function (entry) { return entry.kind.kind === visitor; })[0];
@@ -103,7 +112,7 @@
     var menu = more.appendChild(el('div', 'menu'));
     entries.forEach(function (entry) {
       var item = menu.appendChild(el('a', 'btn'));
-      label(item, 'rel.pkg.' + (entry.kind.kind || 'other'), entry.kind.item);
+      label(item, 'rel.pkg.' + (entry.kind.kind || 'other').replace('-minimal', ''), entry.kind.item);
       if (entry.file) {
         item.href = entry.file.url;
         item.setAttribute('download', entry.file.name);

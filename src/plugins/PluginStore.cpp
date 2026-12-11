@@ -289,9 +289,11 @@ QString directory(const QString &id)
     return QDir(folder()).filePath(id);
 }
 
-std::optional<Manifest> installed(const QString &id)
+namespace {
+
+std::optional<Manifest> manifestIn(const QString &dir, const QString &id)
 {
-    QFile file(QDir(directory(id)).filePath(kManifest));
+    QFile file(QDir(dir).filePath(kManifest));
     if (!file.open(QIODevice::ReadOnly))
         return std::nullopt;
     std::optional<Manifest> m = Manifest::fromJson(file.readAll(), nullptr);
@@ -300,11 +302,42 @@ std::optional<Manifest> installed(const QString &id)
     return m;
 }
 
+} // namespace
+
+QString bundledFolder()
+{
+    return QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("plugins"));
+}
+
+bool isBundled(const QString &id)
+{
+    // Only where the program's folder is not the plugin folder (where it is,
+    // its plugins are installed ones, which can be updated and removed).
+    if (QDir(bundledFolder()) == QDir(folder()) || manifestIn(directory(id), id))
+        return false;
+    const std::optional<Manifest> m = manifestIn(QDir(bundledFolder()).filePath(id), id);
+    return m && m->kind == Kind::Engine;
+}
+
+std::optional<Manifest> installed(const QString &id)
+{
+    if (std::optional<Manifest> m = manifestIn(directory(id), id))
+        return m;
+    if (isBundled(id))
+        return manifestIn(QDir(bundledFolder()).filePath(id), id);
+    return std::nullopt;
+}
+
 QList<Manifest> installedAll()
 {
     QList<Manifest> list;
-    const QStringList ids = QDir(folder()).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
-    for (const QString &id : ids) {
+    QStringList ids = QDir(folder()).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    const QStringList bundled = QDir(bundledFolder()).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QString &id : bundled) {
+        if (!ids.contains(id) && isBundled(id))
+            ids << id;
+    }
+    for (const QString &id : std::as_const(ids)) {
         if (id.startsWith(QLatin1Char('.')))
             continue;
         if (std::optional<Manifest> m = installed(id))
@@ -367,6 +400,8 @@ void recordModels(const QStringList &ids)
 
 QString remove(const QString &id)
 {
+    if (isBundled(id))
+        return tr("%1 comes with Glimpse: it goes when Glimpse is uninstalled.").arg(id);
     const QString dir = directory(id);
     if (!QFileInfo::exists(dir))
         return {};

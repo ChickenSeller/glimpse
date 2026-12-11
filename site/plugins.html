@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glimpse Plugins</title>
+<meta name="description" content="Glimpse's engine plugins (text recognition, offline translation) for Windows and Linux, to download and install by hand.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=%ASSET_VERSION%">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26"> Glimpse</a>
+    <nav class="nav">
+      <a href="./#features" data-i18n="nav.features">Features</a>
+      <a href="./#translate" data-i18n="nav.translate">Translation</a>
+      <a href="./#hotkeys" data-i18n="nav.hotkeys">Hotkeys</a>
+      <a href="guide/en/" data-guide="" data-i18n="nav.guide">Guide</a>
+      <a href="releases.html" data-i18n="nav.releases">Releases</a>
+      <a href="plugins.html" aria-current="page" data-i18n="nav.plugins">Plugins</a>
+      <a href="%GITHUB_URL%" target="_blank" rel="noopener" data-i18n="hero.source">Source code</a>
+    </nav>
+    <details class="dropdown lang-menu">
+      <summary class="lang" id="lang" aria-label="Language">English</summary>
+      <div class="menu">
+        <a class="btn" href="#" data-lang="en">English</a>
+        <a class="btn" href="#" data-lang="zh">简体中文</a>
+        <a class="btn" href="#" data-lang="ja">日本語</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main>
+
+<!-- Filled by plugins.js from plugins.json, which the server reads live from
+     the GitLab package registry (deploy/nginx/). -->
+<section class="section page-head">
+  <div class="wrap">
+    <h1 data-i18n="pl.title">Plugins</h1>
+    <p class="sub" data-i18n="pl.lead">Glimpse's text recognition and offline translation engines are plugins, each with a version of its own. The full package comes with them; the minimal one downloads each when it is first used. For a computer without the internet, download them here and install them in Glimpse with Settings > Plugins > Install from Files.</p>
+    <p class="status" id="plugin-status" data-i18n="pl.loading">Loading the plugins...</p>
+    <div class="releases" id="plugin-list"></div>
+
+    <h2 class="plugin-section" data-i18n="pl.install.title">Installing</h2>
+    <p class="sub" data-i18n="pl.install.text">Download the zip for your system, click Install from Files in Glimpse's Settings > Plugins, and choose the zip or the folder it is in. The Plugins page tells whether a plugin suits the Glimpse at hand (their interface versions must be the same).</p>
+    <h2 class="plugin-section" data-i18n="pl.models.title">Models</h2>
+    <p class="sub" data-i18n="pl.models.text">The engines' models (the languages to recognize, the translation directions, the language models) are downloaded from their official sources when first used. For a computer without the internet, export them as zips with Settings > Plugins > Export on a computer that has them, and install them there from the files.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <span><img src="logo.svg" alt="" width="20" height="20"> Glimpse</span>
+    <span>
+      <a href="%GITHUB_URL%/blob/%DEFAULT_BRANCH%/LICENSE" target="_blank" rel="noopener" data-i18n="foot.license">MIT License</a> ·
+      <a href="%GITHUB_URL%/blob/%DEFAULT_BRANCH%/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener" data-i18n="foot.notices">Third-party notices</a> ·
+      <span data-i18n="foot.icons">Icons: Material Symbols</span>
+    </span>
+  </div>
+</footer>
+
+<script src="i18n.js?v=%ASSET_VERSION%"></script>
+<script src="plugins.js?v=%ASSET_VERSION%"></script>
+</body>
+</html>
