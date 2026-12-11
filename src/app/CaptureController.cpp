@@ -732,6 +732,22 @@ void CaptureController::showColorResult(const QColor &color)
     dialog->activateWindow();
 }
 
+// Gets what `engine` needs for `languages`: its plugin, then the models it
+// needs (known only once the plugin is there, so asked for again then).
+static bool obtainOcr(const QString &engine, const QStringList &languages, const QString &title, QWidget *parent)
+{
+    for (int round = 0; round < 2; ++round) {
+        const QStringList missing = Ocr::missingPlugins(engine, languages);
+        if (missing.isEmpty())
+            return true;
+        if (!PluginCatalog::obtain(missing, title,
+                                   CaptureController::tr("%1 needs its plugins first.").arg(Ocr::engineName(engine)),
+                                   parent))
+            return false;
+    }
+    return Ocr::missingPlugins(engine, languages).isEmpty();
+}
+
 bool CaptureController::prepareOcr(const QString &title, QString *engine, QStringList *languages)
 {
     *engine = AppSettings::ocrEngine();
@@ -741,8 +757,7 @@ bool CaptureController::prepareOcr(const QString &title, QString *engine, QStrin
     }
 
     *languages = AppSettings::ocrLanguages();
-    return PluginCatalog::obtain(Ocr::missingPlugins(*engine, *languages), title,
-                                 tr("%1 needs its plugins first.").arg(Ocr::engineName(*engine)), nullptr);
+    return obtainOcr(*engine, *languages, title, nullptr);
 }
 
 void CaptureController::showOcrResult(const QImage &image)
@@ -758,8 +773,7 @@ void CaptureController::showOcrResult(const QImage &image)
     });
     connect(dialog, &OcrResultDialog::recognizeRequested, this, [dialog](const QString &engine) {
         const QStringList languages = AppSettings::ocrLanguages();
-        if (PluginCatalog::obtain(Ocr::missingPlugins(engine, languages), tr("Recognize Text"),
-                                  tr("%1 needs its plugins first.").arg(Ocr::engineName(engine)), dialog))
+        if (obtainOcr(engine, languages, tr("Recognize Text"), dialog))
             dialog->recognize(engine);
         else
             dialog->showOcrEngine(dialog->ocrEngine()); // back to the one in use
