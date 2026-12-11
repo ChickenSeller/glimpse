@@ -2,6 +2,8 @@
 
 #include "glimpse_bergamot.h"
 
+#include "app/SettingsStore.h"
+
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
@@ -11,7 +13,6 @@
 #include <QSet>
 #include <QLibrary>
 #include <QRegularExpression>
-#include <QStandardPaths>
 #include <QUrl>
 
 #include <mutex>
@@ -129,8 +130,7 @@ const Direction *findDirection(const QString &from, const QString &to)
 
 QString folderOf(const Direction &d)
 {
-    const QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    return QDir(base).filePath(QStringLiteral("models/firefox/%1-%2").arg(QLatin1String(d.from), QLatin1String(d.to)));
+    return QDir(SettingsStore::dataFolder()).filePath(QStringLiteral("models/firefox/%1-%2").arg(QLatin1String(d.from), QLatin1String(d.to)));
 }
 
 // Where a part of `d` comes from and goes to.

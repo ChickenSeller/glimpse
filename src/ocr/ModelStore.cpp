@@ -22,7 +22,6 @@
 #include <QNetworkReply>
 #include <QProgressDialog>
 #include <QSaveFile>
-#include <QStandardPaths>
 
 namespace ModelStore {
 
@@ -346,8 +345,7 @@ QString install(const QString &source, const ModelFile &file, QWidget *parent)
 
 QString directory(const QString &engine)
 {
-    const QString path = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
-                             .filePath(QStringLiteral("ocr/") + engine);
+    const QString path = QDir(SettingsStore::dataFolder()).filePath(QStringLiteral("ocr/") + engine);
     QDir().mkpath(path);
     return path;
 }
