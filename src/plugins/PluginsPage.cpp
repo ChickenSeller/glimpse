@@ -3,6 +3,7 @@
 #include "app/SettingsStore.h"
 #include "plugins/Engine.h"
 
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDateTime>
@@ -64,10 +65,22 @@ QString stateText(PluginCatalog::State state, const QString &installed, const QS
     return installed;
 }
 
+// Partly checked only by what it stands for: a click checks all, or
+// unchecks all when all are.
+class AllBox : public QCheckBox
+{
+public:
+    using QCheckBox::QCheckBox;
+
+protected:
+    void nextCheckState() override { setCheckState(checkState() == Qt::Checked ? Qt::Unchecked : Qt::Checked); }
+};
+
 } // namespace
 
 PluginsPage::PluginsPage(QWidget *parent)
     : QWidget(parent)
+    , m_all(new AllBox(tr("Select &all"), this))
     , m_tree(new QTreeWidget(this))
     , m_folder(new QLineEdit(this))
     , m_download(new QPushButton(tr("&Download"), this))
@@ -89,15 +102,18 @@ PluginsPage::PluginsPage(QWidget *parent)
     m_tree->header()->setSectionResizeMode(NameColumn, QHeaderView::Stretch);
     m_tree->header()->setSectionResizeMode(InstalledColumn, QHeaderView::ResizeToContents);
     m_tree->header()->setSectionResizeMode(AvailableColumn, QHeaderView::ResizeToContents);
-    connect(m_tree, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *item) {
+    // Once for all the items a check changes (a group checks each of its own).
+    auto *checksChanged = new QTimer(this);
+    checksChanged->setSingleShot(true);
+    checksChanged->setInterval(0);
+    connect(checksChanged, &QTimer::timeout, this, [this] {
         QElapsedTimer t; // TEMP
         t.start();
         updateButtons();
-        timingLog(QStringLiteral("check %1 -> %2: updateButtons %3 ms")
-                      .arg(item->data(NameColumn, kIdRole).toString())
-                      .arg(item->checkState(NameColumn) == Qt::Checked ? 1 : 0)
-                      .arg(t.elapsed()));
+        timingLog(QStringLiteral("checks: updateButtons %1 ms").arg(t.elapsed()));
     });
+    connect(m_tree, &QTreeWidget::itemChanged, checksChanged, qOverload<>(&QTimer::start));
+    connect(m_all, &QCheckBox::clicked, this, [this] { checkAll(m_all->checkState() == Qt::Checked); });
     // TEMP: the event loop held up (anything that makes the page stall).
     auto *beat = new QTimer(this);
     auto *sinceBeat = new QElapsedTimer;
@@ -141,6 +157,7 @@ PluginsPage::PluginsPage(QWidget *parent)
 
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(intro);
+    layout->addWidget(m_all);
     layout->addWidget(m_tree, 1);
     layout->addLayout(buttons);
     layout->addWidget(folderLabel);
@@ -162,7 +179,10 @@ void PluginsPage::refresh()
         QTreeWidgetItem *group = groups.value(e.group);
         if (!group) {
             group = new QTreeWidgetItem(m_tree, {e.group});
-            group->setFlags(Qt::ItemIsEnabled);
+            // Checked as its plugins are: all, some (a square) or none;
+            // checking it checks them all. Set before they are there.
+            group->setFlags(Qt::ItemIsEnabled | Qt::ItemIsUserCheckable | Qt::ItemIsAutoTristate);
+            group->setCheckState(NameColumn, Qt::Unchecked);
             group->setFirstColumnSpanned(true);
             QFont bold = group->font(NameColumn);
             bold.setBold(true);
@@ -229,6 +249,25 @@ void PluginsPage::updateButtons()
     m_download->setText(anyInstalled && anyToGet ? tr("&Download / Update") : tr("&Download"));
     m_remove->setEnabled(anyInstalled);
     m_export->setEnabled(anyInstalled);
+
+    int count = 0;
+    for (int g = 0; g < m_tree->topLevelItemCount(); ++g)
+        count += m_tree->topLevelItem(g)->childCount();
+    m_all->setEnabled(count > 0);
+    m_all->setCheckState(ids.isEmpty() ? Qt::Unchecked : ids.size() == count ? Qt::Checked : Qt::PartiallyChecked);
+}
+
+void PluginsPage::checkAll(bool checked)
+{
+    {
+        const QSignalBlocker blocker(m_tree);
+        for (int g = 0; g < m_tree->topLevelItemCount(); ++g) {
+            QTreeWidgetItem *group = m_tree->topLevelItem(g);
+            for (int i = 0; i < group->childCount(); ++i)
+                group->child(i)->setCheckState(NameColumn, checked ? Qt::Checked : Qt::Unchecked);
+        }
+    }
+    updateButtons();
 }
 
 bool PluginsPage::ensureIndex(bool needed)

@@ -48,7 +48,8 @@ QString translationGroup()
 
 // What the engine plugin `id` is: its own words once it is installed, its
 // product's name before.
-PluginCatalog::Entry engine(const QString &id)
+// `group` is where it is listed (text recognition or translation).
+PluginCatalog::Entry engine(const QString &id, const QString &group)
 {
     PluginCatalog::Entry e;
     e.manifest.id = id;
@@ -57,12 +58,12 @@ PluginCatalog::Entry engine(const QString &id)
     const std::optional<Plugins::EngineInfo> info = Plugins::probeEngine(id, nullptr);
     e.manifest.name = info && !info->name.isEmpty() ? info->name : Plugins::engineProductName(id);
     e.description = info ? info->description : QString();
-    e.group = Plugins::enginesFor(GP_OCR).contains(id) ? ocrGroup() : translationGroup();
+    e.group = group;
     return e;
 }
 
 // The models the engine plugin `id` offers (none before it is installed).
-QList<PluginCatalog::Entry> models(const QString &id)
+QList<PluginCatalog::Entry> models(const QString &id, const QString &group)
 {
     QList<PluginCatalog::Entry> list;
     const QList<Plugins::ModelInfo> models = Plugins::engineModels(id);
@@ -78,8 +79,8 @@ QList<PluginCatalog::Entry> models(const QString &id)
         for (const Plugins::ModelInfo::File &f : m.files)
             e.manifest.files << Plugins::File{f.path, f.sha256, f.size};
         e.description = m.description;
-        e.group = Plugins::enginesFor(GP_OCR).contains(id) ? ocrGroup() : translationGroup();
-        e.sources = ModelStore::filesOf(m.id);
+        e.group = group;
+        e.sources = ModelStore::filesOf(m);
         list << e;
     }
     return list;
@@ -166,8 +167,11 @@ QList<Entry> all()
     // Each engine, then its models.
     QList<Entry> list;
     const QStringList engines = Plugins::engineIds();
-    for (const QString &id : engines)
-        list << engine(id) << models(id);
+    const QStringList ocr = Plugins::enginesFor(GP_OCR);
+    for (const QString &id : engines) {
+        const QString group = ocr.contains(id) ? ocrGroup() : translationGroup();
+        list << engine(id, group) << models(id, group);
+    }
     return list;
 }
 
@@ -300,9 +304,11 @@ std::optional<QList<Release>> parseIndex(const QByteArray &json, const QUrl &url
 
 QString availableVersion(const QString &id, const QList<Release> &index)
 {
-    const std::optional<Entry> e = find(id);
-    if (e && e->manifest.kind == Plugins::Kind::Model)
-        return e->manifest.version;
+    // A model's is what its engine offers (only its engine is looked at,
+    // which keeps this quick enough to ask for every plugin listed).
+    const std::optional<Plugins::ModelInfo> model = Plugins::findModel(id);
+    if (model && !model->files.isEmpty())
+        return model->version;
     for (const Release &r : index) {
         if (r.id == id)
             return r.version;
@@ -344,21 +350,36 @@ QStringList updates(const QList<Release> &index)
 
 // --- getting them ------------------------------------------------------------------
 
-Outcome install(const QList<Plugins::Package> &packages, QWidget *parent)
+namespace {
+
+// The one progress dialog of a batch: a window that stays while plugin
+// after plugin is fetched and installed.
+void setUpProgress(QProgressDialog &progress, const QString &title)
 {
-    Outcome outcome;
-    QStringList errors;
-    QProgressDialog progress(parent);
-    progress.setWindowTitle(tr("Installing Plugins"));
+    progress.setWindowTitle(title);
     progress.setWindowModality(Qt::ApplicationModal);
     progress.setMinimumDuration(0);
     progress.setAutoClose(false);
     progress.setAutoReset(false);
+}
+
+QString withHeading(const QString &heading, const QString &text)
+{
+    return heading.isEmpty() ? text : heading + QLatin1Char('\n') + text;
+}
+
+// Installs `packages`, showing it in `progress` under `heading`. Stops when
+// canceled (`*canceled` set then).
+Outcome installIn(const QList<Plugins::Package> &packages, QProgressDialog &progress, const QString &heading,
+                  QStringList *errors, bool *canceled)
+{
+    Outcome outcome;
     for (qsizetype i = 0; i < packages.size(); ++i) {
         const Plugins::Package &p = packages.at(i);
-        progress.setLabelText(tr("Installing %1 (%2 of %3)...").arg(p.manifest.name.isEmpty() ? p.manifest.id : p.manifest.name)
-                                  .arg(i + 1)
-                                  .arg(packages.size()));
+        const QString name = p.manifest.name.isEmpty() ? p.manifest.id : p.manifest.name;
+        progress.setLabelText(withHeading(heading, packages.size() == 1
+                                                       ? tr("Installing %1...").arg(name)
+                                                       : tr("Installing %1 (%2 of %3)...").arg(name).arg(i + 1).arg(packages.size())));
         progress.setRange(0, 1000);
         progress.setValue(0);
         const Plugins::InstallResult result = Plugins::install(p, [&progress](qint64 done, qint64 total) {
@@ -367,15 +388,29 @@ Outcome install(const QList<Plugins::Package> &packages, QWidget *parent)
             QCoreApplication::processEvents();
             return !progress.wasCanceled();
         });
-        if (result.canceled)
+        if (result.canceled) {
+            *canceled = true;
             break;
+        }
         if (!result.error.isEmpty()) {
-            errors << QStringLiteral("%1: %2").arg(p.manifest.id, result.error);
+            *errors << QStringLiteral("%1: %2").arg(p.manifest.id, result.error);
             continue;
         }
         outcome.installed << p.manifest.id;
         outcome.atRestart = outcome.atRestart || result.atRestart;
     }
+    return outcome;
+}
+
+} // namespace
+
+Outcome install(const QList<Plugins::Package> &packages, QWidget *parent)
+{
+    QStringList errors;
+    bool canceled = false;
+    QProgressDialog progress(parent);
+    setUpProgress(progress, tr("Installing Plugins"));
+    const Outcome outcome = installIn(packages, progress, QString(), &errors, &canceled);
     progress.close();
     adoptLegacyModels(); // of engines just installed
     if (!errors.isEmpty())
@@ -389,13 +424,20 @@ Outcome download(const QStringList &ids, const QList<Release> &index, QWidget *p
     Outcome outcome;
     QStringList errors;
     QNetworkAccessManager network;
-    for (const QString &id : ids) {
+    // One window for all of them.
+    QProgressDialog progress(parent);
+    setUpProgress(progress, tr("Downloading Plugins"));
+    for (qsizetype i = 0; i < ids.size(); ++i) {
+        const QString &id = ids.at(i);
         const std::optional<Entry> entry = find(id);
         if (!entry)
             continue;
+        const QString heading = ids.size() == 1
+                                    ? QString()
+                                    : tr("Plugin %1 of %2: %3").arg(i + 1).arg(ids.size()).arg(entry->manifest.name);
         if (entry->manifest.kind == Plugins::Kind::Model) {
             // File by file, from their makers or the mirror.
-            if (!ModelStore::download(entry->sources, parent))
+            if (!ModelStore::download(entry->sources, parent, &progress, heading))
                 break; // canceled, or an error was shown
             Plugins::recordModels({id});
             if (Plugins::installed(id))
@@ -416,16 +458,12 @@ Outcome download(const QStringList &ids, const QList<Release> &index, QWidget *p
             errors << QStringLiteral("%1: %2").arg(entry->manifest.name, out.errorString());
             continue;
         }
-        QProgressDialog progress(tr("Downloading %1 %2 (%3)...")
-                                     .arg(entry->manifest.name, release->version, formatSize(release->size)),
-                                 tr("Cancel"), 0, 0, parent);
-        progress.setWindowTitle(tr("Downloading Plugins"));
-        progress.setWindowModality(Qt::ApplicationModal);
-        progress.setMinimumDuration(0);
+        progress.setLabelText(withHeading(
+            heading, tr("Downloading %1 %2 (%3)...").arg(entry->manifest.name, release->version, formatSize(release->size))));
+        progress.setRange(0, 0);
+        progress.setValue(0);
         const QString error = fetch(network, release->url, release->sha256, out, progress);
-        const bool canceled = progress.wasCanceled();
-        progress.close();
-        if (canceled) {
+        if (progress.wasCanceled()) {
             out.cancelWriting();
             break;
         }
@@ -438,12 +476,19 @@ Outcome download(const QStringList &ids, const QList<Release> &index, QWidget *p
         if (packages.size() != 1 || packages.first().manifest.id != id) {
             errors << tr("%1: the download is not this plugin.").arg(entry->manifest.name);
         } else {
-            const Outcome done = install(packages, parent);
+            bool canceled = false;
+            const Outcome done = installIn(packages, progress, heading, &errors, &canceled);
             outcome.installed << done.installed;
             outcome.atRestart = outcome.atRestart || done.atRestart;
+            adoptLegacyModels(); // of the engine just installed
+            if (canceled) {
+                QFile::remove(zipPath);
+                break;
+            }
         }
         QFile::remove(zipPath);
     }
+    progress.close();
     if (!errors.isEmpty())
         QMessageBox::warning(parent, tr("Downloading Plugins"),
                              tr("Some plugins could not be downloaded:\n%1").arg(errors.join(QLatin1Char('\n'))));

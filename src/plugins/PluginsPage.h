@@ -5,6 +5,7 @@
 #include <QDialog>
 #include <QWidget>
 
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -32,8 +33,10 @@ private:
     void removeChecked();
     void exportChecked();
     void updateButtons();
+    void checkAll(bool checked);
     bool ensureIndex(bool needed);
 
+    QCheckBox *m_all; // checks or unchecks every plugin; partly checked when some are
     QTreeWidget *m_tree;
     QLineEdit *m_folder; // the plugins' folder, to copy
     QPushButton *m_download;

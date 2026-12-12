@@ -6,7 +6,11 @@
 #include <QString>
 #include <QUrl>
 
+class QProgressDialog;
 class QWidget;
+namespace Plugins {
+struct ModelInfo;
+}
 
 // Where downloaded models live and how they get there.
 namespace ModelStore {
@@ -16,13 +20,17 @@ QString directory(const QString &engine);
 
 // The files of model plugin `id` (as its engine offers it), where they go.
 QList<ModelFile> filesOf(const QString &id);
+QList<ModelFile> filesOf(const Plugins::ModelInfo &model);
 // The files of the model plugins among `ids` that are not all in place.
 QList<ModelFile> missingFiles(const QStringList &ids);
 
 // Downloads `files` with a modal progress dialog, trying sources() in turn.
 // Returns false if the user canceled or a download failed (an error has
-// then been shown).
-bool download(const QList<ModelFile> &files, QWidget *parent);
+// then been shown). `shared` is a progress dialog to show it in instead of
+// its own (when several plugins are fetched in turn), `heading` a line above
+// what it says.
+bool download(const QList<ModelFile> &files, QWidget *parent, QProgressDialog *shared = nullptr,
+              const QString &heading = {});
 
 // Asks for `files`, which `message` says what they are needed for: to
 // download them, or to choose copies already on this computer (fetched in a
