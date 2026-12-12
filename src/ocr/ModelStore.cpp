@@ -25,6 +25,8 @@
 #include <QProgressDialog>
 #include <QSaveFile>
 
+#include <memory>
+
 namespace ModelStore {
 
 namespace {
@@ -355,13 +357,16 @@ QString install(const QString &source, const ModelFile &file, QWidget *parent)
 
 QList<ModelFile> filesOf(const QString &id)
 {
-    QList<ModelFile> files;
     const std::optional<Plugins::ModelInfo> model = Plugins::findModel(id);
-    if (!model)
-        return files;
-    const QDir dir(Plugins::directory(id));
-    for (const Plugins::ModelInfo::File &f : model->files)
-        files << ModelFile{QStringLiteral("%1 (%2)").arg(f.path, model->name), f.url, dir.filePath(f.path), f.sha256, id};
+    return model ? filesOf(*model) : QList<ModelFile>();
+}
+
+QList<ModelFile> filesOf(const Plugins::ModelInfo &model)
+{
+    QList<ModelFile> files;
+    const QDir dir(Plugins::directory(model.id));
+    for (const Plugins::ModelInfo::File &f : model.files)
+        files << ModelFile{QStringLiteral("%1 (%2)").arg(f.path, model.name), f.url, dir.filePath(f.path), f.sha256, model.id};
     return files;
 }
 
@@ -439,16 +444,20 @@ QList<QUrl> sources(const QUrl &official)
     return {official};
 }
 
-bool download(const QList<ModelFile> &files, QWidget *parent)
+bool download(const QList<ModelFile> &files, QWidget *parent, QProgressDialog *shared, const QString &heading)
 {
-    const QString title = QCoreApplication::translate("Ocr", "Downloading Models");
     QNetworkAccessManager network;
-    QProgressDialog progress(parent);
-    progress.setWindowTitle(title);
-    progress.setWindowModality(Qt::ApplicationModal);
-    progress.setMinimumDuration(0);
-    progress.setAutoClose(false);
-    progress.setAutoReset(false);
+    std::unique_ptr<QProgressDialog> own;
+    if (!shared) {
+        own = std::make_unique<QProgressDialog>(parent);
+        own->setWindowTitle(QCoreApplication::translate("Ocr", "Downloading Models"));
+        own->setWindowModality(Qt::ApplicationModal);
+        own->setMinimumDuration(0);
+        own->setAutoClose(false);
+        own->setAutoReset(false);
+    }
+    QProgressDialog &progress = shared ? *shared : *own;
+    const QString title = progress.windowTitle();
 
     for (qsizetype i = 0; i < files.size(); ++i) {
         const ModelFile &file = files.at(i);
@@ -467,11 +476,12 @@ bool download(const QList<ModelFile> &files, QWidget *parent)
         bool done = false;
         const QList<QUrl> urls = sources(file.url);
         for (const QUrl &url : urls) {
-            progress.setLabelText(QCoreApplication::translate("Ocr", "Downloading %1 (%2 of %3) from %4...")
-                                      .arg(file.name)
-                                      .arg(i + 1)
-                                      .arg(files.size())
-                                      .arg(url.host()));
+            const QString text = QCoreApplication::translate("Ocr", "Downloading %1 (%2 of %3) from %4...")
+                                     .arg(file.name)
+                                     .arg(i + 1)
+                                     .arg(files.size())
+                                     .arg(url.host());
+            progress.setLabelText(heading.isEmpty() ? text : heading + QLatin1Char('\n') + text);
             progress.setRange(0, 0);
             progress.setValue(0);
             const QString error = fetch(network, url, file.sha256, out, progress);

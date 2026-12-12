@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QObject>
 #include <QString>
 #include <QStringList>
 
@@ -54,6 +55,24 @@ struct Manifest {
     // Null, with `error` set, when `json` is no plugin.json.
     static std::optional<Manifest> fromJson(const QByteArray &json, QString *error);
     QByteArray toJson() const;
+};
+
+// Tells when plugins were installed or removed, from wherever (the plugins
+// page, the downloads text recognition or translation ask for): changed()
+// comes in the main thread, once for the changes made until then.
+class Changes : public QObject
+{
+    Q_OBJECT
+public:
+    static Changes *instance();
+    // Called by what installs or removes plugins, from any thread.
+    static void tell();
+
+signals:
+    void changed();
+
+private:
+    Changes() = default;
 };
 
 // The system plugins built for here are for: "windows-x64", "linux-x64".

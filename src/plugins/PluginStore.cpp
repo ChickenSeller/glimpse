@@ -18,6 +18,7 @@
 
 #include <miniz.h>
 
+#include <atomic>
 #include <ctime>
 
 namespace {
@@ -274,6 +275,31 @@ QString platform()
 #endif
 }
 
+Changes *Changes::instance()
+{
+    static Changes *changes = [] {
+        auto *c = new Changes;
+        c->moveToThread(QCoreApplication::instance()->thread());
+        return c;
+    }();
+    return changes;
+}
+
+void Changes::tell()
+{
+    static std::atomic_bool pending{false};
+    if (pending.exchange(true))
+        return; // one changed() for all until it is sent
+    Changes *c = instance();
+    QMetaObject::invokeMethod(
+        c,
+        [c] {
+            pending = false;
+            emit c->changed();
+        },
+        Qt::QueuedConnection);
+}
+
 int compareVersions(const QString &a, const QString &b)
 {
     return QVersionNumber::compare(QVersionNumber::fromString(a), QVersionNumber::fromString(b));
@@ -361,6 +387,7 @@ bool markInstalled(const Manifest &manifest, QString *error)
             *error = file.errorString();
         return false;
     }
+    Changes::tell();
     return true;
 }
 
@@ -393,8 +420,8 @@ void recordModels(const QStringList &ids)
         const std::optional<Manifest> present = installed(id);
         if (complete && (!present || present->version != m->version))
             markInstalled(*m, nullptr);
-        else if (!complete && present)
-            QFile::remove(dir.filePath(kManifest));
+        else if (!complete && present && QFile::remove(dir.filePath(kManifest)))
+            Changes::tell();
     }
 }
 
@@ -412,11 +439,13 @@ QString remove(const QString &id)
     QDir().mkpath(QFileInfo(gone).absolutePath());
     if (QDir().rename(dir, gone)) {
         removeTree(gone);
+        Changes::tell();
         return {};
     }
     // In use: plugin.json goes now (the plugin no longer counts as
     // installed), the rest at the next start.
     QFile::remove(QDir(dir).filePath(kManifest));
+    Changes::tell();
     QFile marker(gone);
     if (!marker.open(QIODevice::WriteOnly))
         return tr("Could not remove %1: %2").arg(id, marker.errorString());
@@ -592,6 +621,7 @@ InstallResult install(const Package &package, const Progress &progress)
 
     if (replaceFolder(staging, directory(m.id))) {
         QDir(folder()).rmdir(kStaging);
+        Changes::tell();
         return result;
     }
     // In use: at the next start.

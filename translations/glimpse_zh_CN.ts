@@ -2863,6 +2863,14 @@ Install the package for your system from the download page.</source>
 <context>
     <name>PluginCatalog</name>
     <message>
+        <source>Installing %1...</source>
+        <translation>正在安装 %1...</translation>
+    </message>
+    <message>
+        <source>Plugin %1 of %2: %3</source>
+        <translation>第 %1 个，共 %2 个：%3</translation>
+    </message>
+    <message>
         <source>Text recognition</source>
         <translation>文字识别</translation>
     </message>
@@ -3110,6 +3118,10 @@ Install the package for your system from the download page.</source>
 </context>
 <context>
     <name>PluginsPage</name>
+    <message>
+        <source>Select &amp;all</source>
+        <translation>全选(&amp;A)</translation>
+    </message>
     <message>
         <source>Not installed</source>
         <translation>未安装</translation>

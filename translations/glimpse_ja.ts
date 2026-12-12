@@ -2863,6 +2863,14 @@ Install the package for your system from the download page.</source>
 <context>
     <name>PluginCatalog</name>
     <message>
+        <source>Installing %1...</source>
+        <translation>%1 をインストールしています...</translation>
+    </message>
+    <message>
+        <source>Plugin %1 of %2: %3</source>
+        <translation>プラグイン %1 / %2：%3</translation>
+    </message>
+    <message>
         <source>Text recognition</source>
         <translation>文字認識</translation>
     </message>
@@ -3110,6 +3118,10 @@ Install the package for your system from the download page.</source>
 </context>
 <context>
     <name>PluginsPage</name>
+    <message>
+        <source>Select &amp;all</source>
+        <translation>すべて選択(&amp;A)</translation>
+    </message>
     <message>
         <source>Not installed</source>
         <translation>未インストール</translation>
