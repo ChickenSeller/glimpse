@@ -1,10 +1,15 @@
 #include "PluginsPage.h"
 
+#include "app/SettingsStore.h"
 #include "plugins/Engine.h"
 
 #include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QTimer>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -28,6 +33,21 @@ enum Column {
 };
 
 constexpr int kIdRole = Qt::UserRole;
+
+// TEMP: timings of the plugins page, to find what makes it slow.
+void timingLog(const QString &line)
+{
+    static const QString path = [] {
+        QFile f(QDir(SettingsStore::programFolder()).filePath(QStringLiteral("plugins-page.log")));
+        return f.open(QIODevice::Append | QIODevice::Text) ? f.fileName()
+                                                            : QDir::temp().filePath(QStringLiteral("glimpse-plugins-page.log"));
+    }();
+    QFile file(path);
+    if (file.open(QIODevice::Append | QIODevice::Text)) {
+        file.write((QDateTime::currentDateTime().toString(QStringLiteral("HH:mm:ss.zzz ")) + line + u'\n').toUtf8());
+        file.close();
+    }
+}
 
 QString stateText(PluginCatalog::State state, const QString &installed, const QString &reason)
 {
@@ -69,7 +89,30 @@ PluginsPage::PluginsPage(QWidget *parent)
     m_tree->header()->setSectionResizeMode(NameColumn, QHeaderView::Stretch);
     m_tree->header()->setSectionResizeMode(InstalledColumn, QHeaderView::ResizeToContents);
     m_tree->header()->setSectionResizeMode(AvailableColumn, QHeaderView::ResizeToContents);
-    connect(m_tree, &QTreeWidget::itemChanged, this, [this] { updateButtons(); });
+    connect(m_tree, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *item) {
+        QElapsedTimer t; // TEMP
+        t.start();
+        updateButtons();
+        timingLog(QStringLiteral("check %1 -> %2: updateButtons %3 ms")
+                      .arg(item->data(NameColumn, kIdRole).toString())
+                      .arg(item->checkState(NameColumn) == Qt::Checked ? 1 : 0)
+                      .arg(t.elapsed()));
+    });
+    // TEMP: the event loop held up (anything that makes the page stall).
+    auto *beat = new QTimer(this);
+    auto *sinceBeat = new QElapsedTimer;
+    sinceBeat->start();
+    connect(beat, &QTimer::timeout, this, [this, sinceBeat] {
+        const qint64 gap = sinceBeat->restart();
+        if (gap > 120 && isVisible())
+            timingLog(QStringLiteral("stall %1 ms").arg(gap));
+    });
+    beat->start(20);
+    // Installed or removed elsewhere too (a download text recognition asked for).
+    connect(Plugins::Changes::instance(), &Plugins::Changes::changed, this, [this] {
+        timingLog(QStringLiteral("plugins changed")); // TEMP
+        refresh();
+    });
 
     auto *install = new QPushButton(tr("&Install from Files"), this);
     auto *installMenu = new QMenu(install);
@@ -108,6 +151,8 @@ PluginsPage::PluginsPage(QWidget *parent)
 
 void PluginsPage::refresh()
 {
+    QElapsedTimer refreshTimer; // TEMP
+    refreshTimer.start();
     const QStringList checked = checkedIds();
     const QSignalBlocker blocker(m_tree);
     m_tree->clear();
@@ -154,6 +199,7 @@ void PluginsPage::refresh()
     }
     m_tree->expandAll();
     updateButtons();
+    timingLog(QStringLiteral("refresh %1 ms, %2 entries").arg(refreshTimer.elapsed()).arg(entries.size())); // TEMP
 }
 
 QStringList PluginsPage::checkedIds() const
